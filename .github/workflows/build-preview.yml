@@ -1,0 +1,29 @@
+name: Build isolated playable beta
+on:
+  push:
+    branches: [preview-urdibai]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci
+      - name: Isolate beta saves
+        run: |
+          find src -type f -name '*.ts' -exec sed -i -e 's/redline96\./redline96.preview./g' -e 's/r96\.dyno\./r96.preview.dyno./g' {} +
+      - run: node tests/physics.mjs
+      - run: npm run build
+      - name: Save static beta on separate branch
+        run: |
+          mkdir -p preview
+          cp -a dist/. preview/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f preview
+          git commit -m "Build isolated REDLINE beta" 
+          git push origin HEAD:preview-urdibai
