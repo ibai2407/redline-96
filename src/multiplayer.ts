@@ -27,10 +27,10 @@ function withoutSetups(c:Car){
  delete copy.setups
  return copy
 }
-function checked(c:unknown):Car {
+function checked(c:unknown,local=false):Car {
  // Reuse the save validator without loading any remote progress or money.
  const car=c as Car
- if(!car||JSON.stringify(car).length>12000||typeof car.id!=='string')throw Error()
+ if(!car||JSON.stringify(car).length>(local?115000:12000)||typeof car.id!=='string')throw Error()
  const valid=parse(JSON.stringify({...p,owned:[car],active:car.id}))
  return withoutSetups(valid.owned[0])
 }
@@ -38,11 +38,14 @@ function load():RecordData[]{
  try{
    const records=JSON.parse(localStorage.getItem(historyKey)||'[]')
    if(!Array.isArray(records))return []
-   return records.filter(rec=>isConfig(rec.options)&&rec.drivers.length===2&&rec.drivers.every(checked)&&rec.result.length===2&&rec.result.every((r:Result)=>Number.isFinite(r.time))&&rec.inputs.length<20000&&rec.inputs.every((n:number)=>Number.isInteger(n)&&n>=0&&n<4194304)).slice(0,6)
+   return records.filter(rec=>isConfig(rec.options)&&rec.drivers.length===2&&rec.drivers.every((c:unknown)=>checked(c,true))&&rec.result.length===2&&rec.result.every((r:Result)=>Number.isFinite(r.time))&&rec.inputs.length<20000&&rec.inputs.every((n:number)=>Number.isInteger(n)&&n>=0&&n<4194304)).slice(0,6)
  }catch{return []}
 }
 function record(data:RecordData){
- try{localStorage.setItem(historyKey,JSON.stringify([data,...load().slice(0,5)]))}catch{notice('No hay espacio para guardar la repetición.')}
+ // Preserve storage for saves and backups even for long sessions with custom liveries.
+ const list=[data,...load().slice(0,5)]
+ while(list.length>1&&JSON.stringify(list).length>500000)list.pop()
+ try{localStorage.setItem(historyKey,JSON.stringify(list))}catch{notice('No hay espacio para guardar la repetición.')}
 }
 function sec(t:number){return t?t.toFixed(3).replace('.',',')+' s':'—'}
 let mode=0,room:Room|undefined,guestCar:Car|undefined,localCars:Car[]=[],ready=false,otherReady=false
@@ -51,7 +54,7 @@ let remoteRace:((msg:Message)=>void)|undefined
 let result:RecordData|undefined
 let overlay=''
 let refresh=()=>{},route=(page:string)=>{},run:Start=()=>{}
-let previous=''
+let previous='',revision=''
 let onlineScore=[0,0]
 let uiPing=0
 
@@ -62,7 +65,7 @@ function reset(){
 export function leaveMultiplayer(){
  clearInterval(uiPing)
  room?.close()
- room=guestCar=result=undefined
+ room=guestCar=result=undefined;revision=''
  reset()
  overlay=''
  localCars=[]
@@ -71,7 +74,10 @@ export function leaveMultiplayer(){
 }
 
 function nowCar(){
- return withoutSetups(current())
+ const c=withoutSetups(current())
+ // Keep the entire setup under the conservative 16 KiB data-channel limit.
+ if(room&&JSON.stringify(c).length>12000)delete c.look.livery
+ return c
 }
 function session():RaceData{
  const cars=room?(room.host?[nowCar(),guestCar]:[guestCar,nowCar()]):localCars
@@ -79,19 +85,23 @@ function session():RaceData{
 }
 function sendSetup(){
  if(room?.state==='connected'){
-   room.send(['setup',nowCar(),room.host?options:null])
+   if(room.host)revision=token()
+   room.send(['setup',nowCar(),room.host?options:null,revision])
  }
 }
 function connect(isHost:boolean,code:string){
+ if(!navigator.onLine){notice('Necesitas internet para abrir una sala. Local y Repeticiones funcionan sin conexión.');return}
  room?.close()
  reset()
  result=guestCar=undefined
- previous=code
+ previous=isHost?'':code
  const changed=()=>{
    const running=!!remoteRace
    reset()
-   guestCar=undefined
-   if(room?.state==='connected')sendSetup()
+   guestCar=result=undefined
+   revision=''
+   onlineScore=[0,0]
+   if(room?.state==='connected'&&room.host)sendSetup()
    if(running)route('multi')
    else refresh()
  }
@@ -109,15 +119,18 @@ function receive(msg:Message){
  if(msg[0]==='setup'){
    try{
      if(!room.host){
-       if(!isConfig(msg[2]))throw Error()
+       if(!isConfig(msg[2])||typeof msg[3]!=='string'||!/^[A-HJ-NP-Z2-9]{10}$/.test(msg[3]))throw Error()
        options=msg[2]
-     }
-     guestCar=checked(msg[1]);ready=otherReady=false;refresh()
+       revision=msg[3]
+     }else if(msg[3]!==revision||guestCar)return
+     guestCar=checked(msg[1])
+     if(!room.host)sendSetup()
+     ready=otherReady=false;refresh()
    }catch{
      leaveMultiplayer();refresh();notice('El coche rival requiere otra versión del juego.')
    }
  }
- if(!guestCar)return
+ if(!guestCar||msg[2]!==revision)return
  if(msg[0]==='ready'){
    otherReady=msg[1]===true
    if(ready&&otherReady&&room.host)begin()
@@ -127,14 +140,14 @@ function receive(msg:Message){
 }
 function begin(id=token()){
  if(!room||!guestCar)return
- if(room.host)room.send(['begin',id])
+ if(room.host)room.send(['begin',id,revision])
  launch(session(),'online',id)
 }
 function confirm(){
  if(!room){launch(session(),'local');return}
  if(!guestCar)return
  ready=!ready
- room.send(['ready',ready])
+ room.send(['ready',ready,revision])
  if(ready&&otherReady&&room.host)begin()
  else refresh()
 }
@@ -160,7 +173,7 @@ function launch(data:RaceData,kind:'local'|'online'|'watch'|'ghost',id='',replay
    }else{
       result={...data,result:r,inputs}
       if(kind!=='ghost')record(result)
-      sfx(r[0].won||r[1].won?'win':'beep')
+      sfx(owner===-1?'beep':r[owner as 0|1].won?'win':'lose')
    }
    route('multi')
  }
@@ -185,7 +198,7 @@ function launch(data:RaceData,kind:'local'|'online'|'watch'|'ghost',id='',replay
      completed=[a,b]
      room?.send(['finish',id,digest(completed)])
      check()
-   },true,owner)
+   },true,owner,kind)
    match.frame(0,unpack(0,0))
    return {frame(dt,input){
      if(!watching)return
@@ -195,7 +208,7 @@ function launch(data:RaceData,kind:'local'|'online'|'watch'|'ghost',id='',replay
      if(completed)return
      // Numbered input streams, no positions or finish times supplied by a rival.
      // Each peer advances the same 60 Hz simulation only after both inputs arrive.
-     const sample=owner===1?them(input):us(input)
+     const sample=kind==='watch'?0:owner===1?them(input):us(input)
      const pair=sample|(kind==='local'?them(input)<<11:0)
      held=pair&(31|(31<<11))
      tapped|=pair&~(31|(31<<11))
@@ -218,7 +231,7 @@ function launch(data:RaceData,kind:'local'|'online'|'watch'|'ghost',id='',replay
          if(previousReady===3&&!pending){bits|=1024;pending=1}
        }else if(kind==='watch'||kind==='ghost'){
           const rec=replay!.inputs[i]
-          if(rec===undefined&&kind==='watch'){route('multi');return}
+          if(rec===undefined&&kind==='watch'){route('multi');notice('La repetición pertenece a otra versión de la física.');return}
           if(kind==='watch')bits=rec
           else bits=(bits&1023)|(rec&~1023)
        }
@@ -268,7 +281,7 @@ function configure(){
  const allow=!room||room.host
  const change=(f:()=>void)=>{
    f();reset()
-   if(room)sendSetup()
+   if(room){guestCar=undefined;sendSetup()}
    refresh()
  }
  const setting=(arr:string[],n:number,cb:(i:number)=>void)=>allow?tabs(arr,n,i=>change(()=>cb(i))):'<b>'+arr[n]+'</b>'
@@ -323,14 +336,14 @@ function updateLobby(){
       if(el){el.value=previous;el.onkeydown=e=>{if(e.key==='Enter')join()}}
    })
    const s=stats(current())
-   return heading+`<div class="kicker">Sala privada · ${s.name} · ${s.hp} CV</div>
+   return heading+`<div class="kicker">Sala privada · ${s.name} · ${s.hp} CV${navigator.onLine?'':' · SIN CONEXIÓN'}</div>
      <div class="mp-cards">
       <section class="mp-car mp-0"><h3>J1 · Crear sala</h3><p>Elige la pista y comparte tu código con un amigo.</p>${hot('Crear sala',()=>connect(true,token()))}</section>
       <section class="mp-car mp-1"><h3>J2 · Tengo invitación</h3><input id="mp-code" aria-label="Código de sala" placeholder="CÓDIGO" maxlength="15" autocapitalize="characters" autocomplete="off">${btn('Unirme',join)}</section>
-     </div><small>El coche activo se comparte con tu rival. Conexión directa WebRTC y señalización de PeerJS Cloud. Tu rival puede conocer tu dirección IP. Usa solo códigos privados de confianza.</small>`
+     </div><small>El coche activo se comparte con tu rival. Conexión directa WebRTC y señalización de PeerJS Cloud. Juega con alguien de confianza. Tu rival puede conocer tu IP.${JSON.stringify(nowCar()).length>12000?' Se omitirá el vinilo por su tamaño.':''}</small>`
  }
  if(room.state==='lost'||room.state==='error'){
-   return heading+'<p>'+room.problem+'</p><div class="row">'+btn('Volver',leave)+(room.host&&room.state==='lost'?'<span class="kicker">Sala abierta · '+room.code+'</span>':hot('Reconectar',()=>{const {host,code}=room!;room?.close();connect(host,code)}))+'</div>'
+   return heading+'<p>'+room.problem+'</p><div class="row">'+btn('Volver',leave)+(room.host&&room.state==='lost'?'<span class="kicker">Sala abierta · '+room.code+'</span>':hot('Reconectar',()=>{const {host,code}=room!;connect(host,code)}))+'</div>'
  }
  if(room.state==='waiting'){
    return heading+'<p>Tu rival debe pulsar «En línea» e introducir esta invitación.</p><div class="mp-key">'+room.code+'</div><div class="split"><span class="kicker">Esperando a J2…</span>'+hot('Copiar código',async()=>{

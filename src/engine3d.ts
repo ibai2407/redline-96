@@ -44,6 +44,8 @@ const instructions:Record<string,string>={
 
 export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  const [vx,vy,vw,vh]=viewport
+ const step:Rect=[445,530,134,39]
+ const strokes=['Admisión','Compresión','Expansión','Escape']
  const renderer=engineRenderer(vw,vh),scene=new T.Scene()
  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,90)
  const light=new T.DirectionalLight('#e5f5ff',2.45)
@@ -158,9 +160,12 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    point.set((p.x-vx)/vw*2-1,1-(p.y-vy)/vh*2)
    ray.setFromCamera(point,camera)
    const visible=model.pieces.filter(x=>{let node:T.Object3D|null=x.node;while(node){if(!node.visible)return false;node=node.parent}return true})
-   const hits=ray.intersectObjects(visible.map(x=>x.node),false)
+   const hits=ray.intersectObjects(visible.map(x=>x.node),true)
    const hit=hits.find(x=>!(x.object as T.Mesh<T.BufferGeometry,T.Material>).material.transparent)||hits[0]
-   if(hit){choose(model.pieces.findIndex(x=>x.node===hit.object));sfx('click')}
+   if(hit){
+      const id=model.pieces.findIndex(x=>x.node===hit.object||x.node===hit.object.parent?.parent)
+      if(id>=0){choose(id);sfx('click')}
+   }
  }
  function adjust(scale:number){zoom=clamp(zoom*scale,.56,2.4);dirty=true}
  function wheel(e:WheelEvent){
@@ -199,6 +204,11 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    if(key('Home')||hit([20,530,121,39]))home()
    if(key('KeyR')||hit([150,530,133,39]))spin=!spin
    if(key('KeyT')||hit([292,530,142,39]))slow=!slow
+   if(key('KeyF')||hit(step)){
+     if(running||rpm>0)notify('Apaga el motor para avanzar a mano.')
+     else if(removed())notify('Monta las piezas para mover el cigüeñal.')
+     else {angle=(angle+Math.PI/4)%(Math.PI*12);dirty=true}
+   }
    if(key('ArrowLeft')||hit([909,157,48,54]))cycle(-1)
    if(key('ArrowRight')||hit([1189,157,48,54]))cycle(1)
    if(key('KeyX')||hit([908,356,197,54]))remove()
@@ -285,7 +295,8 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    button([20,530,121,39],'CENTRAR')
    button([150,530,133,39],'GIRO 360°',spin,blue)
    button([292,530,142,39],slow?'LENTO 1:32':'REAL 1:1',slow,blue)
-   text('Arrastra para girar  ·  Toca una pieza',852,549,18,gray,'right')
+   button(step,'+45° MANUAL')
+   text('Arrastra para girar · Toca una pieza',862,549,17,gray,'right',false,270)
    bevel([887,91,371,475],'#182238')
    rect(887,91,369,3,'#495976')
    text('INSPECCIÓN',909,124,27,white,'left',true)
@@ -304,8 +315,18 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    if(removed())button([1112,356,124,54],'MONTAR TODO')
    else text('En banco',1173,383,18,gray,'center')
    button([908,429,329,56],alert.length?'VER AVISO  ·  '+alert[nextIssue].code+'  ('+(nextIssue+1)+'/'+alert.length+')':'DIAGNÓSTICO  ·  SIN AVISOS',!!alert.length)
-   text('Prueba de montaje temporal',1072,515,18,gray,'center')
-   text('Reparaciones en Servicio',1072,538,18,gray,'center')
+   if(part.cylinder!==undefined&&!part.removed){
+      const phase=model.cycle(part.cylinder,angle)
+      const stroke=Math.floor(phase/180)%4
+      const color=[blue,white,amber,red][stroke]
+      text('CIL. '+(part.cylinder+1)+'  ·  '+strokes[stroke].toUpperCase(),909,511,20,color)
+      text(Math.floor(phase)+'°',1237,511,19,gray,'right')
+      for(let i=0;i<4;i++)rect(909+i*83,528,79,6,'#344158')
+      rect(909+stroke*83,528,79*(phase%180)/180,6,color)
+   }else{
+      text('Prueba de montaje temporal',1072,515,18,gray,'center')
+      text('Reparaciones en Servicio',1072,538,18,gray,'center')
+   }
    rect(0,575,1280,145,'#0f182a')
    text(String(Math.round(rpm)).padStart(4,'0'),20,636,76,limit?red:white,'left',true)
    text('RPM',207,652,22,gray)

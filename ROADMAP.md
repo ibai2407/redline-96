@@ -1,4 +1,20 @@
-# Hoja de ruta
-1. P0. Integración y validación del motor 3D, taller comparativo, perfiles individuales y duelo local y entre dispositivos.
-2. P1. Inventario, diésel, desgaste, diagnóstico, telemetría y campaña. Preservar partidas y desplegar solo versiones probadas.
-3. P2. Regiones, disciplinas, personalización, editor de vinilos, negocio, catálogo, PWA y servicios de red.
+# Hoja de ruta de REDLINE / 96
+
+## P0 · Versión instalable y estabilidad
+- Validar instalación y actualización sin pérdida de partidas en una subruta HTTPS de Pages. Verificar los recursos de carga diferida sin conexión y los duelos con conexiones reales.
+- Probar en iPhone, Android y PC físicos, incluida gestión de espacio, audio tras bloqueo, gestos, mandos, rotación y coste térmico. Las pruebas emuladas no cubren estos riesgos.
+- Comprobar migración de partidas de Salitre, diagnóstico de fallos y recuperación de copias.
+- Conservar la campaña, la economía, el mundo y todas las carreras durante el desarrollo. Revisar rendimiento con cada lote.
+
+## P1 · Taller, conducción y narrativa
+- Integrar almacén de motores, preparación independiente, reconstrucción, compatibilidad de montaje, perfiles de reglajes y servicio por componente.
+- Revisar curvas, relaciones y tiempos por disciplina con datos contrastados. Profundizar en componentes individuales, durabilidad y geometría de suspensión.
+- Consolidar 43 perfiles y aperturas, editor de vinilos, foto, interiores, cinemáticas y vistas adicionales. Validar proporciones contra referencias.
+- Refinar modelos 3D por código de motor, accesorios, sincronización del sonido sintetizado y opciones de rendimiento. Ampliar el diagnóstico y la reparación con desmontaje.
+- Verificar las 50 etapas y ramificaciones de Urdibai de principio a fin. Ampliar personajes, retratos, llamadas y calendario. Escribir 100 encargos secundarios artesanales, secretos y contenido posterior al final.
+- Añadir más regiones, navegación, tráfico y actividades. Extender drift, montaña, circuito, frenada, velocidad y campeonatos con reglamentos, trazados, rivales y telemetría.
+- Progresión económica del taller propio, almacén de piezas sueltas, negociación y trabajo para clientes. Incorporar vehículos económicos documentados tras las revisiones artísticas.
+
+## P2 · Red
+- Validar salas entre operadores y dispositivos. Investigar servidores gratuitos con validación autoritativa, autenticación, retransmisión TURN y clasificación global. Mantener el modo individual sin dependencias de conexión.
+- Planificar clubes, torneos, comercio, reuniones y sincronización de partidas únicamente cuando exista infraestructura fiable. Sin publicidad, pagos ni servicios contratados.

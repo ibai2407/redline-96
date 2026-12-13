@@ -44,3 +44,40 @@
 .tall .engine-strip canvas{max-height:70px;width:175px}
 .tall .graph-body{gap:3px;padding:8px 13px}
 .tall .shop-panel{gap:7px;padding:10px 16px}
+.analysis .plot{position:relative;flex:1;min-height:110px}
+.analysis #curve{position:absolute;inset:0;width:100%;height:100%;min-height:0}
+.plot-marker{position:absolute;inset:0 auto 0 0;width:1px;background:linear-gradient(transparent 2%,#eee 18%,#eee 75%,transparent 93%);pointer-events:none}
+.plot-marker i{position:absolute;border-radius:50%;border:2px solid white;box-shadow:0 0 7px #000b;width:12px;height:12px;transform:translate(-50%,-50%)}
+.analysis .legend{gap:9px}
+.analysis .legend select{font-size:17px;padding:3px 8px;min-height:35px}
+.line-types{display:flex;align-items:center;margin-left:auto;gap:18px}
+.line-types span{display:inline-flex;align-items:center;gap:6px;color:#ccd6ea}
+.line-types span:before{content:'';width:25px;border-top:3px dotted}
+.line-types span:nth-child(2){color:#ffbc65}
+.line-types span:nth-child(2):before{border-top-style:dashed}
+.line-types span:nth-child(3){color:#51e4fb}
+.line-types span:nth-child(3):before{border-top-style:solid}
+.probe{gap:1px;display:grid;grid-template-columns:repeat(4,1fr);text-align:center}
+button.gain{display:block;min-height:0;clip-path:none;box-shadow:none;padding:5px 10px 6px;letter-spacing:normal;text-align:left;font:700 16px 'Chakra Petch';text-transform:none;border-left:2px solid #394a68}
+button.gain:hover{border-left-color:#87e6f4}
+.gain .split{white-space:nowrap}
+.metric-list{display:none;position:relative;overflow:auto;flex:1;min-height:0;overscroll-behavior:contain}
+.show-table .metric-list{display:block}
+.show-table .legend,.show-table .probe,.show-table .plot,.show-table .matrix{display:none}
+.metrics-row{display:grid;grid-template-columns:2.05fr repeat(3,.8fr) 1fr;gap:6px;align-items:center;padding:11px 12px;background:#1a253b;font-size:18px;text-align:right}
+.metrics-row small{font-size:15px}
+.metrics-row span:first-child{text-align:left}
+.metrics-title{position:sticky;top:0;background:#090e1b;color:#b9c9e6;z-index:1}
+.metric-list details:nth-child(even) summary{background:#121c30}
+.metric-list summary{cursor:pointer;list-style:none}
+.metric-list summary::-webkit-details-marker{display:none}
+.metric-list summary span:first-child:before{display:inline-block;content:'+';width:1em;color:#9daac0}
+.metric-list details[open] summary span:first-child:before{content:'−';color:#51e4fb}
+.metric-list summary span:last-child{position:relative}
+.metric-list summary i{position:absolute;bottom:-4px;height:3px;background:currentColor}
+.metric-list details p{padding:9px 16px;background:#2c3952;font-size:17px;margin:0;color:#e5efff;border-left:4px solid #51e4fb}
+.tall .metrics-row{font-size:20px}
+.tall .analysis .legend select{font-size:19px;min-height:42px}
+.tall .analysis .graph-modes button{min-height:46px;font-size:23px}
+.tall .gain>.split,.tall .gain b{font-size:18px}
+.tall .probe{font-size:19px}

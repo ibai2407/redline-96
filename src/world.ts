@@ -1,6 +1,8 @@
 import { motor, sfx } from './audio'
 import { stats } from './physics'
-import { p, save } from './state'
+import { activeOrder, destination, recordVisit, stage } from './journey'
+import { fuelUse } from './condition'
+import { p, save, sandbox, notice } from './state'
 import type { Car, Input, Scene, Stats } from './types'
 
 type Ctx = CanvasRenderingContext2D
@@ -73,6 +75,92 @@ const water: Box[] = [
   [0, 0, 2110, 300],
   [1020, 300, 145, 1520],
 ]
+const circuit: Route = [
+  [1850, 810],
+  [2310, 810],
+  [2470, 925],
+  [2680, 925],
+  [2800, 1060],
+  [2800, 1370],
+  [2680, 1500],
+  [2370, 1500],
+  [2230, 1360],
+  [2230, 1190],
+  [2140, 1120],
+  [2030, 1190],
+  [2030, 1440],
+  [1900, 1570],
+  [1450, 1570],
+  [1310, 1420],
+  [1310, 1290],
+  [1420, 1180],
+  [1620, 1180],
+  [1720, 1080],
+  [1620, 990],
+  [1410, 990],
+  [1350, 900],
+  [1450, 810],
+  [1850, 810],
+]
+const coastRoads: Route[] = [
+  [
+    [160, 1430],
+    [480, 1110],
+    [480, 680],
+    [750, 410],
+    [1730, 410],
+    [1970, 570],
+    [2430, 570],
+    [2710, 350],
+    [2880, 350],
+  ],
+  [
+    [480, 1110],
+    [990, 1110],
+    [990, 810],
+    [1450, 810],
+  ],
+  [
+    [480, 680],
+    [480, 510],
+    [365, 395],
+    [180, 395],
+  ],
+  [
+    [990, 810],
+    [990, 410],
+  ],
+  [
+    [735, 410],
+    [735, 1110],
+  ],
+  [
+    [480, 810],
+    [990, 810],
+  ],
+  [
+    [2310, 810],
+    [2310, 570],
+  ],
+  circuit,
+]
+const coastWater: Box[] = [
+  [0, 0, 1930, 206],
+  [1930, 0, 545, 414],
+  [2475, 0, 605, 190],
+]
+let coast = false
+const coastPlaces: Place[] = [
+  { id: 'inland', x: 160, y: 1430, name: 'Urdibai', color: '#69c6ff' },
+  { id: 'village', x: 990, y: 410, name: 'Lur', color: '#8bf59b' },
+  { id: 'light', x: 2880, y: 350, name: 'Faro', color: '#ffdd78' },
+  { id: 'circuit', x: circuit[0][0], y: circuit[0][1], name: 'Circuito', color: '#ffa9d0' },
+  { id: 'fuel', x: 735, y: 1090, name: 'Gasolinera', color: '#54e4b7' },
+]
+const coastGate: Place = { id: 'coast', x: 2590, y: 280, name: 'Costa', color: '#69c6ff' }
+const travel: Box = [1074, 340, 185, 69]
+const coastGoal = (id?: string) => coastPlaces.some((pt) => pt.id === id)
+
 const boxes: Box[] = []
 const lights: Point[] = []
 const windows: Point[] = []
@@ -128,6 +216,7 @@ const inBox = (x: number, y: number, b: Box, r = 0) =>
   x >= b[0] - r && x <= b[0] + b[2] + r && y >= b[1] - r && y <= b[1] + b[3] + r
 const inPort = (x: number, y: number) => x <= 2100 && y >= 310 && y <= 1680 && x > 100
 function onRoad(x: number, y: number) {
+  if (coast) return coastRoads.some((route) => distance(x, y, route) < (route === circuit ? 41 : 34))
   return roads.some((p, i) => distance(x, y, p) < (i === 4 ? 50 : 34))
 }
 function blocked(x: number, y: number) {
@@ -136,13 +225,16 @@ function blocked(x: number, y: number) {
     x > W - 42 ||
     y < 65 ||
     y > H - 42 ||
-    water.some((b) => inBox(x, y, b, 7) && !onRoad(x, y)) ||
+    (coast ? coastWater : water).some((b) => inBox(x, y, b, 7) && !onRoad(x, y)) ||
     boxes.some((b) => inBox(x, y, b, 8))
   )
 }
 let district: HTMLCanvasElement | undefined
-function drawDistrict() {
-  if (district) return district
+function drawDistrict(next = false) {
+  if (district && coast === next) return district
+  if (district) district.width = 1
+  boxes.length = lights.length = windows.length = 0
+  coast = next
   const map = document.createElement('canvas')
   map.width = W
   map.height = H
@@ -158,6 +250,113 @@ function drawDistrict() {
     r(random(W), random(H), random(90), random(31), ['#568f68', '#679761', '#609761', '#659461'][random(4)])
   for (let i = 0; i < 28000; i++)
     r(random(W), random(H), 1 + random(6), 1 + random(3), ['#90b062', '#467a55', '#7ead56'][random(3)])
+  if (coast) {
+    // Mismo lienzo y presupuesto de memoria que el puerto. Las franjas
+    // de arena reproducen el perfil de las tres calas del minimapa.
+    for (const [x, y, w, h] of coastWater) {
+      r(x, y, w, h + 94, '#c7aa72')
+      r(x, y, w, h + 72, '#ebd79a')
+      r(x, y, w, h + 5, '#fffada')
+      r(x, y, w, h, '#30889b')
+      for (let i = 0; i < w; i += 8) {
+        const tide = random(10)
+        r(x + i, h - 32 + tide, 8, 31, '#70c8bc')
+        r(x + i, h - 6 + tide, 8, 4, '#eef5da')
+        for (let j = 0; j < 20; j++) {
+          r(x + i, random(h - 24), random(16) + 3, 1 + random(2), random(3) ? '#459fa9' : '#276789')
+          r(x + i, h + random(50) + 13, random(9) + 1, 1, '#dec283')
+        }
+      }
+    }
+    for (const x of [180, 1220, 2010, 2170, 2250, 2440, 2850]) {
+      const y = x < 1930 ? 118 : x < 2475 ? 302 : 100
+      r(x - 1, y + 1, 19, 51, '#195e79')
+      r(x - 3, y - 3, 18, 51, '#fffae5')
+      r(x - 1, y + 5, 14, 34, '#a24e47')
+      r(x, y + 9, 12, 16, '#f2d89e')
+      r(x - 1, y + 13, 14, 4, '#285274')
+    }
+    for (const [width, color] of [
+      [88, '#3a454c'],
+      [84, '#ebcd96'],
+      [78, '#696575'],
+      [70, '#ece2c2'],
+      [66, '#4d5163'],
+    ] as const)
+      for (const path of coastRoads) segment(g, path, width, color)
+    for (const path of coastRoads.slice(0, -1)) segment(g, path, 2, '#efe5c7', [16, 16])
+    // Pianos alternos, escapatorias, parrilla y gradas
+    segment(g, circuit, 96, '#353749')
+    segment(g, circuit, 92, '#ffefd3')
+    segment(g, circuit, 92, '#ee3949', [20, 20])
+    segment(g, circuit, 80, '#3f4153')
+    segment(g, circuit, 70, '#4c4e60')
+    for (let i = 0; i < 8000; i++) {
+      const x = random(W),
+        y = random(H)
+      if (onRoad(x, y)) r(x, y, random(9) + 1, random(3) + 1, random(2) ? '#33354455' : '#75768777')
+    }
+    for (let col = 0; col < 4; col++)
+      for (let row = 0; row < 20; row++)
+        r(1842 + col * 4, 770 + row * 4, 4, 4, (col + row) % 2 ? '#f7f3e5' : '#252635')
+    for (let j = 0; j < 8; j++) {
+      r(1480 + j * 44, 788 + (j % 2) * 34, 32, 1, '#ece7c2')
+      r(1480 + j * 44, 806 + (j % 2) * 34, 32, 1, '#ece7c2')
+      r(1512 + j * 44, 788 + (j % 2) * 34, 1, 18, '#ece7c2')
+    }
+    building(1720, 865, 165, 83, true, 'LUR  /  BOXES', '#db394d')
+    for (const y of [686, 710, 734]) {
+      r(1610, y, 500, 18, '#464056')
+      for (let j = 0; j < 68; j++) {
+        const x = 1610 + j * 7
+        r(x, y + 3, 6, 9, ['#ea5757', '#fec951', '#bbcbea', '#4792af'][random(4)])
+        r(x + 1, y + 4, 4, 4, '#febf9c')
+      }
+    }
+    for (let i = 0; i < 3; i++)
+      building(802 + i * 171, 302, 135, 58, false, ['IKASTOLA', 'LUR', 'TABERNA'][i], '#276877')
+    for (const x of [542, 801])
+      for (const y of [584, 894]) {
+        building(x, y, 112, 89)
+        building(x, y + 98, 114, 64)
+      }
+    building(548, 465, 114, 72)
+    building(808, 474, 111, 85)
+    building(779, 1149, 107, 68, true, 'GAS', '#306576')
+    lot(515, 1170, 230, 121)
+    for (const [x, y] of coastRoads.flat()) lights.push([x, y - 52])
+    // Faro con linterna vidriada y escalera exterior.
+    r(2853, 228, 61, 73, '#514c57')
+    r(2850, 224, 61, 72, '#f8e7c8')
+    for (let i = 0; i < 4; i++) r(2850, 230 + i * 16, 61, 7, '#c54644')
+    dot(g, 2880, 236, 36, '#3f4054')
+    dot(g, 2880, 235, 31, '#a52c37')
+    dot(g, 2880, 232, 25, '#ede7c3')
+    dot(g, 2880, 229, 18, '#5e7f91')
+    dot(g, 2880, 228, 14, '#ffe589')
+    lights.push([2880, 234])
+    f(2850, 214, 61, 82)
+    // El cofre de la cala no aparece en el GPS.
+    r(154, 291, 32, 21, '#483642')
+    r(156, 293, 28, 16, '#bb5d39')
+    r(154, 300, 32, 3, '#eaaf64')
+    r(168, 298, 5, 7, '#fee599')
+    for (let i = 0; i < 2450; i++) {
+      const x = random(W),
+        y = random(H)
+      if (
+        coastWater.some((w) => inBox(x, y, w, 98)) ||
+        coastRoads.some((route) => distance(x, y, route) < 64) ||
+        boxes.some((box) => inBox(x, y, box, 26)) ||
+        (x > 1570 && x < 2130 && y < 800)
+      )
+        continue
+      tree(x, y, 10 + random(10))
+    }
+    district = map
+    return map
+  }
+
   r(100, 300, 2000, 1380, '#939398')
   r(110, 309, 1980, 1360, '#b4aba2')
   for (const [x, y, w, h] of water) {
@@ -931,23 +1130,44 @@ function meetPanel(c: Ctx) {
 }
 
 export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: string) => void): Scene {
-  const district = drawDistrict()
+  const unlocked = sandbox || stage() >= 15
+  const to = destination()
+  const fast = () => unlocked && !!p.journey.coast
+  let district = drawDistrict(fast() && coastGoal(to))
+  elapsed = p.journey.clock || 0
+  let reportDue = !!(to && p.journey.handoff === stage() + 1)
   const spec: Stats = stats(car)
-  const active = points.filter((pt) =>
+  const inlandPlaces = points.filter((pt) =>
     delivery ? !['hill', 'meet', 'drift'].includes(pt.id) : pt.id !== 'delivery',
   )
+  if (unlocked) inlandPlaces.push(coastGate)
+  let active = coast ? coastPlaces : inlandPlaces
+  const route = () =>
+    active.find(
+      (pt) =>
+        pt.id ===
+        (delivery
+          ? 'delivery'
+          : coastGoal(to) && !coast
+            ? 'coast'
+            : to && !coastGoal(to) && coast
+              ? 'inland'
+              : to),
+    )
   let meeting = false,
     driftLeft = 0,
     zonePoints = 0
   let summary = '',
     summaryUntil = 0,
     paid = false
-  function result(id: 'hill' | 'drift', value: number) {
-    const hill = id === 'hill'
+  function result(id: 'hill' | 'drift' | 'circuit', value: number) {
+    const hill = id !== 'drift'
+    if (recordVisit(id, value)) reportDue = true
     const prior = p.records[id] || (hill ? Infinity : 0)
     const best = hill ? Math.min(value, prior) : Math.max(value, prior)
     if (best > 0) p.records[id] = best
-    paid = hill ? prior > 95 && value <= 95 : prior < 400 && value >= 400
+    const limit = coast ? 70 : 95
+    paid = hill ? prior > limit && value <= limit : prior < 400 && value >= 400
     if (paid) {
       p.money += 750
       p.rep += 25
@@ -958,13 +1178,15 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     summary = format(value) + '   /   Récord ' + format(best)
     summaryUntil = elapsed + 7
   }
-  const hillCourse = roads[11].slice(2)
+  let hillCourse = coast ? circuit.slice(1) : roads[11].slice(2)
+  let cut = false,
+    penalty = 0
   let gate = -1,
     startTime = 0
   function nextGate() {
     gate++
     if (gate === hillCourse.length) {
-      result('hill', elapsed - startTime)
+      result(coast ? 'circuit' : 'hill', elapsed - startTime + penalty)
       target = undefined
       gate = -1
       return
@@ -979,7 +1201,7 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     }
   }
 
-  const traffic = [
+  const cityTraffic = [
     trafficRoute(180, 440, 920, 1050, false, 220, '#ece9e1'),
     trafficRoute(1260, 440, 2020, 1350, false, 280, '#4577bf'),
     trafficRoute(1260, 440, 2020, 1350, true, 570, '#ff9b46'),
@@ -989,6 +1211,13 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     trafficRoute(1260, 760, 1640, 1050, false, 236, '#3f546c'),
     trafficRoute(180, 1050, 920, 1620, false, 512, '#307e8f'),
   ]
+  const villageTraffic = [
+    trafficRoute(735, 410, 990, 810, false, 113, '#43a5c5'),
+    trafficRoute(480, 810, 990, 1110, true, 145, '#b84d58'),
+  ]
+  let traffic = coast ? villageTraffic : cityTraffic
+  const fuelIdle = fuelUse(car, 1, 0),
+    fuelFull = fuelUse(car, 1)
   const low = document.createElement('canvas')
   low.width = 512
   low.height = 288
@@ -1006,7 +1235,7 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     impact = 0,
     follow = 0,
     running = true
-  let target: Place | undefined = delivery ? points[5] : undefined
+  let target: Place | undefined = route()
   let marks: { x: number; y: number; a: number; age: number }[] = []
   let drift = 0,
     grace = 0
@@ -1014,10 +1243,34 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     running = false
     visit(id)
   }
+  function changeRegion() {
+    district = drawDistrict(!coast)
+    active = coast ? coastPlaces : inlandPlaces
+    traffic = coast ? villageTraffic : cityTraffic
+    hillCourse = coast ? circuit.slice(1) : roads[11].slice(2)
+    if (coast && !p.journey.coast) {
+      p.journey.coast = 1
+      notice('Costa de Lur · Viaje rápido desbloqueado en el mapa')
+      save()
+    }
+    reset()
+    if (!coast) {
+      x = 2490
+      y = 280
+    }
+    marks = []
+    summaryUntil = 0
+    target = route()
+  }
   function reset() {
     x = 1480
     y = 744
     yaw = heading = Math.PI
+    if (coast) {
+      x = 245
+      y = 1345
+      yaw = heading = -Math.PI / 4
+    }
     velocity = follow = steer = 0
     expanded = false
     if (gate >= 0 || driftLeft > 0) {
@@ -1026,6 +1279,7 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       driftLeft = 0
     }
   }
+  if (coast) reset()
   function frame(dt: number, input: Input) {
     if (!running) return
     dt = Math.min(0.05, dt)
@@ -1045,7 +1299,10 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       input = { ...input, taps: [], pressed: new Set() }
     }
     if (input.pressed.has('KeyM') || tapped(expanded ? [26, 23, 163, 70] : controls.map)) expanded = !expanded
-    else if (expanded && input.taps.length) {
+    else if (expanded && fast() && gate < 0 && !driftLeft && (input.pressed.has('KeyT') || tapped(travel))) {
+      changeRegion()
+      return
+    } else if (expanded && input.taps.length) {
       if (tapped([475, 605, 330, 58])) reset()
       else {
         const chosen = active.find((p) => tapped([223 + p.x * 0.268 - 62, 75 + p.y * 0.268 - 35, 124, 70]))
@@ -1061,8 +1318,38 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     const right = key('KeyD', 'ArrowRight') || activeBtn('right')
     const near = active.find((p) => Math.hypot(x - p.x, y - p.y) < 73)
     if (!expanded && near?.id === 'delivery') return leave('delivery')
-    const interaction = car.fuel <= 0 ? 'fuel' : gate >= 0 || driftLeft > 0 ? undefined : near?.id
+    const now = (17 * 60 + 32 + elapsed * 4) % 1440
+    if (!expanded && coast && !p.journey.shell && Math.hypot(x - 170, y - 300) < 49) {
+      p.journey.shell = 1
+      save()
+      sfx('buy')
+      notice('Cofre de la cala · Koldo te espera en Encargos')
+    }
+    const interaction = reportDue
+      ? 'story'
+      : car.fuel <= 0
+        ? 'fuel'
+        : gate >= 0 || driftLeft > 0
+          ? undefined
+          : near?.id
     if (!expanded && interaction && (input.pressed.has('KeyE') || tapped(controls.enter))) {
+      if (interaction === 'story') return leave('story')
+      if (interaction === 'coast' || interaction === 'inland') {
+        changeRegion()
+        return
+      }
+      if (!['drift', 'hill', 'circuit'].includes(interaction)) {
+        if (recordVisit(interaction, now)) return leave('story')
+        if (interaction === 'light' || interaction === 'village') {
+          if (interaction !== to)
+            notice(
+              interaction === 'village'
+                ? 'Lur · Accede al circuito por el este'
+                : 'La farera recibe visitas de 19:00 a 06:00',
+            )
+          return
+        }
+      }
       if (interaction === 'meet') {
         velocity = 0
         follow = 0
@@ -1081,7 +1368,14 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
         velocity = follow = zonePoints = drift = steer = 0
         target = undefined
         driftLeft = 20
-      } else if (interaction === 'hill') {
+      } else if (interaction === 'hill' || interaction === 'circuit') {
+        if (coast) {
+          x = 1850
+          y = 810
+          yaw = heading = velocity = follow = steer = 0
+        }
+        penalty = 0
+        cut = false
         startTime = elapsed
         nextGate()
       } else return leave(interaction)
@@ -1089,15 +1383,23 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     if (!expanded && gate >= 0 && target && Math.hypot(x - target.x, y - target.y) < 66) nextGate()
     const visible = driftLeft > 0 ? [] : gate >= 0 && target ? [target] : active
 
-    const now = (17 * 60 + 32 + elapsed * 4) % 1440
     const night = clamp(Math.max(420 - now, now - 1100) / 165, 0, 1)
     const rain = Math.cos(elapsed / 15 + Math.PI) > 0.62
     const road = onRoad(x, y)
-    const grass = !inPort(x, y) && !road
+    const grass = (coast || !inPort(x, y)) && !road
+    if (!expanded && coast && gate >= 0) {
+      const outside = distance(x, y, circuit) > 57
+      if (outside && !cut) {
+        penalty += 5
+        notice('Límites de pista · +5 s')
+      }
+      cut = outside
+    }
     const speed = Math.abs(velocity)
     const slip = hand && speed > 34 && Math.abs(steer) > 0.2
     if (!expanded) {
       elapsed += dt
+      p.journey.clock = elapsed
       hit = Math.max(hit - dt, 0)
       for (const ai of traffic) ai.move(dt, x, y)
       // Velocidad en píxeles por segundo, a 7,5 px/m. La dirección del
@@ -1107,7 +1409,11 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       const power = clamp((spec.hp * 7.5) / spec.kg, 0.48, 2.4)
       const accel = car.fuel > 0 ? Math.min(power * 54, traction * 66) : 0
       const stopping =
-        100 * traction * (1 + 0.12 * (car.parts.brakes || 0)) * (1 - 0.009 * Math.abs(60 - car.tune.bias))
+        100 *
+        traction *
+        (spec.brakeFactor ?? 1) *
+        (1 + 0.12 * (car.parts.brakes || 0)) *
+        (1 - 0.009 * Math.abs(60 - car.tune.bias))
       const drive =
         gas && brake
           ? 0
@@ -1127,7 +1433,10 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       velocity = clamp(velocity, -67, 370 + power * 35)
       yaw += dt * steer * (slip ? 3.7 : Math.max(1.38, 2.92 - speed * 0.006)) * clamp(velocity / 44, -1, 1)
       heading += (yaw - heading) * Math.min(1, dt * (slip ? 3 : 14) * traction)
-      car.fuel = Math.max(0, car.fuel - (speed * 0.0019 + (gas ? 0.06 : 0.008)) * dt)
+      car.fuel = Math.max(
+        0,
+        car.fuel - ((speed / 7.5) * (gas ? fuelFull : fuelIdle) + (gas ? 0.06 : 0.008)) * dt,
+      )
       const nx = x + Math.cos(heading) * velocity * dt,
         ny = y + Math.sin(heading) * velocity * dt
       const collision = blocked(nx, ny) || traffic.some((ai) => ai.contact(nx, ny))
@@ -1181,6 +1490,7 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
         gas ? 1 : brake ? 0.36 : 0.1,
         (spec.boost * rpm) / spec.limit,
         car.parts.exhaust || 0,
+        car,
       )
     }
     // Cámara con anticipación de trayectoria. El lienzo de escena se amplía
@@ -1320,8 +1630,13 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       yellow = '#ffd673'
     // Instrumentación
     panel(ctx, [268, 23, 282, 78], '#727893')
-    const area =
-      x < 990
+    const area = coast
+      ? distance(x, y, circuit) < 90
+        ? 'CIRCUITO DE LUR'
+        : x < 1160 && y < 1200
+          ? 'LUR'
+          : 'COSTA DE LUR'
+      : x < 990
         ? 'EL PUERTO'
         : x < 1200
           ? 'LA RÍA'
@@ -1361,8 +1676,8 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       ui(
         ctx,
         gate >= 0
-          ? 'ALTO DE LAIA   ' + (gate + 1) + ' / ' + hillCourse.length
-          : 'DRIFT   ' + Math.floor(zonePoints) + ' / 400',
+          ? (coast ? 'LUR   ' : 'ALTO DE LAIA   ') + (gate + 1) + ' / ' + hillCourse.length
+          : 'DRIFT   ' + Math.floor(zonePoints) + ' / ' + (to === 'drift' ? activeOrder()?.threshold : 400),
         723,
         47,
         19,
@@ -1370,7 +1685,16 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       )
       ui(
         ctx,
-        gate >= 0 ? (elapsed - startTime).toFixed(2) + ' / 95 s' : driftLeft.toFixed(1) + ' s',
+        gate >= 0
+          ? (elapsed - startTime + penalty).toFixed(2) +
+              ' / ' +
+              (to === (coast ? 'circuit' : 'hill') && (activeOrder()?.threshold || 0) < 9999
+                ? activeOrder()?.threshold
+                : coast
+                  ? 70
+                  : 95) +
+              ' s'
+          : driftLeft.toFixed(1) + ' s',
         723,
         78,
         33,
@@ -1432,8 +1756,18 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     touch('hand', 'F. MANO', 'ESPACIO')
     touch('gas', 'GAS', 'W', cyan)
     if (interaction) {
-      panel(ctx, controls.enter, car.fuel <= 0 ? yellow : near!.color)
-      ui(ctx, car.fuel <= 0 ? '[E]  PEDIR GASOLINA' : '[E]  ' + near!.name.toUpperCase(), 640, 475, 25)
+      panel(ctx, controls.enter, reportDue || car.fuel <= 0 ? yellow : near!.color)
+      ui(
+        ctx,
+        reportDue
+          ? '[E]  INFORMAR'
+          : car.fuel <= 0
+            ? '[E]  PEDIR GASOLINA'
+            : '[E]  ' + near!.name.toUpperCase(),
+        640,
+        475,
+        25,
+      )
     }
     panel(ctx, [460, 601, 360, 91], '#6b738b')
     ui(ctx, String(Math.round(speed * 0.48)).padStart(3, '0'), 573, 650, 65, '#fff', 'right', true)
@@ -1441,13 +1775,17 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     rect(ctx, 667, 617, 2, 58, '#41495f')
     ui(ctx, 'AUTO', 688, 655, 18, '#99a5c4', 'left')
     ui(ctx, velocity < -0.1 ? 'R' : velocity > 0 ? String(gear) : 'N', 774, 649, 46, cyan, 'center', true)
-    if (interaction === 'drift' || interaction === 'hill') {
+    if (interaction === 'drift' || interaction === 'hill' || interaction === 'circuit') {
       panel(ctx, [366, 517, 548, 50], '#8b90ac')
       ui(
         ctx,
-        interaction === 'drift'
-          ? '400 pts en 20 s · Derrapa dentro del círculo'
-          : '26 pasos en 95 s · Sigue las flechas',
+        interaction === to && activeOrder()
+          ? activeOrder()!.goal
+          : interaction === 'drift'
+            ? '400 pts en 20 s · Derrapa dentro del círculo'
+            : interaction === 'circuit'
+              ? '24 pasos en 70 s · Fuera de pista +5 s'
+              : '26 pasos en 95 s · Sigue las flechas',
         640,
         543,
         21,
@@ -1469,10 +1807,10 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     ctx.translate(mapX, mapY)
     ctx.scale(k, k)
     rect(ctx, 0, 0, W, H, '#20423f')
-    rect(ctx, 100, 300, 2000, 1380, '#373f56')
-    for (const w of water) rect(ctx, ...w, '#275e85')
-    for (const route of roads) segment(ctx, route, expanded ? 33 : 39, '#7987a4')
-    if (gate >= 0) segment(ctx, roads[11], expanded ? 25 : 32, '#ffe691')
+    if (!coast) rect(ctx, 100, 300, 2000, 1380, '#373f56')
+    for (const w of coast ? coastWater : water) rect(ctx, ...w, '#275e85')
+    for (const route of coast ? coastRoads : roads) segment(ctx, route, expanded ? 33 : 39, '#7987a4')
+    if (gate >= 0) segment(ctx, coast ? circuit : roads[11], expanded ? 25 : 32, '#ffe691')
     if (target)
       segment(
         ctx,
@@ -1512,9 +1850,33 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
         panel(ctx, [xx - 55, yy - 41, 110, 32], pt.color)
         ui(ctx, pt.name, xx, yy - 24, 17, pt.color)
       }
-      ui(ctx, 'ALTO DE LAIA', 938, 336, 19, '#9cc7b1')
-      ui(ctx, 'Drift   ' + (p.records.drift ? p.records.drift + ' pts' : '—'), 324, 636, 21, yellow)
-      ui(ctx, 'Crono   ' + (p.records.hill ? p.records.hill.toFixed(2) + ' s' : '—'), 961, 636, 21, '#b8a5ff')
+      if (fast() && gate < 0 && !driftLeft) {
+        panel(ctx, travel, cyan)
+        ui(ctx, '[T] VIAJE RÁPIDO', 1167, 360, 17, cyan)
+        ui(ctx, coast ? 'URDIBAI' : 'COSTA DE LUR', 1167, 389, 20)
+      }
+      if (coast) {
+        ui(ctx, 'COSTA DE LUR', 630, 120, 21, '#98ebeb')
+        ui(
+          ctx,
+          'Vuelta   ' + (p.records.circuit ? p.records.circuit.toFixed(2) + ' s' : '—'),
+          961,
+          636,
+          21,
+          '#ffa9d0',
+        )
+      } else {
+        ui(ctx, 'ALTO DE LAIA', 938, 336, 19, '#9cc7b1')
+        ui(ctx, 'Drift   ' + (p.records.drift ? p.records.drift + ' pts' : '—'), 324, 636, 21, yellow)
+        ui(
+          ctx,
+          'Crono   ' + (p.records.hill ? p.records.hill.toFixed(2) + ' s' : '—'),
+          961,
+          636,
+          21,
+          '#b8a5ff',
+        )
+      }
       ui(
         ctx,
         driftLeft > 0

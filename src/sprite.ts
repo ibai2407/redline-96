@@ -76,226 +76,8 @@ import type {Shape} from './profiles/types'
 import {bmw} from './profiles/bmw'
 import {euro} from './profiles/euro'
 import {japan} from './profiles/japan'
-const shapes: Record<string, Shape> = {
-  e30: {
-    top: [
-      3, 42, 3, 28, 5, 26, 34, 25, 58, 5, 64, 3, 76, 2, 117, 2, 124, 3, 129, 5, 158, 26, 204, 29, 220, 31,
-      221, 33, 221, 43,
-    ],
-    quarter: [47, 24, 65, 6, 93, 6, 93, 24],
-    door: [99, 24, 99, 6, 120, 6, 126, 8, 148, 25],
-    screen: [127, 5, 131, 7, 158, 26, 153, 25],
-    wheels: [51, 183],
-    sill: 26,
-  },
-  compact: {
-    top: [
-      3, 40, 4, 27, 5, 25, 12, 24, 30, 6, 34, 4, 67, 0, 109, 0, 119, 2, 129, 5, 162, 25, 208, 29, 220, 31,
-      221, 34, 221, 44,
-    ],
-    quarter: [28, 22, 44, 6, 70, 4, 86, 4, 83, 23],
-    door: [90, 24, 92, 4, 111, 4, 124, 7, 151, 26],
-    screen: [126, 5, 132, 7, 162, 25, 157, 25],
-    wheels: [42, 182],
-    sill: 26,
-  },
-  golf: {
-    top: [
-      3, 43, 5, 28, 18, -2, 24, -4, 102, -5, 111, -4, 117, -2, 151, 27, 203, 29, 219, 31, 221, 33, 221, 44,
-    ],
-    quarter: [18, 25, 30, 1, 84, 0, 82, 25],
-    door: [89, 25, 91, 0, 110, 0, 144, 26],
-    screen: [114, -2, 117, -1, 151, 27, 148, 27],
-    wheels: [39, 182],
-    sill: 27,
-  },
-  civic: {
-    top: [
-      3, 41, 4, 24, 26, 3, 42, 0, 69, -2, 101, -1, 118, 2, 131, 7, 164, 26, 191, 28, 211, 32, 220, 36, 221,
-      44,
-    ],
-    quarter: [19, 21, 35, 6, 64, 3, 81, 3, 79, 23],
-    door: [85, 24, 88, 3, 106, 4, 120, 7, 151, 27],
-    screen: [126, 6, 133, 8, 164, 26, 158, 26],
-    wheels: [40, 179],
-    sill: 26,
-  },
-  supra: {
-    top: [
-      4, 41, 5, 30, 10, 26, 27, 24, 63, 12, 83, 7, 100, 6, 115, 7, 127, 11, 158, 28, 185, 29, 207, 33, 219,
-      38, 222, 42, 222, 47,
-    ],
-    quarter: [52, 25, 74, 15, 88, 12, 95, 12, 93, 26],
-    door: [96, 26, 99, 11, 111, 11, 124, 14, 148, 29],
-    screen: [125, 11, 129, 12, 158, 28, 154, 28],
-    wheels: [51, 178],
-    sill: 29,
-  },
-  r34: {
-    top: [
-      3, 40, 3, 26, 8, 23, 29, 22, 60, 8, 68, 6, 105, 5, 122, 6, 130, 9, 161, 27, 208, 29, 220, 32, 221, 35,
-      221, 45,
-    ],
-    quarter: [48, 24, 69, 10, 95, 9, 91, 25],
-    door: [97, 25, 101, 9, 118, 10, 128, 12, 152, 27],
-    screen: [128, 9, 132, 10, 161, 27, 157, 27],
-    wheels: [51, 180],
-    sill: 27,
-  },
-}
-
-// Alternate wheelbases, roof lines, windshields and boot lengths. Hatchbacks
-// measure from the tailgate hinge, coupés and saloons from the C pillar foot.
-function hatch(
-  axle: number,
-  front: number,
-  y: number,
-  hinge: number,
-  end: number,
-  post: number,
-  screen: number,
-  belt: number,
-  curve: number,
-): Shape {
-  const lip = hinge + 6
-  return {
-    top: [
-      3,
-      42,
-      4,
-      26,
-      hinge,
-      y + curve + 1,
-      lip,
-      y + 1,
-      lip + 22,
-      y,
-      end - 12,
-      y,
-      end,
-      y + 2,
-      end + curve + 4,
-      y + 4,
-      screen,
-      26,
-      192,
-      28 + curve,
-      214,
-      31 + curve,
-      220,
-      34 + curve,
-      221,
-      43,
-    ],
-    quarter: [11 + curve, belt - 3, hinge + 10, y + 6, lip + 23, y + 4, post, y + 4, post - 3, belt - 1],
-    door: [post + 3, belt - 1, post + 6, y + 4, end - 5, y + 5, end + 4, y + 7, screen - 11, 26],
-    screen: [end + 3, y + 3, end + curve + 6, y + 5, screen, 26, screen - 5, 26],
-    wheels: [axle, front],
-    sill: belt,
-  }
-}
-
-function coupe(
-  axle: number,
-  front: number,
-  y: number,
-  boot: number,
-  start: number,
-  end: number,
-  post: number,
-  screen: number,
-  belt: number,
-  curve: number,
-): Shape {
-  return {
-    top: [
-      3,
-      42,
-      4,
-      belt - 2,
-      boot,
-      belt - 3,
-      start,
-      y + 3,
-      start + 9,
-      y + 1,
-      start + 19,
-      y,
-      end - 13,
-      y,
-      end,
-      y + 1,
-      end + 7,
-      y + 3,
-      screen,
-      belt,
-      195,
-      29 + curve,
-      214,
-      31 + curve,
-      220,
-      34 + curve,
-      221,
-      43,
-    ],
-    quarter: [boot + 16, belt - 2, start + 10, y + 6, start + 20, y + 4, post, y + 4, post - 3, belt - 1],
-    door: [post + 3, belt - 1, post + 6, y + 4, end - 5, y + 4, end + 5, y + 7, screen - 10, belt],
-    screen: [end + 6, y + 3, end + 9, y + 4, screen, belt, screen - 4, belt],
-    wheels: [axle, front],
-    sill: belt,
-  }
-}
-
-Object.assign(shapes, {
-  m3e30: coupe(51, 183, 2, 27, 51, 121, 94, 158, 26, 0),
-  '325i': coupe(50, 185, 3, 33, 57, 120, 87, 159, 26, 0),
-  '328i': coupe(49, 184, 4, 29, 60, 119, 97, 160, 26, 0),
-  m3e36: coupe(49, 183, 4, 30, 58, 118, 97, 160, 26, 0),
-  '330i': coupe(49, 182, 2, 30, 54, 112, 86, 156, 25, 2),
-  m3e46: coupe(50, 182, 4, 29, 56, 115, 96, 158, 26, 2),
-  m5: coupe(53, 184, 3, 33, 57, 114, 86, 158, 25, 1),
-  corsaa: hatch(35, 181, -9, 24, 112, 87, 153, 26, 0),
-  corsab: hatch(36, 180, -9, 31, 104, 86, 162, 28, 5),
-  astraf: hatch(41, 181, -5, 25, 105, 86, 155, 27, 3),
-  astrag: hatch(42, 180, -4, 30, 110, 86, 154, 26, 4),
-  calibra: coupe(50, 178, 4, 23, 63, 120, 95, 160, 26, 1),
-  kadett: hatch(43, 182, -3, 27, 106, 82, 157, 25, 1),
-  golf3: hatch(39, 180, -6, 16, 112, 83, 151, 27, 2),
-  golf4: hatch(38, 180, -6, 19, 109, 84, 151, 26, 4),
-  ibiza: hatch(40, 181, -6, 24, 107, 81, 158, 27, 3),
-  leon: hatch(40, 179, -3, 22, 108, 76, 151, 26, 4),
-  civic2: hatch(39, 180, -3, 22, 103, 84, 160, 26, 3),
-  integra: coupe(49, 180, 4, 25, 63, 116, 94, 157, 26, 3),
-  s13: coupe(51, 181, 6, 40, 67, 120, 102, 158, 28, 0),
-  s14: coupe(50, 181, 6, 32, 63, 118, 101, 156, 27, 2),
-  s15: coupe(52, 179, 6, 29, 67, 120, 99, 159, 27, 3),
-  r32: coupe(52, 183, 6, 36, 64, 118, 98, 155, 26, 0),
-  r33: coupe(53, 181, 5, 30, 61, 119, 96, 158, 27, 1),
-  ae86: coupe(47, 179, 1, 13, 51, 116, 88, 157, 26, 0),
-  rx7: coupe(48, 176, 7, 23, 74, 112, 99, 153, 30, 4),
-  evo: coupe(48, 179, 0, 33, 54, 112, 82, 156, 26, 1),
-  sti: coupe(48, 178, 0, 30, 54, 111, 82, 155, 26, 3),
-  r5: hatch(34, 182, -10, 17, 107, 87, 156, 26, 0),
-  clio: hatch(36, 178, -9, 27, 112, 84, 156, 25, 2),
-  '106': hatch(35, 181, -9, 22, 109, 79, 158, 26, 2),
-  '205': hatch(36, 183, -9, 19, 104, 83, 154, 25, 0),
-  escort: hatch(43, 180, -3, 32, 109, 81, 159, 26, 1),
-  s3: hatch(38, 178, -5, 25, 110, 88, 153, 26, 3),
-  rs4: hatch(52, 181, 1, 23, 116, 85, 157, 26, 2),
-  '190e': coupe(52, 185, 2, 36, 55, 117, 86, 156, 25, 0),
-  mx5: {
-    top: [
-      4, 43, 4, 29, 15, 27, 69, 27, 70, 17, 76, 15, 83, 16, 88, 27, 123, 27, 104, 8, 109, 8, 135, 27, 176, 29,
-      203, 32, 218, 37, 221, 42,
-    ],
-    quarter: [81, 23, 81, 17, 83, 17, 85, 24],
-    door: [103, 26, 103, 19, 110, 19, 120, 26],
-    screen: [107, 8, 109, 8, 134, 27, 129, 27],
-    wheels: [46, 179],
-    sill: 28,
-  },
-})
-Object.assign(shapes,bmw,euro,japan)
+import {opel} from './profiles/opel'
+const shapes: Record<string, Shape> = {...bmw,...euro,...japan,...opel}
 const has = (id: string, list: string) => list.split(' ').includes(id)
 
 function slab(w: number, h: number) {
@@ -351,12 +133,7 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
   ctx.translate(8, 31)
   const { box, disc, poly, line } = brush(ctx)
   const { id, look: f } = car
-  const e30 = has(id, 'e30 m3e30'),
-    golf = has(id, 'golf r5 205 corsaa'),
-    supra = has(id, 'supra rx7'),
-    nissan = has(id, 'r34 r32 r33')
-  const civic = has(id, 'civic civic2 integra mx5 s15 s14 corsab astrag ibiza leon s3 golf4 sti'),
-    compact = has(id, 'compact 325i 328i m3e36 330i m3e46 m5 golf3 astraf kadett 106 clio ae86 190e')
+  const golf = has(id, 'golf r5 205 corsaa')
   const saloon = profile.saloon
   const ht = has(
     id,
@@ -504,8 +281,12 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
       v = top[i + 3]
     if (a < u) line(hot, a, b + 1, u, v + 1)
   }
-  if (id !== 'mx5') line(glint, 75, roofY + 1, 99, roofY + 1)
-  if (id !== 'mx5') line(sun, 61, roofY + 3, 114, roofY + 3)
+  if (id !== 'mx5') {
+    ctx.globalCompositeOperation = 'source-atop'
+    line(glint, 75, roofY + 1, 99, roofY + 1)
+    line(sun, 61, roofY + 3, 114, roofY + 3)
+    ctx.globalCompositeOperation = 'source-over'
+  }
   if (f.hood === 1) {
     const index=top.findIndex((x,i)=>i%2===0&&x>153)
     const start=index>=0?index:tip-2

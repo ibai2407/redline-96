@@ -5,7 +5,7 @@ const root = process.env.URL || 'http://localhost:3000/'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
 })
-const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+const p = await browser.newPage({ serviceWorkers:'block', viewport: { width: 1280, height: 720 } })
 const errors = []
 p.on('pageerror', (e) => errors.push(e.message))
 p.on('dialog', (d) => d.accept())

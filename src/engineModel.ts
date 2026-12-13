@@ -66,10 +66,16 @@ class Cast {
 export type EnginePiece={
  node:T.Mesh<T.BufferGeometry,T.MeshPhongMaterial>
  name:string; id:string; dir:T.Vector3
- removed:boolean; value:number
+ removed:boolean; value:number; cylinder?:number
 }
 export function powerplant(car:Car){
  const pieces:EnginePiece[]=[]
+ const phases:number[]=[]
+ // Degrees referenced to the intake TDC. The second revolution begins
+ // with the expansion stroke. Phase is shared by the readout and valves.
+ function cycle(index:number,angle:number){
+   return ((angle+phases[index])*180/Math.PI%720+720)%720
+ }
  const part=(id:string)=>car.parts[id]||0
  const vivid=(id:string,stock:number,tune:number)=>part(id)?tune:stock
  function piece(group:T.Group,id:string,name:string,x:number,y:number,z:number){
@@ -83,7 +89,7 @@ export function powerplant(car:Car){
 
  const s=stats(car), kind=s.sound
  const diesel=/M57|ASZ|TDI/i.test(s.engine)
- const classic=/M20|M43|PB|C1J|TU2|XU9|M102|GSi-1|B6$/.test(s.engine)
+ const classic=/M20|M43|PB|ASZ|C1J|TU2|XU9|GSi-1/.test(s.engine)
  const camInBlock=/LS1|C1J/.test(s.engine)
  const rotary=kind==='rotary', opposed=kind==='boxer', narrow=s.engine.includes('VR6')
  const banks=(kind==='v6'||kind==='v8'||opposed)?2:1
@@ -109,7 +115,7 @@ export function powerplant(car:Car){
  }
  const l=length/2
  const paint=part('head')?0xcd5f15:diesel?0x293345:/SR20|B16|K20|K24|B18|S50|4G63|EJ20/.test(s.engine)?0xe52942:/M20|M50|M52|S54|M54|M43|M102/.test(s.engine)?0x384050:0x2165b2
- const beltSide=l+.55
+
  // Counterweights, webs and journals share a rigid shaft. Pistons travel
  // along the bore with slider-crank kinematics, not a pure sine approximation.
  const crankRadius=diesel?.485:/S14|B16|4A-GE|13B/.test(s.engine)?.407:.455, rodLength=2.145-crankRadius
@@ -119,25 +125,33 @@ export function powerplant(car:Car){
    const step=narrow?.64:1
    const span=narrow?step*6:length
    const bankAngle=opposed?half:narrow?Math.PI/24:Math.PI/4
-   const shared=banks===2&&!opposed&&!narrow
+   const shared=kind==='v8'
    const shaft=assembly(internals,(b)=>{
-    b.cylinder(steel,0,0,0,.115,span+.94,'x')
+    b.cylinder(vivid('crank',steel,copper),0,0,0,.115,span+.94,'x')
     for(let i=0;i<=span;i++)b.cylinder(alloy,i-span/2,0,0,.165,.135,'x')
    },(g,a)=>g.rotation.x=a)
    piece(shaft,'crank','Cigüeñal',0,-1.47,0)
    let order=0
    for(let bank=0;bank<banks;bank++){
     const tilt=banks===1?0:(bank?-1:1)*bankAngle
-    const off=narrow?(bank-.5)*step:shared?(bank-.5)*.24:opposed?(bank-.5)*.43:0
-    function fires(i:number){return length===6?[1,1,0,1,0,0][i]:length===4?(bank?[0,1,0,1]:[1,1,0,0])[i]:(i+bank)%2}
+    const off=narrow?(bank-.5)*step:shared?(bank-.5)*.24:banks===2?(bank-.5)*.43:0
+    function fires(i:number){
+      if(length===6)return [1,1,0,1,0,0][i]
+      if(kind==='v8')return (bank?[1,1,1,0]:[1,0,1,0])[i]
+      if(length===4)return [1,1,0,0][i]
+      if(opposed)return i%2
+      return narrow?(i+bank)%2:[1,0,1][i]
+    }
+    const splitPin=narrow?tilt:kind==='v6'?(bank?1:-1)*Math.PI/12:0
     const local=new T.Group()
     local.rotation.x=tilt; internals.add(local)
     for(let i=0;i<length;i++){
      const x=(i-(length-1)/2)*(narrow?step*2:1)+off
-     const phase=(throws[i]+(bank&&opposed?180:0))*Math.PI/180+(narrow?tilt:0)
+     const phase=(throws[i]+(bank&&opposed?180:0))*Math.PI/180+splitPin
      const serial=order+1
      // The complementary turn of each journal determines compression TDC.
      const firing=fires(i)*circle
+     phases.push(phase-tilt+firing)
      order++
      if(bank===0||!shared){
        const web=assembly(shaft,b=>{
@@ -149,23 +163,24 @@ export function powerplant(car:Car){
           b.box(steel,u,.12,0,.1,.76,.28)
           b.cylinder(steel,u,crankRadius,0,.17,.1,'x')
           b.cylinder(iron,u,-.25,0,.29,.135,'x')
-          b.cylinder(steel,u,-.25,0,.18,.15,'x',9)
+          b.cylinder(vivid('crank',steel,brass),u,-.25,0,.18,.15,'x',9)
          }
        })
        web.rotation.x=phase
        // The journal and counterweights are rigidly attached to the shaft.
        const node=web.children[0] as T.Mesh
-       node.name='Cigüeñal' 
+       node.name='Cigüeñal'
+       shaft.children[0].add(web)
      }
      const piston=assembly(local,b=>{
        b.cylinder(vivid('pistons',alloy,brass),0,.075,0,.385,.5,'y',24)
        b.cylinder(edge,0,.31,0,.393,.07,'y',24)
-       b.cylinder(steel,0,.34,0,.31,.017,'y',24)
+       b.cylinder(vivid('pistons',steel,copper),0,.34,0,.31,.017,'y',24)
        if(diesel)b.cylinder(iron,0,.35,0,.175,.028,'y',24)
        for(const y of [.12,.19,.26])b.cylinder(rubber,0,y,0,.394,.033,'y',24)
-       b.cylinder(iron,0,-.045,0,.097,.79,'z')
-       b.cylinder(brass,0,-.045,0,.064,.802,'z')
-       b.cylinder(rubber,0,-.045,0,.034,.81,'z')
+       b.cylinder(iron,0,0,0,.097,.79,'x')
+       b.cylinder(brass,0,0,0,.064,.802,'x')
+       b.cylinder(rubber,0,0,0,.034,.81,'x')
      },(g,a)=>{
        const angle=a+phase-tilt,h=crankRadius*Math.sin(angle)
        g.position.y=crankRadius*Math.cos(angle)+Math.sqrt(rodLength**2-h**2)
@@ -187,11 +202,11 @@ export function powerplant(car:Car){
      })
      rod.position.x=x
      piece(rod,'rods','Biela '+serial,drift,.03,(bank?-1:1)*.6)
-     // Two valves per chamber in the schematic section; each cam opens
+     // The intake and exhaust groups are phased separately. Each cam opens
      // its corresponding valve once every two complete shaft revolutions.
      for(const side of [-1,1]){
       const z=side*.19
-      const valveCount=classic||camInBlock?1:side===-1&&s.engine==='1.8T'?3:2
+      const valveCount=classic||camInBlock||s.engine==='AAA-VR6'?1:side===-1&&(s.engine==='1.8T'||s.engine==='ASJ')?3:2
       const valve=assembly(local,b=>{
        for(let j=0;j<valveCount;j++){
        const u=(j-(valveCount-1)/2)*.244
@@ -200,18 +215,26 @@ export function powerplant(car:Car){
        for(let j=0;j<4;j++)b.cylinder(brass,u,2.79+j*.055,0,.082,.026,'y',9)
        b.cylinder(steel,u,3.015,0,.095,.044)
        }
-      },(g,a)=>g.position.y=-.12*Math.max(0,Math.cos((a+phase-tilt+firing)/2+side*Math.PI/4))**4)
+      },(g,a)=>{
+        const lift=Math.cos((a+phase-tilt+firing)/2+side*Math.PI/4)
+        const base=Math.cos(Math.PI/4+.018*part('cams'))
+        g.position.y=-(.12+.01*part('cams'))*Math.max(0,(lift-base)/(1-base))**1.25
+      })
       valve.position.set(x,0,z)
       piece(valve,'valves',(side===-1?'Admisión ':'Escape ')+serial+' · '+valveCount+' V',drift,1.74,side*.73)
      }
+     for(const piece of pieces.slice(-4))piece.cylinder=serial-1
     }
     for(const z of classic?[0]:camInBlock?[]:[-.19,.19]){
      const cam=assembly(local,b=>{
       b.cylinder(vivid('cams',steel,copper),off,0,0,.085,span+.3,'x')
       for(let i=0;i<length;i++){
        const x=(i-(length-1)/2)*(narrow?step*2:1)+off
-       const phi=((throws[i]+(bank&&opposed?180:0))*Math.PI/180-tilt)/2+fires(i)*Math.PI+(narrow?tilt/2:0)+Math.sign(z)*Math.PI/4
-       b.cylinder(alloy,x,-.06*Math.cos(phi),-.06*Math.sin(phi),.116,.13,'x',12)
+       const phi=((throws[i]+(bank&&opposed?180:0))*Math.PI/180-tilt)/2+fires(i)*Math.PI+splitPin/2+Math.sign(z)*Math.PI/4
+       for(const side of z?[0]:[-1,1]){
+        const theta=phi+side*Math.PI/4
+        b.cylinder(alloy,x+side*.1,-.06*Math.cos(theta),-.06*Math.sin(theta),.116,.13,'x',12)
+       }
       }
      },(g,a)=>g.rotation.x=a/2)
      cam.position.set(0,3.15,z)
@@ -336,7 +359,7 @@ export function powerplant(car:Car){
       }
     },(g,a)=>g.rotation.x=a*ratio)
     piece.position.set(x,y,z)
-    const d:EnginePiece={id:x<0?'clutch':'cams',node:piece.children[0] as EnginePiece['node'],name:x<0?'Volante motor':'Polea',dir:new T.Vector3(x<0?-1.5:1.75,y===0?0:.45,0),removed:false,value:0}
+    const d:EnginePiece={id:x<0?'flywheel':y===0?'crank':'cams',node:piece.children[0] as EnginePiece['node'],name:x<0?'Volante motor':'Polea',dir:new T.Vector3(x<0?-1.5:1.75,y===0?0:.45,0),removed:false,value:0}
     pieces.push(d)
    }
    pulley(-end,0,0,.82,1,vivid('flywheel',copper,red))
@@ -474,7 +497,7 @@ export function powerplant(car:Car){
     }else node.position.set(0,0,0)
    }
  }
- return {root,pieces,advance,config,induction,rotary,opposed,length,banks,narrow,diesel,dispose(){
+ return {root,pieces,cycle,advance,config,induction,rotary,opposed,length,banks,narrow,diesel,dispose(){
   for(const p of pieces)p.node.material.dispose()
   root.traverse(obj=>{if(obj instanceof T.Mesh)obj.geometry.dispose()})
   mat.dispose()

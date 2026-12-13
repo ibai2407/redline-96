@@ -4,7 +4,7 @@ import type {DataConnection, Peer} from 'peerjs'
 // the game. Rooms have 50 random bits and never use a public player list.
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>alphabet[n&31]).join('')
-const prefix='redline96-v2-'
+const prefix='redline96-v3-'
 export type Message=unknown[]
 export class Room {
   private peer?:Peer
@@ -15,6 +15,7 @@ export class Room {
   private lastSeen=0
   private reconnectTimer=0
   private attempts=0
+  private openingSetup=false
   rtt=-1
   state:'opening'|'waiting'|'dialling'|'connected'|'lost'|'error'='opening'
   problem=''
@@ -66,6 +67,8 @@ export class Room {
       if(this.closed||this.channel!==conn)return
       clearTimeout(this.deadline);clearInterval(this.keepalive)
       this.rtt=-1;this.attempts=0;this.lastSeen=performance.now()
+      this.openingSetup=true
+      this.timeout('Tu rival no completó la conexión. Comprueba que ambos usáis la misma versión.')
       this.state='connected';this.change()
       const ping=()=>{
         if(performance.now()-this.lastSeen>15000)this.disconnected(conn)
@@ -80,7 +83,10 @@ export class Room {
       if(data[0]==='ping'&&Number.isFinite(data[1]))this.send(['pong',data[1]])
       else if(data[0]==='pong'&&Number.isFinite(data[1]))this.rtt=Math.max(0,Math.round(performance.now()-data[1]))
       else if(data[0]==='bye')this.disconnected(conn,true)
-      else this.receive(data)
+      else{
+         if(this.openingSetup&&data[0]==='setup'){this.openingSetup=false;clearTimeout(this.deadline)}
+         this.receive(data)
+      }
     })
     conn.on('error',()=>this.disconnected(conn))
     conn.on('close',()=>this.disconnected(conn))

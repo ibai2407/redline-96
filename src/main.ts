@@ -1,4 +1,6 @@
 import './style.css'
+import {telemetry} from './telemetry'
+import {initApp,appPage} from './app'
 import {multiplayer,leaveMultiplayer} from './multiplayer'
 import './tuning.css'
 import { toggleSandbox,sandbox,select,p, current, notice, save, parse, restore, warning } from './state'
@@ -7,7 +9,7 @@ import { drawCar } from './sprite'
 import { ui, actions, btn, hot, panel, face, title, money, field } from './ui'
 import { icon } from './icons'
 import { workshop, resetWorkshop, preview, service } from './workshop'
-import { career, ranking, chapters, speaker, delivered, finish } from './career'
+import { career, ranking, storyLabel,storyNumber, speaker, delivered, finish } from './career'
 import { ambient, sfx, unlock, volume } from './audio'
 import { dyno } from './dyno'
 import { world } from './world'
@@ -41,6 +43,7 @@ const labels: Record<string, string> = {
   style: 'Estética',
   race: 'Carreras',
   result: 'Resultados',
+  telemetry:'Telemetría',history:'Historial',app:'Instalación',
   settings: 'Ajustes',
   story: 'Historia',
   controls: 'Controles',
@@ -49,8 +52,11 @@ const labels: Record<string, string> = {
 const split = () => ['market', 'shop', 'style'].includes(page)
 const sound = () => volume(p.muted ? 0 : p.fx, p.muted ? 0 : p.music)
 function resize() {
-  const x = innerWidth,
-    y = innerHeight
+  const css=getComputedStyle(document.documentElement)
+  const inset=(k:string)=>parseFloat(css.getPropertyValue('--safe-'+k))||0
+  const left=inset('left'),top=inset('top')
+  const x = innerWidth-left-inset('right'),
+    y = innerHeight-top-inset('bottom')
   tall = !scene && x / y < 1.17
   const rotate = !!scene && x < y
   const width = rotate ? y : x,
@@ -66,8 +72,8 @@ function resize() {
   Object.assign(stage.style, {
     width: w + 'px',
     height: h + 'px',
-    left: (x - (rotate ? -h : w) * scale) / 2 + 'px',
-    top: (y - (rotate ? w : h) * scale) / 2 + 'px',
+    left: left+(x - (rotate ? -h : w) * scale) / 2 + 'px',
+    top: top+(y - (rotate ? w : h) * scale) / 2 + 'px',
     transform: (rotate ? 'rotate(90deg) ' : '') + 'scale(' + scale + ')',
   })
   if (canvas.width !== w || canvas.height !== h) {
@@ -89,7 +95,7 @@ function launch(id: string, make: () => Scene) {
   resize()
   scene = make()
   ambient(page === 'world' ? 'city' : 'off')
-  sfx('start')
+  if(id!=='motor')sfx('start')
   render()
 }
 let loadingMotor=false
@@ -167,8 +173,8 @@ function garage() {
     '</div>' +
     btn(
       face(speaker()) +
-        '<div><span class="kicker">Historia · 01</span>' +
-        chapters[p.mission] +
+        '<div><span class="kicker">Historia · '+storyNumber()+'</span>' +
+        storyLabel() +
         '</div>' +
         icon('arrow', 21),
       () => go('story'),
@@ -203,6 +209,8 @@ function garage() {
   )
 }
 function options() {
+  if(page==='telemetry'||page==='history')return telemetry(go,page==='history')
+  if(page==='app')return appPage(render)
   const slider = (k: 'fx' | 'music', label: string) =>
     '<label class="item">' +
     label +
@@ -246,7 +254,7 @@ function options() {
         '</div><h1>Piloto de Urdibai</h1>' +
         field('Reputación', p.rep + ' REP') +
         field('Victorias', p.wins + ' / ' + p.races) +
-        field('Colección', p.owned.length + ' / 43') +
+        field('Modelos', new Set(p.owned.map(c=>c.id)).size + ' / 43')+btn('Historial de carreras',()=>go('history')) +
         field('Marcas personales', Object.keys(p.records).length + '') +
         '<h3 style="margin:22px 0">Logros</h3>' +
         ['Primer podio', 'Coleccionista', 'Salitre', 'Piloto local']
@@ -319,7 +327,7 @@ function options() {
         render()
       }) +
       '</div><div class="row wrap" style="margin:20px 0">' +
-      btn('Controles', () => go('controls')) +
+      hot('Instalar y jugar sin conexión',()=>go('app')) +btn('Controles', () => go('controls')) +
       btn('Trayectoria', () => go('profile')) +
       btn(sandbox?'Volver a campaña':'Sandbox · dinero ilimitado',()=>{toggleSandbox();sound();go('garage');notice(sandbox?'Sandbox · Partida independiente':'Campaña restaurada')})+
       '</div><h2>Partida local</h2><p>El navegador guarda tu progreso automáticamente en este dispositivo.</p><div class="row">' +
@@ -330,8 +338,10 @@ function options() {
 }
 function back() {
   if (scene) return toggle()
+  if(page==='telemetry')return go('result')
+  if(page==='history')return go('profile')
   if (page === 'ranking'||page==='multi') return go('race')
-  go(['profile', 'controls'].includes(page) ? 'settings' : 'garage')
+  go(['app','profile', 'controls'].includes(page) ? 'settings' : 'garage')
 }
 function render() {
   const old = ui.querySelector('.list')?.scrollTop || 0
@@ -581,6 +591,9 @@ window.onblur = () => {
   if (scene && !paused && !['motor','dyno','online'].includes(page)) toggle()
 }
 window.onresize = resize
+window.visualViewport?.addEventListener('resize',resize)
+window.addEventListener('orientationchange',()=>setTimeout(resize,300))
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();if(scene&&!paused&&!['motor','dyno','online'].includes(page))toggle()}else{previous=performance.now();resize()}})
 window.onpagehide = () => {
   if (ready) save()
 }
@@ -618,4 +631,5 @@ async function boot() {
   if (warning) notice(warning)
   requestAnimationFrame(tick)
 }
+initApp()
 boot().catch((error) => (window as Window & { fault?: (msg: string) => void }).fault?.(String(error)))

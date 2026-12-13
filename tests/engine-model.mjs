@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict'
+import { createServer } from 'vite'
+const server=await createServer({
+  configFile:false, server:{middlewareMode:true,hmr:false},
+  appType:'custom',optimizeDeps:{noDiscovery:true}
+})
+try {
+ const {cars,swaps,baseTune,parts}=await server.ssrLoadModule('/src/physics.ts')
+ const {powerplant}=await server.ssrLoadModule('/src/engineModel.ts')
+ const unit=(id,swap='',parts={})=>powerplant({id,swap,tune:baseTune(id,swap),parts,damage:0})
+ const count={i4:4,boxer:4,v6:6,i6:6,v8:8,rotary:2}
+ for(const spec of [...cars,...swaps]){
+   const m=cars.includes(spec)?unit(spec.id):unit('e30',spec.id)
+   const cylinders=count[spec.sound]
+   const pistons=m.pieces.filter(p=>p.id==='pistons')
+   assert.equal(pistons.length,cylinders,spec.engine)
+   if(!m.rotary){
+     // An even-fire four-stroke must give one power stroke every 720/N degrees.
+     const phases=pistons.map(p=>Math.round(m.cycle(p.cylinder,0))%720).sort((a,b)=>a-b)
+     for(let i=1;i<cylinders;i++)assert.equal(phases[i]-phases[i-1],720/cylinders,spec.engine+' '+phases.join())
+     for(const p of pistons){
+       const valves=m.pieces.filter(v=>v.id==='valves'&&v.cylinder===p.cylinder)
+       assert.equal(valves.length,2,spec.engine)
+       const tdc=-m.cycle(p.cylinder,0)*Math.PI/180
+       for(let stage=0;stage<4;stage++){
+         m.advance(tdc+(stage+.5)*Math.PI,0,2)
+         // Mid-stroke. Both valves must stay closed on compression and expansion.
+         assert.equal(valves[0].node.parent.position.y<-.01,stage===0,spec.engine)
+         assert.equal(valves[1].node.parent.position.y<-.01,stage===3,spec.engine)
+       }
+       m.advance(tdc,0,2)
+       assert.ok(Math.abs(p.node.parent.position.y-2.145)<.001,spec.engine)
+       m.advance(tdc+Math.PI,0,2)
+       assert.ok(p.node.parent.position.y<1.4,spec.engine)
+     }
+   }else{
+     m.advance(Math.PI*6,0,2)
+     assert.ok(Math.abs(pistons[0].node.parent.rotation.x+2*Math.PI)<1e-6)
+   }
+   for(let mode=0;mode<4;mode++){
+     m.advance(.7,1,mode,1,mode===3?1:0)
+     for(const piece of m.pieces)assert.ok(piece.node.position.toArray().every(Number.isFinite),piece.name)
+   }
+   pistons[0].removed=true
+   m.advance(0,0,2)
+   assert.equal(pistons[0].node.visible,false)
+   m.dispose()
+ }
+ const full=unit('e30','',Object.fromEntries(parts.map(p=>[p.id,3])))
+ assert.ok(full.pieces.some(p=>p.id==='exhaust'))
+ full.dispose()
+ console.log('Cinemática, fases, despiece y válvulas correctos en '+cars.length+' vehículos y '+swaps.length+' donantes.')
+}finally{await server.close()}
