@@ -11,7 +11,7 @@
   {"id":"rods","group":"Motor","name":"Bielas","price":470,"desc":"Resisten más par y revoluciones."},
   {"id":"crank","group":"Motor","name":"Cigüeñal","price":650,"desc":"Equilibrado para girar más rápido."},
   {"id":"injectors","group":"Combustible","name":"Inyectores","price":350,"desc":"Con una buena bomba evitan mezcla pobre."},
-  {"id":"pump","group":"Combustible","name":"Bomba de gasolina","price":290,"desc":"Alimenta inyectores de mayor caudal."},
+  {"id":"pump","group":"Combustible","name":"Bomba de combustible","price":290,"desc":"Alimenta inyectores de mayor caudal."},
   {"id":"turbo","group":"Presión","name":"Turbo","price":1250,"desc":"Más presión. Vigila mezcla e internos."},
   {"id":"twin","group":"Presión","name":"Biturbo","price":1840,"desc":"Dos turbos pequeños para reducir el retraso."},
   {"id":"supercharger","group":"Presión","name":"Compresor","price":1440,"desc":"Entrega inmediata. Absorbe potencia."},

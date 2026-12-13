@@ -1,6 +1,6 @@
 import type { Car, Look, Tune } from './types'
 import { btn, hot, pay, info, field, tabs } from './ui'
-import { notice, current, p, save, createCar, euro, paint, ranges } from './state'
+import { select,notice, current, p, save, createCar, euro, paint, ranges } from './state'
 import { cars, stats, parts, baseTune, swaps, swapCost } from './physics'
 import { drawCar } from './sprite'
 import { auction } from './auction'
@@ -65,7 +65,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
       tab === 0
         ? p.owned
         : cars
-            .filter((m) => !p.owned.some((c) => c.id === m.id))
+            .filter((m) => tab===1||!p.owned.some((c) => c.id === m.id))
             .sort((a, b) => a.price - b.price)
             .map((m) => {
               const c = createCar(m.id)
@@ -82,8 +82,8 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         .map((c, i) => {
           const a = stats(c)
           return btn(
-            `<canvas width="248" height="90" data-mini="${c.id}"></canvas><div class="flex">${a.name}<br><small>${a.hp} CV · ${a.year}</small></div>` +
-              (tab ? euro(Math.round(a.price * (tab === 2 ? 0.55 : 1))) : c.id === car.id ? 'En uso' : ''),
+            `<canvas width="248" height="90" data-mini="${c.id}" data-index="${i}"></canvas><div class="flex">${a.name}<br><small>${a.hp} CV · ${a.year}</small></div>` +
+              (tab ? euro(Math.round(a.price * (tab === 2 ? 0.55 : 1))) : c === car ? 'En uso' : ''),
             () => {
               sel = i
               render()
@@ -94,7 +94,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         .join('') || 'Colección completa'
     foot = `<div class="split"><h3>${m.engine} · ${m.nm} Nm</h3>Estado ${Math.round(100 - preview.damage)} %</div><small>${tab === 2 ? 'Proyecto de restauración · Repara en el taller por ' + euro(Math.ceil(preview.damage * m.price * 0.004)) : 'Caja de ' + m.gears.length + ' marchas · ' + m.limit + ' rpm · ' + m.cc + ' cc'}</small>`
     end = `<div class="split">Plazas ${p.owned.length} / ${p.space}${
-      p.space < cars.length
+      p.space < 50
         ? btn('Ampliar · ' + euro(cost), () =>
             pay(cost, () => {
               p.space++
@@ -111,7 +111,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
               price,
               () => {
                 p.owned.push(preview)
-                p.active = preview.id
+                select(preview)
                 go('garage')
               },
               'Coche añadido al garaje',
@@ -123,13 +123,13 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
                 if (confirm('¿Vender ' + m.name + ' con todas sus piezas por ' + euro(sale) + '?'))
                   pay(-sale, () => {
                     p.owned.splice(sel, 1)
-                    p.active = p.owned[0].id
+                    select(p.owned[0])
                     go('garage')
                   })
               })
             : '') +
           hot('Conducir', () => {
-            p.active = preview.id
+            select(preview)
             save()
             go('garage')
           }) +
@@ -165,7 +165,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
     main =
       Object.entries(cosmetics)
         .map(([k, opts]) => {
-          const field = k as Exclude<keyof Look, 'color' | 'plate'>
+          const field = k as Exclude<keyof Look, 'color' | 'plate'|'livery'>
           return (
             '<div class="item">' +
             opts[0] +
@@ -437,7 +437,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
     queueMicrotask(() =>
       document.querySelectorAll<HTMLCanvasElement>('[data-mini]').forEach((el) => {
         const id = el.dataset.mini!
-        drawCar(el.getContext('2d')!, p.owned.find((c) => c.id === id) || createCar(id), 124, 83, 224)
+        drawCar(el.getContext('2d')!, tab===0?p.owned[Number(el.dataset.index)]:createCar(id), 124, 83, 224)
       }),
     )
   return (

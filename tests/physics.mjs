@@ -12,7 +12,7 @@ try {
     await server.ssrLoadModule('/src/physics.ts')
   const car = (id, parts = {}, swap = '') => ({ id, swap, parts, damage: 0, tune: baseTune(id, swap) })
   assert.equal(new Set(cars.map((m) => m.id)).size, 43)
-  assert.equal(new Set(swaps.map((m) => m.id)).size, 18)
+  assert.equal(new Set(swaps.map((m) => m.id)).size, 20)
   assert.equal(new Set(parts.map((m) => m.id)).size, 30)
   const full = Object.fromEntries(parts.map((x) => [x.id, 3]))
   let tested = 0
@@ -52,6 +52,66 @@ try {
   assert.ok(stats(car('e30', { gearbox: 3 })).shift < bmw.shift)
   assert.equal(swapCost(car('golf'), 'ls1'), Infinity)
   assert.equal(stats(car('golf', {}, 'k20')).hp, 200)
+  const {diagnosis,wearAfterRace,repair,fuelUse} = await server.ssrLoadModule('/src/condition.ts')
+  const {partInfo,partLabel,swapPlan}=await server.ssrLoadModule('/src/physics.ts')
+  const {racer,step}=await server.ssrLoadModule('/src/race.ts')
+  const run = car=>{
+    const r=racer(car,false)
+    r.tyre=65
+    let time=0
+    while(time<60&&r.x<402.336){
+      step(r,1/120,true,false,true,true,false,true)
+      time+=1/120
+    }
+    assert.ok(r.x>=402.336&&Number.isFinite(r.heat),'Carrera inválida con '+car.id)
+    return {time,damage:r.damage,top:r.top*3.6,peakHeat:r.heat}
+  }
+  for(const p of parts){
+    const labels=new Set()
+    for(let i=1;i<=3;i++){
+      labels.add(partLabel(p.id,i))
+      assert.ok(partInfo(p.id,i))
+    }
+    assert.equal(labels.size,3,p.id)
+  }
+  const compact=car('compact'),diesel=car('compact',{},'m57'),tdi=car('golf',{},'tdi')
+  assert.deepEqual([stats(tdi).hp,stats(tdi).nm,stats(tdi).cc],[130,310,1896])
+  assert.deepEqual([stats(diesel).hp,stats(diesel).nm,stats(diesel).cc],[184,390,2926])
+  assert.equal(torque(stats(diesel),1750),390)
+  assert.equal(torque(stats(diesel),3200),390)
+  assert.ok(stats(diesel).frontLoad>stats(compact).frontLoad)
+  assert.equal(swapPlan(car('golf'),'m57'),null)
+  assert.ok(swapCost(compact,'m57')>swapCost(car('compact',{gearbox:2}),'m57'))
+  const slow=run(compact)
+  const fast=run(diesel)
+  assert.ok(fast.time<slow.time)
+  const tuned=car('e30',{turbo:2,ecu:1})
+  const normal=run(tuned)
+  wearAfterRace(tuned,{...normal,falseStart:true})
+  assert.equal(tuned.wear,undefined)
+  const stressed=structuredClone(tuned)
+  wearAfterRace(tuned,normal)
+  for(let i=0;i<16;i++)wearAfterRace(stressed,{...normal,wheelspin:2.6,overrevs:1,peakHeat:123})
+  const faults=diagnosis(stressed)
+  assert.equal(faults.length,14)
+  assert.ok(faults[0].wear>85&&faults[0].wear<=100&&faults[0].cost>0)
+  assert.ok(stressed.wear.tires>tuned.wear.tires)
+  assert.ok(stats(stressed).boost<stats(tuned).boost)
+  assert.ok(stats(stressed).hp<stats(tuned).hp)
+  assert.ok(run(stressed).time>normal.time)
+  for(const id of Object.keys(stressed.wear))repair(stressed,id)
+  assert.deepEqual(run(stressed),normal)
+  assert.ok(fuelUse(tdi,400)<fuelUse(tdi,800))
+  assert.ok(fuelUse(tdi,400,0.2)<fuelUse(tdi,400,1))
+  const adjusted=(k,v)=>stats({...compact,tune:{...compact.tune,[k]:v}})
+  const stock=stats(compact)
+  assert.ok(adjusted('width',265).grip>stock.grip&&adjusted('width',265).kg>stock.kg)
+  assert.ok(adjusted('toe',-.8).grip<stock.grip)
+  assert.ok(adjusted('damping',100).grip<stock.grip)
+  assert.ok(adjusted('aero',85).cd>stock.cd)
+  assert.ok(adjusted('mixture',85).risk>stock.risk)
+  assert.ok(adjusted('ecuTrim',100).control>stock.control)
+  console.log('Compact sin reacción, cuarto de milla en seco. M43',slow.time.toFixed(3),'s. M57',fast.time.toFixed(3),'s. Diagnóstico de',faults.length,'sistemas, reparación y reglajes OK')
   console.log(
     tested,
     'configuraciones de motor y chasis. CV del E30 de serie / admisión y escape / turbo III / reforzado',

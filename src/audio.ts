@@ -1,4 +1,6 @@
 // Motor, ambiente y banda sonora originales. Solo Web Audio, sin muestras ni servicios externos.
+import type { Car } from './types'
+import { cars, swaps } from './physics'
 const TAU = 2 * Math.PI
 const clamp = (x: number) => Math.min(1, Math.max(0, x))
 
@@ -34,6 +36,23 @@ const voices: Record<string, Voice> = {
   rotary: { pulses: [1, 0.98, 1, 0.98], delays: [0, 0, 0, 0], brightness: 1.5, growl: 0.32 },
 }
 
+// Timbres are synthesized, not recordings. Preserve the firing frequency,
+// shape the pulse envelope and resonance of the induction and exhaust paths.
+function timbre(sound:string,car?:Car){
+ const source=car?.swap?swaps.find(m=>m.id===car.swap):cars.find(m=>m.id===car?.id)
+ const id=source?.engine||sound, base=voices[sound]||voices.i4
+ const diesel=/ASZ|M57/.test(id)
+ const cc=source?.cc||2000
+ const displacement=Math.sqrt(cc/2500)
+ const bank=/2JZ|1JZ|RB26/.test(id)?1.16:/M52|M54/.test(id)?.87:/S50|S54/.test(id)?1.32:1
+ const tone=Array.from(id).reduce((n,c)=>(n*11+c.charCodeAt(0))%37,1)/36
+ const voice={brightness:base.brightness*bank*(.9+.2*tone)*(diesel?.8:1),growl:base.growl*displacement*(diesel?1.26:1),
+   pulses:base.pulses.map((x,i)=>x*(1+.11*Math.cos(i*1.7+tone*6))),
+   delays:base.delays.map((x,i)=>x+.022*Math.sin(i+tone*5)*(diesel?2:1))}
+ return {voice,diesel,cc,bank,tone}
+}
+const signatures=new Map<string,ReturnType<typeof timbre>>()
+
 // Síntesis aditiva. Las diferencias entre pulsos producen los subarmónicos,
 // el orden de encendido determina el tono y la irregularidad de cada familia.
 function exhaustWave(ctx: AudioContext, voice: Voice) {
@@ -68,6 +87,7 @@ class Mixer {
   private step = 0
   private nextSkid = 0
   private rev = -1
+  private nextKnock=0
   private pressure = 0
   private throttle = 0
   private waves = new Map<string, PeriodicWave>()
@@ -187,7 +207,7 @@ class Mixer {
     bank.length = 0
   }
 
-  engine(sound: string, rpm: number, load: number, boost: number, exhaust: number) {
+  engine(sound: string, rpm: number, load: number, boost: number, exhaust: number,car?:Car) {
     const now = this.ctx.currentTime
     if (!fxLevel || rpm <= 0 || !Number.isFinite(rpm + load + boost + exhaust)) return
     if (!this.motorBank.length) {
@@ -202,24 +222,38 @@ class Mixer {
       this.voiceKey = ''
     }
     const [ex, body, intake, spool, air, mechanical] = this.motorBank
-    const voice = voices[sound] || voices.i4
-    const pipe = ex.source as OscillatorNode
-    if (!this.voiceKey || this.voiceKey !== sound) {
-      if (!this.waves.has(sound)) this.waves.set(sound, exhaustWave(this.ctx, voice))
-      pipe.setPeriodicWave(this.waves.get(sound)!)
-      this.voiceKey = sound
+    const key=car?.swap||car?.id||sound
+    if(!signatures.has(key))signatures.set(key,timbre(sound,car))
+    const {voice,diesel,cc,bank,tone}=signatures.get(key)!
+    const intakeMod=(car?.parts.intake||0)+(car?.parts.filter||0)*.4
+    const fault=Math.max(0,...Object.values(car?.wear||{}).map(v=>(v-50)/50))
+    const cut=!!car&&rpm>car.tune.limit*.992&&load>.45
+    if((diesel||fault||cut)&&now>this.nextKnock){
+      this.note('noise',fault?1750:800,.04+.18*fault+(cut?.11:0),.066,now,360)
+      if(fault>.45)this.note('triangle',180,.09*fault,.043,now,66)
+      this.nextKnock=now+Math.max(.038,60/rpm)
     }
-    const accel = clamp(load)
+    const gate=cut?.6+.37*Math.sin(now*93):1
+    ex.filter.Q.value=.4+tone*.95+exhaust*.12
+    intake.filter.Q.value=1.2+intakeMod*.28
+    body.filter.frequency.value=310+180*tone+cc*.04
+    const pipe = ex.source as OscillatorNode
+    if (!this.voiceKey || this.voiceKey !== key) {
+      if (!this.waves.has(key)) this.waves.set(key, exhaustWave(this.ctx, voice))
+      pipe.setPeriodicWave(this.waves.get(key)!)
+      this.voiceKey = key
+    }
+    const accel = clamp(load)*gate
     const speed = clamp((rpm - 800) / 7000)
     const flow = clamp(boost / 1.6)
     const open = clamp(exhaust / 3)
-    const jitter = 1 + (0.003 + (1 - speed) * 0.006) * Math.sin(37 * now)
+    const jitter = 1 + (.018*fault+(diesel?.005:0)+0.003 + (1 - speed) * 0.006) * Math.sin(37 * now)
     const hz = Math.max(4, rpm / 120) * jitter
     const lag = now - this.rev > 0.2 ? 0.003 : 0.02
     follow(pipe.frequency, hz, now, lag)
     follow(ex.level, 0.17 + accel * 0.21 + speed * 0.065 + open * 0.055, now)
     follow(ex.filter.frequency, voice.brightness * (310 + 1450 * speed + 1200 * accel + open * 1600), now)
-    follow((body.source as OscillatorNode).frequency, hz * 2.003, now, lag)
+    follow((body.source as OscillatorNode).frequency, hz * (diesel?1.997:2.003), now, lag)
     follow(body.level, (0.115 + 0.12 * accel + 0.04 * open) * voice.growl, now)
     // Los puertos de un rotativo producen un armónico agudo sostenido distinto
     // del traqueteo de válvulas. Desafinar ligeramente evita el sonido estático.
@@ -227,14 +261,14 @@ class Mixer {
     const order = rotary ? 15.981 : voice.pulses.length * 3.004
     follow((mechanical.source as OscillatorNode).frequency, hz * order, now, lag)
     follow(mechanical.level, (0.014 + 0.034 * speed + 0.026 * accel) * (rotary ? 1.53 : 0.56), now)
-    follow(intake.filter.frequency, 240 + 840 * speed + 300 * accel, now)
-    follow(intake.level, 0.045 + 0.24 * accel + 0.062 * speed, now)
+    follow(intake.filter.frequency, (220 + 880 * speed + 300 * accel+intakeMod*130)*bank, now)
+    follow(intake.level, 0.045 + (0.23+.065*intakeMod) * accel + 0.062 * speed, now)
     follow((spool.source as OscillatorNode).frequency, 530 + 1550 * speed + 1300 * flow, now, 0.12)
     follow(spool.level, 0.028 * flow, now, 0.08)
     follow(air.level, 0.064 * flow * accel, now)
     if (now - this.rev < 0.2 && accel < 0.25 && this.throttle > 0.55) {
       if (this.pressure > 0.2) this.effect('blowoff')
-      if (speed > 0.51 || (open > 0 && speed > 0.32)) this.effect('pop')
+      if (!diesel&&(speed > 0.51 || (open > 0 && speed > 0.32))) this.effect('pop')
     }
     this.rev = now
     this.pressure = boost
@@ -246,6 +280,14 @@ class Mixer {
     const t = this.ctx.currentTime
     const n = this.note.bind(this)
     switch (name) {
+      case 'ignition':
+        for(let i=0;i<8;i++){
+          n('noise',700+i*45,.24,.14,t+i*.075,270)
+          n('triangle',46+i*3,.16,.12,t+i*.075,32)
+        }
+        n('noise',170,.25,.5,t+.46,620)
+        n('sawtooth',28,.1,.42,t+.49,88)
+        return
       case 'start':
         for (let i = 0; i < 6; i++) n('noise', 480, 0.19, 0.12, t + i * 0.06, 1100)
         n('sawtooth', 26, 0.12, 0.5, t + 0.28, 102)
@@ -462,8 +504,8 @@ export function ambient(name: string) {
   mixer?.environment()
 }
 
-export function motor(sound: string, rpm: number, load: number, boost = 0, exhaust = 0) {
-  mixer?.engine(sound, rpm, load, boost, exhaust)
+export function motor(sound: string, rpm: number, load: number, boost = 0, exhaust = 0,car?:Car) {
+  mixer?.engine(sound, rpm, load, boost, exhaust,car)
 }
 
 export function sfx(name: string) {

@@ -1,0 +1,16 @@
+.journey{display:flex;flex-direction:column;gap:14px;max-height:calc(100% - 16px)}
+.journey section{display:grid;gap:8px;overflow:auto;max-height:calc(100vh - 60px)}
+.journey .tabs{position:sticky;top:0;z-index:3;background:#101526}
+.journey small{display:block;line-height:1.28}
+.journey .item span{white-space:nowrap}
+.mission-body{display:flex;gap:26px;align-items:center}
+.mission-body aside{width:26%;text-align:center;display:grid;justify-items:center}
+.mission-body .portrait{width:185px}
+.mission-body canvas{width:100%;margin-top:12px}
+.mission-body .kicker{margin:8px 0}
+.mission-body h1{font-size:44px;margin-bottom:8px}
+.mission-body p{font-size:20px;margin-top:8px}
+.mission-goal{padding:10px 15px;border-left:4px solid #ff4058;background:#080e1f;margin-bottom:14px}
+.journey button{flex-shrink:0}
+.tall .mission-body .portrait{width:135px}
+.tall .mission-body h1{font-size:38px}

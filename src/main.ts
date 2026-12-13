@@ -1,6 +1,7 @@
 import './style.css'
+import {multiplayer,leaveMultiplayer} from './multiplayer'
 import './tuning.css'
-import { p, current, notice, save, parse, restore, warning } from './state'
+import { toggleSandbox,sandbox,select,p, current, notice, save, parse, restore, warning } from './state'
 import { stats } from './physics'
 import { drawCar } from './sprite'
 import { ui, actions, btn, hot, panel, face, title, money, field } from './ui'
@@ -33,6 +34,7 @@ let w = 1280,
 const input: Input = { keys: new Set(), pressed: new Set(), pointers: [], taps: [] }
 const pointers = new Map<number, { x: number; y: number }>()
 const labels: Record<string, string> = {
+  multi:'1 contra 1',
   ranking: 'Marcas',
   market: 'Garaje',
   shop: 'Taller',
@@ -108,6 +110,7 @@ async function viewMotor(car:Car){
  }finally{loadingMotor=false;btns.forEach(b=>b.disabled=false)}
 }
 function go(next: string) {
+  if (['multi','versus','online'].includes(page)&&next!=='multi')leaveMultiplayer()
   const returnToShop=page==='motor'&&next==='shop'
   scene?.dispose?.()
   if (scene) {
@@ -143,6 +146,7 @@ function go(next: string) {
   if(returnToShop)ui.querySelector('.list')?.scrollTo(0,shopScroll)
 }
 function toggle() {
+  if(page==='online')return go('race')
   if(page==='motor')return go('shop')
   if (page === 'dyno') return go('garage')
   paused = !paused
@@ -153,7 +157,7 @@ function toggle() {
 function garage() {
   const c = current()
   const cycle = (dir: number) => () => {
-    p.active = p.owned[(p.owned.indexOf(c) + dir + p.owned.length) % p.owned.length].id
+    select(p.owned[(p.owned.indexOf(c) + dir + p.owned.length) % p.owned.length])
     save()
     go('garage')
   }
@@ -221,7 +225,7 @@ function options() {
     file.onchange = async () => {
       try {
         const f = file.files![0]
-        if (f.size > 1000000) throw Error()
+        if (f.size > 3500000) throw Error()
         const next = parse(await f.text())
         if (confirm('¿Sustituir tu partida por la copia?')) {
           restore(next)
@@ -317,6 +321,7 @@ function options() {
       '</div><div class="row wrap" style="margin:20px 0">' +
       btn('Controles', () => go('controls')) +
       btn('Trayectoria', () => go('profile')) +
+      btn(sandbox?'Volver a campaña':'Sandbox · dinero ilimitado',()=>{toggleSandbox();sound();go('garage');notice(sandbox?'Sandbox · Partida independiente':'Campaña restaurada')})+
       '</div><h2>Partida local</h2><p>El navegador guarda tu progreso automáticamente en este dispositivo.</p><div class="row">' +
       hot('Exportar partida', download) +
       btn('Importar partida', upload) +
@@ -325,7 +330,7 @@ function options() {
 }
 function back() {
   if (scene) return toggle()
-  if (page === 'ranking') return go('race')
+  if (page === 'ranking'||page==='multi') return go('race')
   go(['profile', 'controls'].includes(page) ? 'settings' : 'garage')
 }
 function render() {
@@ -338,10 +343,10 @@ function render() {
         btn('Salir al garaje', () => go('garage')) +
         '</div></div></div>'
       : btn(
-          ['dyno','motor'].includes(page) ? icon('arrow') : '<span class="bars"></span>',
+          ['dyno','motor','online'].includes(page) ? icon('arrow') : '<span class="bars"></span>',
           toggle,
-          'pause ' + (['dyno','motor'].includes(page) ? 'back' : ''),
-          'aria-label="' + (['dyno','motor'].includes(page) ? 'Volver' : 'Pausa') + '"',
+          'pause ' + (['dyno','motor','online'].includes(page) ? 'back' : ''),
+          'aria-label="' + (['dyno','motor','online'].includes(page) ? 'Volver' : 'Pausa') + '"',
         )
     return
   }
@@ -355,7 +360,7 @@ function render() {
         labels[page] +
         '</strong>') +
     '<div class="flex"></div><div class="icons"><span>' +
-    money() +
+    (sandbox?'SANDBOX ∞':money()) +
     '</span><span>' +
     icon('star', 28) +
     p.rep +
@@ -400,7 +405,7 @@ function render() {
                   ),
                 ),
               )
-            : options())
+            : page==='multi'?multiplayer(go,render,(id,factory)=>launch(id,()=>factory(ctx))):options())
   if (page === 'race') ui.querySelector('.panel')?.classList.add('options')
   const list = ui.querySelector('.list')
   if (list) list.scrollTop = old
@@ -454,7 +459,7 @@ function draw(now: number) {
 function tick(now: number) {
   const dt = Math.min(0.05, (now - previous) / 1000)
   previous = now
-  pollPad()
+  if(paused||!['versus','online'].includes(page))pollPad()
   if (scene && !paused) {
     input.pointers = [...pointers.values()]
     if (scene && !paused) scene.frame(dt, input)
@@ -556,7 +561,7 @@ window.onkeydown = (e) => {
   if (bind) {
     e.preventDefault()
     const old = Object.keys(p.keys).find((k) => p.keys[k] === bind) || bind
-    p.keys[old] = p.keys[e.code] || e.code
+    p.keys[old] = ['versus','online'].includes(page)?e.code:p.keys[e.code] || e.code
     p.keys[e.code] = bind
     bind = ''
     save()
@@ -565,12 +570,12 @@ window.onkeydown = (e) => {
   }
   if (scene && !paused) {
     e.preventDefault()
-    const key = p.keys[e.code] || e.code
+    const key = ['versus','online'].includes(page)?e.code:p.keys[e.code] || e.code
     if (!e.repeat) input.pressed.add(key)
     input.keys.add(key)
   }
 }
-window.onkeyup = (e) => input.keys.delete(p.keys[e.code] || e.code)
+window.onkeyup = (e) => input.keys.delete(['versus','online'].includes(page)?e.code:p.keys[e.code] || e.code)
 window.onblur = () => {
   clear()
   if (scene && !paused && !['motor','dyno','online'].includes(page)) toggle()

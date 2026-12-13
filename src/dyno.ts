@@ -502,7 +502,7 @@ export function dyno(ctx: Ctx, car: Car): Scene {
         running ? rpm : Math.max(850, coast),
         running ? 1 : 0,
         running ? boost : 0,
-        car.parts.exhaust || 0,
+        car.parts.exhaust || 0,car,
       )
       ctx.save()
       backdrop()

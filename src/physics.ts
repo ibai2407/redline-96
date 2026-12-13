@@ -1,3 +1,4 @@
+export { partLabel, partInfo } from './partSpecs'
 import type { Car, Model, Part, Stats, Tune } from './types'
 import models from './cars.json'
 import upgrades from './parts.json'
@@ -66,6 +67,30 @@ export const swaps = [
   donor('2jz', 'Toyota 2JZ', 'supra', 8000),
   donor('rb26', 'Nissan RB26', 'r34', 7900),
   donor('sr20', 'Nissan SR20DET', 's14', 3900),
+  donor('tdi', 'VW 1.9 TDI', 'golf', 1450, {
+    engine: 'ASZ',
+    cc: 1896,
+    hp: 130,
+    nm: 310,
+    powerRpm: 4000,
+    torqueRpm: 1900,
+    bar: 1.26,
+    limit: 4700,
+    year: 2001,
+    source: 'https://en.wikipedia.org/wiki/Volkswagen_Golf_Mk4#Engines',
+  }),
+  donor('m57', 'BMW M57', '330i', 2700, {
+    engine: 'M57D30',
+    cc: 2926,
+    hp: 184,
+    nm: 390,
+    powerRpm: 4000,
+    torqueRpm: 1750,
+    bar: 1.25,
+    limit: 4800,
+    year: 1999,
+    source: 'https://en.wikipedia.org/wiki/BMW_M57#Technical_data',
+  }),
   donor('ls1', 'V8 LS1', 'm5', 8500, {
     engine: 'LS1',
     cc: 5666,
@@ -79,22 +104,59 @@ export const swaps = [
 ]
 const motor = (id: string, swap: string) => swaps.find((x) => x.id === swap) ?? chassis(id)
 const transverse = (m: Model) => m.drive === 'FWD' || ['calibra', 'golf4', 'evo', 's3'].includes(m.id)
-const transverseSwaps = new Set(['c20xe', 'c20let', 'vr6', '18t', 'k20', 'k24'])
+const transverseSwaps = new Set(['c20xe', 'c20let', 'vr6', '18t', 'k20', 'k24', 'tdi'])
 const sameMake = (body: Model, d: Model) => body.name.startsWith(d.name.split(' ')[0])
-export function swapCost(car: Car, id: string): number {
-  if (!id) return car.swap ? 450 : 0
-  const body = chassis(car.id),
-    d = swaps.find((x) => x.id === id)
-  if (!d || d.engine === body.engine) return Infinity
-  if (transverse(body) !== transverseSwaps.has(id)) return Infinity
-  if (body.kg < 950 && (d.sound === 'v6' || d.sound === 'v8')) return Infinity
-  const install = sameMake(body, d) ? 300 : body.country === d.country ? 850 : 1650
-  return d.price + install + (body.drive === 'AWD' ? 550 : 0)
+const isDiesel = (m: Spec) => m.engine === 'ASZ' || m.engine === 'M57D30'
+export function swapPlan(car: Car, id: string) {
+  const b = chassis(car.id),
+    d = motor(car.id, id)
+  if (id && !swaps.some((x) => x.id === id)) return null
+  if (id && (d.engine === b.engine || transverse(b) !== transverseSwaps.has(id))) return null
+  if (id && b.kg < 950 && (d.sound === 'v6' || d.sound === 'v8')) return null
+  const engine = id ? d.price : 0
+  const base = id ? (sameMake(b, d) ? 300 : b.country === d.country ? 850 : 1650) : car.swap ? 450 : 0
+  const items: string[] = []
+  let installation = 0
+  const include = (name: string, amount: number) => {
+    if (amount > 0) {
+      installation += amount
+      items.push(name + ' +' + amount + ' €')
+    }
+  }
+  include(id ? 'Soportes y cableado' : 'Volver a origen', base)
+  if (id) {
+    include('Transmisión total', b.drive === 'AWD' ? 550 : 0)
+    include('Circuito de gasóleo', isDiesel(d) ? 600 : 0)
+    if (d.nm > b.nm * 1.6) {
+      include('Caja y embrague', car.parts.gearbox || car.parts.clutch ? 180 : 490)
+      include('Diferencial', car.parts.diff ? 80 : 210)
+    }
+    if (d.hp > b.hp * 1.6) {
+      include('Circuito de refrigeración', car.parts.radiator ? 90 : 250)
+      include('Escape y colectores', car.parts.exhaust ? 90 : 180)
+    }
+  }
+  return {
+    engine,
+    installation,
+    total: engine + installation,
+    items,
+    difficulty: installation < 700 ? 'Directo' : installation < 1600 ? 'Adaptado' : 'A medida',
+  }
+}
+export function swapCost(car: Car, id: string) {
+  return swapPlan(car, id)?.total ?? Infinity
 }
 export function baseTune(id: string, swap = ''): Tune {
   const b = chassis(id),
     m = motor(id, swap)
   return {
+    ecuTrim: 50,
+    mixture: 100,
+    damping: 50,
+    width: 205,
+    toe: 0,
+    aero: 50,
     boost: 0,
     limit: m.limit,
     launch: Math.round((m.limit * 0.55) / 100) * 100,
@@ -114,17 +176,17 @@ export function baseTune(id: string, swap = ''): Tune {
 // 1 CV = 735.5 W. La interpolación entre picos es de potencia, con pendiente
 // continua al alcanzar potencia máxima. Bajo el pico de par se interpola el par.
 const rpmPerCV = (735.49875 * 30) / Math.PI
-type Curve = { peakHp: number; peakNm: number; t: number; p: number; spool: number }
+type Curve = { peakHp: number; peakNm: number; t: number; p: number; spool: number; plateau: number }
 type Prepared = Stats & Curve
 export function boostAt(s: Stats, rpm: number) {
   return s.boost * clamp((rpm - 900) / ((s as Prepared).spool - 900), 0, 1)
 }
 export function torque(s: Stats, rpm: number, boost?: number): number {
   if (rpm <= 0) return 0
-  const { t, p, peakHp, peakNm } = s as Prepared
+  const { t, p, plateau, peakHp, peakNm } = s as Prepared
   let value: number
   if (rpm <= t) {
-    value = peakNm * (1 - 0.65 * (1 - rpm / t) ** 2)
+    value = peakNm * (1 - 0.65 * (1 - Math.min(1, rpm / plateau)) ** 2)
   } else if (rpm < p) {
     const x = (rpm - t) / (p - t)
     const target = peakHp * rpmPerCV
@@ -143,7 +205,7 @@ export function power(s: Stats, rpm: number) {
 }
 function engineMass(m: Spec) {
   const block = m.sound === 'i6' ? 105 : m.sound === 'v8' ? 95 : m.sound === 'v6' ? 90 : 62
-  return block + (21 * m.cc) / 1000 + 26 * m.bar
+  return block + (isDiesel(m) ? (m.sound === 'i6' ? 45 : 22) : 0) + (21 * m.cc) / 1000 + 26 * m.bar
 }
 
 export function stats(car: Car) {
@@ -151,12 +213,24 @@ export function stats(car: Car) {
     m = motor(car.id, car.swap),
     u = car.tune
   const l = (id: string) => clamp((car.parts[id] ?? 0) - (car.used?.[id] ?? 0) / 100, 0, 3)
+  // Wear is continuous. Beyond the safe zone the component starts losing
+  // capacity progressively, even if the body and all other parts are as new.
+  const fault = (id: string) => clamp(((car.wear?.[id] ?? 0) - 35) / 65, 0, 1) ** 1.35
+  const trim = ((u.ecuTrim ?? 50) - 50) / 50
+  const mixture = ((u.mixture ?? 100) - 100) / 100
+  const damping = ((u.damping ?? 50) - 50) / 50
+  const width = ((u.width ?? 205) - 205) / 100
+  const toe = Math.abs(u.toe ?? 0)
+  const aero = ((u.aero ?? 50) - 50) / 50
   const turbo = l('turbo'),
     twin = l('twin'),
     blower = l('supercharger')
   const kit = 0.47 * turbo + 0.52 * twin + 0.37 * blower
   const auto = m.bar + kit
-  const boost = auto ? clamp(u.boost || auto, 0, Math.min(2.5, auto + 0.25 + 0.2 * l('wastegate'))) : 0
+  const boostCeiling = auto
+    ? Math.min(2.5, auto + 0.25 + 0.2 * l('wastegate')) * (1 - 0.42 * fault('turbo'))
+    : 0
+  const boost = auto ? clamp(u.boost || auto, 0, boostCeiling) : 0
   const intercooler = boost * 0.034 * l('intercooler')
   const air =
     1 +
@@ -166,34 +240,60 @@ export function stats(car: Car) {
     0.04 * l('exhaust') +
     0.053 * l('head') +
     0.046 * l('ecu')
-  const requested = ((1 + 0.78 * boost) / (1 + 0.78 * m.bar)) * (air + intercooler) * (1 - 0.018 * blower)
+  const requested =
+    (1 + 0.045 * trim) *
+    ((1 + 0.78 * boost) / (1 + 0.78 * m.bar)) *
+    (air + intercooler) *
+    (1 - 0.018 * blower)
   const fuel =
-    1.27 +
-    0.11 * l('injectors') +
-    0.09 * l('pump') +
-    0.18 * Math.min(l('injectors'), l('pump')) +
-    0.05 * l('ecu')
-  const strength = 1.32 + 0.17 * l('block') + 0.12 * l('rods') + 0.14 * l('pistons') + 0.1 * l('crank')
+    (1 + mixture) *
+    (1 - 0.24 * fault('pump') - 0.27 * fault('injectors')) *
+    (1.27 +
+      0.11 * l('injectors') +
+      0.09 * l('pump') +
+      0.18 * Math.min(l('injectors'), l('pump')) +
+      0.05 * l('ecu'))
+  const strength =
+    (1 - 0.32 * fault('rods') - 0.22 * fault('pistons')) *
+    (1.32 + 0.17 * l('block') + 0.12 * l('rods') + 0.14 * l('pistons') + 0.1 * l('crank'))
   const lean = Math.max(0, requested - fuel),
     stress = Math.max(0, requested - strength)
-  const safeRpm = m.limit + 150 * l('head') + 160 * l('crank') + 130 * l('rods') + 100 * l('ecu')
+  const safeRpm =
+    m.limit + 150 * l('head') + 160 * l('crank') + 130 * l('rods') + 100 * l('ecu') - 830 * fault('crank')
   const risk = clamp(
-    0.65 * lean +
+    Math.max(0, -mixture - 0.03) * 1.25 +
+      Math.max(0, trim - 0.3 - 0.2 * l('ecu')) * 0.11 +
+      0.31 * fault('oil') +
+      0.18 * fault('radiator') +
+      0.12 * fault('rods') +
+      0.16 * fault('crank') +
+      0.65 * lean +
       0.58 * stress +
       Math.max(0, u.limit - safeRpm) / 2100 +
       Math.max(0, boost - auto - 0.08 * l('wastegate')) * 0.55,
     0,
     1,
   )
-  const gain = (requested - 0.83 * lean) * (1 - car.damage * 0.0045) * (1 - 0.065 * risk)
+  const compression =
+    1 - 0.19 * fault('pistons') - 0.085 * fault('cams') - 0.05 * fault('oil') - 0.055 * fault('injectors')
+  const gain =
+    compression *
+    (1 - 0.27 * Math.abs(mixture)) *
+    (requested - 0.83 * lean) *
+    (1 - car.damage * 0.0045) *
+    (1 - 0.065 * risk)
   const cam = l('cams')
   const peakHp = m.hp * gain * (1 + 0.044 * cam)
   const peakNm = m.nm * gain * (1 + 0.018 * cam + 0.012 * l('block'))
   // El par máximo nunca puede requerir más potencia que el propio pico.
   const cross = (peakHp * rpmPerCV) / peakNm
   const p = Math.max(m.powerRpm + 180 * cam, cross + 10)
-  const t = Math.min(m.torqueRpm + 180 * cam, cross - 10)
-  const shift = Math.max(0.086, 0.355 - 0.047 * l('gearbox') - 0.022 * l('clutch') - 0.023 * l('flywheel'))
+  const plateau = Math.min(m.torqueRpm + 180 * cam + 130 * turbo + 460 * fault('turbo'), cross - 10)
+  const t = m.id === 'm57' ? Math.min(cross - 10, Math.max(plateau, 3200)) : plateau
+  const shift =
+    0.23 * fault('gearbox') +
+    0.11 * fault('clutch') +
+    Math.max(0.086, 0.355 - 0.047 * l('gearbox') - 0.022 * l('clutch') - 0.023 * l('flywheel'))
   const grip =
     b.grip *
     (1 +
@@ -204,11 +304,30 @@ export function stats(car: Car) {
       0.034 * ((u.pressure - 1.85) ** 2 - 0.35 ** 2) -
       0.009 * Math.abs(u.camber) -
       0.000025 * (u.stiffness - 50) ** 2 -
-      0.00065 * u.height)
+      0.00065 * u.height +
+      0.078 * width -
+      0.036 * toe +
+      0.01 * aero -
+      0.023 * damping * damping +
+      0.011 * damping -
+      0.25 * fault('tires') -
+      0.09 * fault('diff'))
+  const extraMass = engineMass(m) - engineMass(b)
+  const frontLoad = clamp(
+    (b.drive === 'FWD' ? 0.62 : b.drive === 'RWD' ? 0.48 : 0.55) + (0.47 * extraMass) / b.kg,
+    0.41,
+    0.69,
+  )
   const kg = Math.round(
     b.kg * (1 - 0.048 * l('weight')) +
-      engineMass(m) -
-      engineMass(b) +
+      extraMass +
+      9 * width +
+      1.5 * l('radiator') +
+      3 * l('intercooler') +
+      1.5 * l('oil') +
+      1.7 * l('brakes') +
+      1.2 * l('block') -
+      1.6 * l('exhaust') +
       (car.swap && !sameMake(b, m) ? 12 : 0) +
       10 * turbo +
       14 * twin +
@@ -224,8 +343,20 @@ export function stats(car: Car) {
     grip,
     p,
     t,
+    plateau,
+    diesel: isDiesel(m),
+    frontLoad,
+    control: 1 + trim * 0.1 - 0.08 * fault('pump'),
+    cooling: (1 - 0.42 * fault('radiator') - 0.28 * fault('oil')) * (1 + 0.35 * mixture),
+    brakeFactor: 1 - 0.39 * fault('brakes'),
     spool: clamp(
-      Math.min(m.torqueRpm, 3100) + 240 * turbo - 130 * twin - 660 * blower - 100 * l('blowoff'),
+      Math.min(m.torqueRpm, 3100) +
+        270 * turbo +
+        500 * fault('turbo') -
+        120 * trim -
+        130 * twin -
+        660 * blower -
+        100 * l('blowoff'),
       1200,
       t,
     ),
@@ -238,13 +369,24 @@ export function stats(car: Car) {
     final: u.final,
     limit: u.limit,
     loss:
-      (b.drive === 'AWD' ? 0.2 : b.drive === 'RWD' ? 0.15 : 0.12) - 0.012 * l('gearbox') - 0.004 * l('diff'),
+      (b.drive === 'AWD' ? 0.2 : b.drive === 'RWD' ? 0.15 : 0.12) -
+      0.012 * l('gearbox') -
+      0.004 * l('diff') +
+      0.115 * fault('clutch') +
+      0.035 * fault('diff') +
+      0.044 * fault('gearbox'),
     nitro: (40 * l('nitro') * u.nitro) / 100,
-    cd: b.cd + u.height * 0.00022,
+    cd: b.cd + u.height * 0.00022 + 0.029 * aero + 0.014 * width + 0.009 * toe,
   }
   s.hp = Math.round(power(s, Math.min(p, u.limit)))
   s.nm = Math.round(torque(s, Math.min(t, u.limit)))
-  return { ...s, fuelReserve:(fuel-requested)*100, strengthReserve:(strength-requested)*100, safeRpm, boostCeiling:Math.min(2.5,auto+.25+.2*l("wastegate")) }
+  return {
+    ...s,
+    fuelReserve: (fuel - requested) * 100,
+    strengthReserve: (strength - requested) * 100,
+    safeRpm,
+    boostCeiling,
+  }
 }
 
 export function category(s: Stats) {

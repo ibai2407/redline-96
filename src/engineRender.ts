@@ -27,6 +27,8 @@ function software(width:number,height:number){
        points[i*3+1]=(1-v.y)*h*.5
        points[i*3+2]=v.z
      }
+     const mat=obj.material as T.MeshPhongMaterial
+     const e=mat.emissive
      const ids=geom.index!.array
      for(let i=0;i<ids.length;i+=3){
        const a=ids[i]*3,b=ids[i+1]*3,c=ids[i+2]*3, x=points[a],y=points[a+1],z=points[a+2]
@@ -39,10 +41,12 @@ function software(width:number,height:number){
        n.fromBufferAttribute(geom.attributes.normal,ids[i]).applyMatrix3(normal).normalize()
        const base=.29+.75*Math.max(0,n.dot(light))+.29*Math.max(0,n.dot(fill))
        const rgb=color.array
-       const red=Math.sqrt(rgb[a]*base)*242,green=Math.sqrt(rgb[a+1]*base)*253,blue=Math.sqrt(rgb[a+2]*base)*270
+       const red=Math.sqrt(rgb[a]*base+e.r)*242,green=Math.sqrt(rgb[a+1]*base+e.g)*253,blue=Math.sqrt(rgb[a+2]*base+e.b)*270
        const d1=points[b+2]-z,d2=points[c+2]-z
        for(let py=y0;py<=y1;py++){
          for(let px=x0;px<=x1;px++){
+          // Screen-door transparency in software mode, avoids sorting triangles.
+          if(mat.transparent&&((px*3+py*7)&15)>=mat.opacity*16)continue
           const m=((px-x)*k-(py-y)*j)/area
           if(m<0||m>1)continue
           const t=((py-y)*u-(px-x)*s)/area
@@ -58,7 +62,7 @@ function software(width:number,height:number){
    context.putImageData(image,0,0)
    return surface
  }
- return {render,dispose(){}}
+ return {software:true,render,dispose(){}}
 }
 export function engineRenderer(width:number,height:number){
  const canvas=document.createElement('canvas')
@@ -70,6 +74,7 @@ export function engineRenderer(width:number,height:number){
     renderer.setClearColor(0,0)
     let fallback:ReturnType<typeof software>|undefined
     return {
+     software:false,
      render(scene:T.Scene,camera:T.OrthographicCamera){
        if(gl.isContextLost()){
          fallback??=software(width,height)

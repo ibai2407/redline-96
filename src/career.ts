@@ -1,6 +1,8 @@
 import { stats, category, cars } from './physics'
 import { notice, current, p, save, createCar, euro, clamp } from './state'
 import { btn, hot, panel, face, field, tabs } from './ui'
+import { fuelUse,wearAfterRace } from './condition'
+import { activeOrder,chapterNr,enterJourney,ongoing,eventForOrder,finishOrder,journal } from './journey'
 import { sfx } from './audio'
 import type { Car, Result } from './types'
 
@@ -12,7 +14,9 @@ export const chapters = [
   'Duelo en la ría',
   'La copa del norte',
 ]
-export const speaker = () => [0, 0, 2, 0, 1, 0][p.mission]
+export const storyLabel = () => activeOrder()?.title ?? (ongoing()?'Epílogo':chapters[p.mission])
+export const storyNumber = () => String(ongoing()?chapterNr():1).padStart(2,'0')
+export const speaker = () => activeOrder()?.from ?? [0, 0, 2, 0, 1, 0][p.mission]
 const names = ['June · Taller Itsas', 'Unai · Marea Roja', 'Koldo · Astilleros']
 export type Event = { rival: Car; meters: number; rolling: boolean; night: boolean; rain: boolean }
 const distances = [100, 201.168, 402.336, 804.672, 1609.344]
@@ -26,6 +30,7 @@ let mode = 0,
   opponent = 1,
   round = 0
 let report = { result: {} as Result, reward: 0, rep: 0, best: 0, record: false }
+let stageResult: ReturnType<typeof finishOrder>|undefined
 let event: Event
 const fields = (k: string, t: string) =>
   '<div class="split"><span class="dim">' + k + '</span><b>' + t + '</b></div>'
@@ -73,12 +78,12 @@ export function finish(r: Result) {
   const c = current()
   const key = [category(stats(c)), c.id, event.meters, event.rolling, event.rain].join('-')
   const best = p.records[key] || Infinity
-  const record = !r.falseStart && r.time < best
+  const record = !r.falseStart && r.time>0 && r.time < best
   if (record) p.records[key] = r.time
   if (!r.falseStart && c.used)
     for (const part of Object.keys(c.used)) c.used[part] = Math.min(65, c.used[part] + 1)
   const chapter = mode === 2
-  const reward = r.falseStart
+  const reward = r.falseStart || mode===3
     ? 0
     : r.won
       ? chapter
@@ -87,9 +92,10 @@ export function finish(r: Result) {
           ? 3900
           : prize()
       : 250
-  const rep = r.falseStart ? 0 : r.won ? (chapter ? 150 : 30 + round * 10) : 5
+  const rep = r.falseStart || mode===3 ? 0 : r.won ? (chapter ? 150 : 30 + round * 10) : 5
+  wearAfterRace(c,r,event.meters)
   c.damage = clamp(c.damage + r.damage, 0, 100)
-  c.fuel = Math.max(0, c.fuel - (r.falseStart ? 0 : Math.ceil(event.meters / 400) + 1))
+  c.fuel = Math.max(0, c.fuel - (r.falseStart ? 0 : fuelUse(c,event.meters)))
   p.races++
   if (r.won) {
     p.wins++
@@ -97,9 +103,10 @@ export function finish(r: Result) {
   }
   p.money += reward
   p.rep += rep
-  report = { result: r, reward, rep, best: p.records[key], record }
+  stageResult=mode===3?finishOrder(r):undefined
+  report = { result: r, reward:stageResult?.pay??reward, rep:stageResult?.rep??rep, best: p.records[key], record }
   save()
-  sfx(r.won ? 'win' : 'lose')
+  sfx((stageResult?.passed??r.won) ? 'win' : 'lose')
 }
 function prize() {
   return mode === 1 ? 1100 : 700 + distance * 170 + opponent * 150
@@ -131,6 +138,11 @@ export function career(
       notice('Depósito vacío. Reposta en el taller.')
       return
     }
+    if(mode===3){
+      event=eventForOrder()
+      run(event)
+      return
+    }
     const id = mode === 2 ? 'golf3' : mode === 1 ? ['golf', 'civic', '325i'][round] : league[opponent]
     const rival = createCar(id)
     rival.look.color = mode === 2 ? '#fafafa' : '#48afff'
@@ -144,6 +156,7 @@ export function career(
     run(event)
   }
   if (page === 'story') {
+    if(ongoing())return journal(go,render,()=>{mode=3;round=0;start()})
     const n = p.mission,
       i = speaker(),
       part = p.route === 1 ? 'intake' : 'tires'
@@ -193,7 +206,7 @@ export function career(
           start()
         })
     if (n === 5)
-      buttons = hot('Copa del norte', () => {
+      buttons = hot('Capítulo 02 · El polígono',()=>{enterJourney();render()}) + btn('Copa del norte', () => {
         mode = 1
         round = 0
         go('race')
@@ -203,14 +216,15 @@ export function career(
     )
   }
   if (page === 'race') {
-    if (mode === 2) mode = 0
+    if (mode >= 2) mode = 0
     round = 0
     const opts = (k: string, a: string[], n: number, f: (n: number) => void) =>
       '<div class="item"><span>' + k + '</span>' + tabs(a, n, (i) => set(() => f(i))) + '</div>'
     return panel(`<div class="split"><h2>Recta del puerto · ${category(stats(c))}</h2>${tabs(
-      ['Duelo', 'Copa del norte', 'Marcas'],
+      ['Duelo', 'Copa del norte', 'Marcas','1 contra 1'],
       mode,
       (i) => {
+        if(i===3)return go('multi')
         if (i === 2) {
           rank = category(stats(c))
           go('ranking')
@@ -228,12 +242,12 @@ export function career(
   }
   const { result: r, best, record, rep, reward } = report
   const next = mode === 1 && r.won && round < 2
-  return panel(`<div class="kicker">${mode === 2 ? 'Salitre' : mode === 1 ? 'Copa · Ronda ' + (round + 1) : 'Duelo'} · ${Math.round(event.meters)} m · ${stats(event.rival).name}</div>
- <div class="split"><h1>${r.falseStart ? 'Salida falsa' : r.won ? (mode === 1 && round === 2 ? '¡Copa ganada!' : '¡Victoria!') : 'Derrota'}</h1><h2 class="green">+${euro(reward)}　+${rep} REP</h2></div>
+  return panel(`<div class="kicker">${stageResult?.title ?? (mode === 2 ? 'Salitre' : mode === 1 ? 'Copa · Ronda ' + (round + 1) : 'Duelo')} · ${Math.round(event.meters)} m · ${stats(event.rival).name}</div>
+ <div class="split"><h1>${r.falseStart ? 'Salida falsa' : stageResult ? (stageResult.passed?'Prueba superada':'Objetivo pendiente') : r.won ? (mode === 1 && round === 2 ? '¡Copa ganada!' : '¡Victoria!') : 'Derrota'}</h1><h2 class="green">+${euro(reward)}　+${rep} REP</h2></div>
  <div class="grid">${field('Tiempo total', sec(r.time))}${field('Rival', sec(r.rival))}${field('Reacción', r.falseStart ? '—' : r.reaction.toFixed(3) + ' s')}${field(record ? 'Nuevo récord' : 'Mejor marca', sec(best))}
  ${field('0 – 100 km/h', sec(r.t100))}${field('100 – 200 km/h', sec(r.t200))}${field('Paso por meta', Math.round(r.speed) + ' km/h')}${field('Máxima', Math.round(r.top) + ' km/h')}</div>
- <p>${r.falseStart ? 'Mantén el embrague al acelerar antes del verde.' : r.splits.join('　')}</p>
- <div class="split">${fields('Estado', Math.round(100 - c.damage) + ' %')}<div class="row">${btn('Garaje', () => go('garage'))}
+ <p>${r.falseStart ? 'Mantén el embrague al acelerar antes del verde.' : (stageResult?stageResult.goal+' · ':'')+r.splits.join('　')}</p>
+ <div class="split">${fields('Estado', Math.round(100 - c.damage) + ' %')}<div class="row">${btn('Garaje', () => go('garage'))}${r.time>0&&!r.falseStart?btn('Telemetría',()=>go('telemetry')):''}
  ${
    next
      ? hot('Siguiente ronda', () => {
@@ -241,7 +255,7 @@ export function career(
          round++
          start()
        })
-     : mode === 2 && r.won
+     : mode === 2 && r.won || stageResult?.passed
        ? hot('Continuar', () => go('story'))
        : mode === 1
          ? hot('Volver a la copa', () => go('race'))

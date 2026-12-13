@@ -72,14 +72,10 @@ function brush(ctx: Ctx) {
 
 // Coordinates in a 224 px side elevation. Each greenhouse is hand drawn:
 // roof contour, quarter glass, door glass, screen, wheel centres, sill.
-interface Shape {
-  top: number[]
-  quarter: number[]
-  door: number[]
-  screen: number[]
-  wheels: number[]
-  sill: number
-}
+import type {Shape} from './profiles/types'
+import {bmw} from './profiles/bmw'
+import {euro} from './profiles/euro'
+import {japan} from './profiles/japan'
 const shapes: Record<string, Shape> = {
   e30: {
     top: [
@@ -299,6 +295,7 @@ Object.assign(shapes, {
     sill: 28,
   },
 })
+Object.assign(shapes,bmw,euro,japan)
 const has = (id: string, list: string) => list.split(' ').includes(id)
 
 function slab(w: number, h: number) {
@@ -324,7 +321,7 @@ function cached(key: string, w: number, h: number, draw: (ctx: Ctx) => void) {
   return c
 }
 function paintBody(ctx: Ctx, car: Car, profile: Shape) {
-  ctx.translate(8, 16)
+  ctx.translate(8, 31)
   const { box, disc, poly, line } = brush(ctx)
   const { id, look: f } = car
   const e30 = has(id, 'e30 m3e30'),
@@ -333,14 +330,14 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
     nissan = has(id, 'r34 r32 r33')
   const civic = has(id, 'civic civic2 integra mx5 s15 s14 corsab astrag ibiza leon s3 golf4 sti'),
     compact = has(id, 'compact 325i 328i m3e36 330i m3e46 m5 golf3 astraf kadett 106 clio ae86 190e')
-  const saloon = has(id, '325i 330i m5 evo sti 190e leon rs4')
+  const saloon = profile.saloon
   const ht = has(
     id,
     'golf golf3 golf4 astraf astrag corsaa corsab ibiza leon rs4 s3 205 106 r5 clio civic civic2 compact kadett escort',
   )
-  const winged = has(id, 'supra rx7 r32 r33 r34 m3e30 s15 evo sti integra escort')
+
   const performance = has(id, 'm3e30 m3e36 m3e46 evo sti s15 rx7 r34 golf4 escort s3 rs4')
-  const kit = f.kit || (performance ? 1 : 0)
+  const kit = f.kit
   const {
     top,
     quarter: q,
@@ -363,7 +360,7 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
     dark = paint(0.78)
   const roofY = Math.min(...top.filter((_, i) => i % 2))
   const tip = top.length - 8
-  const body = [...top, 222, 44, 221, 55, 218, 58, 210, 59, 25, 59, 4, 56, 1, 53, 1, 44]
+  const body = [...top, ...profile.bottom ?? [ 222, 44, 221, 55, 218, 58, 210, 59, 25, 59, 4, 56, 1, 53, 1, 44]]
   // Shadowed chassis, exhaust, and base paint.
   box(ink, 21, 49, 185, 11)
   const pipes = f.exhaust === 1 ? 2 : 1,
@@ -377,7 +374,7 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
   }
   poly(wine, ...body)
   ctx.globalCompositeOperation = 'source-atop'
-  box(mid, 2, -13, 220, 56)
+  box(mid, 2, -22, 220, 65)
   box(enamel, 2, s, 220, 12)
   box(pop, 1, s + 3, 221, 6)
   box(low, 1, 41, 221, 9)
@@ -397,14 +394,12 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
     poly(sun, 78, 31, 88, 31, 78, 38, 72, 38)
   }
   // Body crease, rocker and rubbing strip.
-  box(mid, 5, 38, 211, 2)
-  box(wine, 3, 40, 216)
-  box(sun, 4, 39, 216)
-  if (e30 || golf || compact || civic) {
-    box(ink, 6, 41, 209, 3)
-    box(steel, 7, 41, 207)
-    box(trim, 9, 42, 203)
-    box(sun, 4, 44, 212)
+  if(profile.strip?.length){
+    const shift=(dy:number)=>profile.strip!.map((n,i)=>i%2?n+dy:n)
+    line(steel,...profile.strip)
+    line(ink,...shift(1))
+    line(trim,...shift(2))
+    line(sun,...shift(3))
   }
   line(wine, rear + 12, 53, front - 14, 53)
   box(mid, rear + 10, 54, front - rear - 20, 4)
@@ -436,17 +431,9 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
   box(steel, seam + 6, s + 6, 8)
   box(ink, seam + 8, s + 9)
   box(hot, seam + 8, s + 10)
-  line(wine, 22, 33, 29, 33, 29, 38, 22, 38, 22, 33)
-  box(sun, 22, 39, 8)
-  if (supra) {
-    poly(dark, 74, 43, 87, 42, 79, 52, 73, 53)
-    line(sun, 74, 54, 80, 53, 88, 43)
-  }
-  if (nissan) {
-    poly(dark, 155, 40, 160, 40, 161, 51, 157, 48)
-    line(sun, 154, 40, 157, 49, 161, 52)
-    box('#e9eaff', 148, 36, 6)
-    box('#ed2034', 152, 37, 2)
+  if (rear>40){
+    line(wine, 22, 33, 29, 33, 29, 38, 22, 38, 22, 33)
+    box(sun, 22, 39, 8)
   }
   if (saloon) {
     const hinge = rear + 3
@@ -479,7 +466,7 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
     box(ink, 114, 51, 49)
   }
   ctx.globalCompositeOperation = 'source-over'
-  line(ink, ...body, 3, 42)
+  line(ink, ...body, top[0], top[1])
   for (let i = 2; i < top.length - 2; i += 2) {
     const a = top[i],
       b = top[i + 1],
@@ -489,7 +476,12 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
   }
   if (id !== 'mx5') line(glint, 75, roofY + 1, 99, roofY + 1)
   if (id !== 'mx5') line(sun, 61, roofY + 3, 114, roofY + 3)
-  if (f.hood === 1) poly(trim, ...top.slice(tip - 2, top.length - 4), 215, 33, 158, s + 4)
+  if (f.hood === 1) {
+    const index=top.findIndex((x,i)=>i%2===0&&x>153)
+    const start=index>=0?index:tip-2
+    poly(trim,...top.slice(start,top.length-2),211,34,top[start],s+4)
+    line(steel,top[start],top[start+1]+1,194,top[start+1]+4,210,34)
+  }
   if (f.hood === 2) {
     for (let i = 0; i < 3; i++) {
       const x = 172 + i * 8
@@ -501,13 +493,13 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
   line(dark, 160, s + 1, 166, s + 2, 213, 32)
   line(hot, 205, 31, 212, 32)
   // Glass and the interior are clipped as a separate raster layer.
-  const glass = slab(224, 55),
+  const glass = slab(224, 65),
     g = glass.getContext('2d')!
-  g.translate(0, 14)
+  g.translate(0, 24)
   const b = brush(g)
   const shade = (h: string) => mix(h, ink, [0, 0.4, 0.79][f.tint])
   const sky = shade('#746785')
-  for (const a of [q, d, screen]) b.poly(sky, ...a)
+  for (const a of [q, d, screen]) if (a.length) b.poly(sky, ...a)
   g.globalCompositeOperation = 'source-atop'
   b.poly(shade('#373d5d'), 0, -5, 200, -5, 200, 7, 128, 10, 75, 9, 0, 15)
   b.poly(shade('#998298'), 21, 24, 53, 12, 116, 8, 157, 15, 164, 29, 30, 27)
@@ -536,20 +528,16 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
     [147, 14],
   ])
     b.poly(shade('#d0d5f7'), x, 3, x + w, 3, x + w - 26, 29, x - 26, 29)
-  ctx.drawImage(glass, 0, -14)
-  for (const a of [q, d, screen]) line(ink, ...a, a[0], a[1])
+  ctx.drawImage(glass, 0, -24)
+  for (const a of [q, d, screen]) if (a.length) line(ink, ...a, a[0], a[1])
   if (id !== 'mx5') {
     line(ink, q[0], q[1] + 1, d[0], d[1] + 1, d[d.length - 2] + 2, d[d.length - 1] + 1)
     line(hot, q[0], q[1] + 2, d[0], d[1] + 2, d[d.length - 2] + 2, d[d.length - 1] + 2)
     line(steel, q[0], q[1] - 1, q[2], q[3], q[4], q[5])
     line(steel, d[0] + 1, d[1] - 1, d[2] + 1, d[3] + 1, d[4], d[5] + 1)
-    poly(trim, q[q.length - 2], q[q.length - 1], q[q.length - 4], q[q.length - 3], d[2], d[3], d[0], d[1])
+    const right=Math.max(...q.filter((_,i)=>!(i%2)))
+    poly(trim,right,q[1],right,Math.min(...q.filter((_,i)=>i%2)), d[2], d[3], d[0], d[1])
     line(ink, d[2] - 2, d[3], d[0] - 2, d[1])
-    if (golf || e30 || id === '190e') {
-      line(ink, d[4] - 1, d[5] - 1, d[4] + 2, d[5] - 1, screen[6], screen[7])
-      line(ink, q[0] - 9, q[1], q[2] - 4, q[3] - 1)
-      line(steel, q[0] - 8, q[1], q[2] - 3, q[3] - 1)
-    }
   } else {
     poly(trim, 68, 27, 71, 16, 74, 14, 81, 14, 85, 17, 85, 27)
     box(steel, 73, 16, 8, 2)
@@ -571,221 +559,39 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
   // Bumpers, tail lamps, fogs and headlamps.
   const amber = f.lights === 2 ? '#bbfaff' : '#ff922f'
   const lens = [ice, '#fff37c', '#86efff'][f.lights]
-  if (civic || supra) {
-    poly(ink, 4, 31, 16, 30, 22, 32, 14, 37, 4, 37)
-    poly('#910721', 4, 32, 16, 31, 20, 32, 14, 36, 4, 36)
-    line('#ff5c4a', 6, 32, 15, 32, 11, 34, 5, 34)
-    box(amber, 5, 35, 6)
-    poly(ink, 201, 34, 212, 34, 221, 38, 222, 42, 214, 41, 207, 39)
-    poly(steel, 205, 35, 212, 35, 220, 38, 221, 41, 210, 39)
-    line(lens, 206, 35, 211, 36, 218, 40, 221, 40)
-    line(ice, 213, 36, 220, 39)
-  } else {
-    const l = golf ? 10 : nissan ? 12 : id === 's13' ? 20 : 15
-    box(ink, 3, 29, l, 10)
-    box('#87061a', 4, 30, l - 2, 8)
-    box('#f63531', 4, 30, l - 3, 6)
-    box(amber, 5, 30, l - 4, 2)
-    box('#ff8c60', 5, 33, l - 5, 1)
-    box('#ffd3a0', 5, 30, 5)
-    box('#ffc2bd', 6, 35, 4)
-    if (nissan) {
-      disc(ink, 9, 33, 4)
-      disc('#db0028', 9, 33, 3)
-      disc('#ff7856', 9, 33, 2)
-    }
-    line(wine, 18, 29, 19, 33, 18, 38, 5, 38)
-    const w = golf ? 5 : e30 ? 10 : nissan ? 17 : 14
-    const lX = 222 - w
-    poly(ink, lX, 33, 221, 33, 222, 41, lX + 2, 41)
-    box(steel, lX + 1, 34, w - 2, 6)
-    box(amber, lX + 1, 35, w - 5, 4)
-    box('#ffdb84', lX + 1, 35, w - 6)
-    box(lens, 219, 34, 3, 6)
-    box(ice, 220, 34, 2, 2)
-    line(wine, 208, 33, lX + 1, 33)
-  }
-  // Tail-lamp clusters and bumper moulds differ by family.
-  if (has(id, 'civic2 ibiza leon s3 golf4 astrag')) {
-    poly(ink, 4, 24, 10, 25, 15, 37, 4, 38)
-    poly('#df1231', 5, 25, 10, 27, 13, 36, 5, 37)
-    line('#ff8c56', 5, 27, 9, 28, 11, 30, 5, 30)
-    line('#ffb193', 5, 32, 12, 32)
-  }
-  if (has(id, '205 106 kadett corsaa')) {
-    box(ink, 3, 28, 8, 11)
-    box('#aa0037', 4, 29, 6, 9)
-    box('#ff392f', 4, 33, 6, 3)
-    box(amber, 4, 29, 6, 3)
-    line(steel, 5, 25, 14, 10)
-    if (id === '205') {
-      poly(ink, 13, 19, 19, 7, 23, 7, 19, 19)
-      box('#ccc6b7', 16, 15, 4)
-      box('#f75145', 17, 12, 4)
-    }
-  }
-  if (id === 'r5') {
-    poly(ink, 3, 36, 15, 1, 18, 1, 13, 36)
-    poly('#bc002c', 4, 33, 15, 4, 16, 5, 10, 33)
-    line(amber, 7, 26, 12, 24)
-    poly(trim, 18, 22, 23, 10, 42, 10, 38, 22)
-    for (let i = 0; i < 5; i++) box(steel, 21 + i, 20 - 2 * i, 15)
-    line('#f4bca4', 63, 46, 99, 46, 119, 51, 140, 51)
-    line('#eb4449', 66, 48, 98, 48, 118, 53, 140, 53)
-  }
-  if (has(id, 's13 ae86 calibra r32')) {
-    box(ink, 3, 29, 17, 9)
-    box('#9c102a', 4, 30, 15, 7)
-    box('#ff5249', 4, 31, 14, 2)
-    box(amber, 4, 34, 10)
-    if (id === 'r32') {
-      disc(ink, 11, 33, 4)
-      disc('#ed223c', 11, 33, 3)
-      disc('#ffa26b', 11, 33, 2)
-    }
-  }
-  if (has(id, 'rx7 mx5')) {
-    box(ink, 3, 30, 17, 9)
-    disc(ink, 20, 34, 4)
-    disc('#a20a37', 17, 34, 3)
-    disc('#ff6740', 17, 34, 2)
-    disc('#ab0025', 8, 34, 3)
-    disc('#f4201a', 8, 34, 2)
-    line('#fff0d9', 8, 33, 9, 33)
-    if (id === 'rx7') {
-      poly(ink, 150, 38, 156, 39, 158, 52, 153, 49)
-      line(hot, 149, 38, 152, 50, 157, 53)
-    }
-  }
-  if (has(id, 'mx5 ae86 rx7')) {
-    const u = id === 'mx5' ? 194 : 198
-    poly(ink, u, 32, u + 5, 25, u + 13, 26, u + 14, 35)
-    poly(mid, u + 2, 32, u + 6, 26, u + 10, 27, u + 11, 34)
-    line(hot, u + 4, 29, u + 6, 26, u + 10, 27)
-    box(lens, u + 11, 27, 2, 6)
-    box(ink, 207, 36, 13, 5)
-    box(amber, 213, 37, 6, 2)
-    box(lens, 208, 37, 5, 2)
-  }
-  if (has(id, 's15 s14 integra sti')) {
-    poly(ink, 201, 33, 214, 34, 222, 39, 220, 41, 210, 40)
-    poly('#9198ae', 204, 34, 213, 35, 221, 39, 219, 40, 211, 39)
-    line(lens, 207, 35, 212, 36, 217, 39, 220, 39)
-    box(amber, 205, 35, 4, 2)
-  }
-  if (has(id, '330i m3e46 m5 m3e36')) {
-    box('#9ea3bb', 210, 34, 11, 5)
-    line(ice, 211, 35, 216, 35)
-    box(lens, 217, 35, 4, 4)
-    box(amber, 211, 37, 4, 2)
-    if (id === 'm3e46') {
-      box(ink, front - 32, 34, 12, 4)
-      box(steel, front - 31, 35, 10, 2)
-      box('#48a6f2', front - 31, 35, 2, 2)
-      box('#dd2d59', front - 29, 35, 2, 2)
-    }
-  }
-  if (id === '190e') {
-    box(ink, 4, 29, 16, 10)
-    for (let i = 0; i < 4; i++) box(i === 0 ? amber : '#ff4f43', 4, 30 + 2 * i, 15)
-    box(steel, 8, 44, 204, 10)
-    box('#81838c', 8, 44, 204, 2)
-    box(ink, 8, 53, 204, 2)
-    box(ink, 214, 30, 8, 10)
-    box(amber, 215, 31, 5, 8)
-    box(lens, 220, 31, 2, 8)
-    line('#e1e4fa', 220, 30, 220, 27)
-    disc(steel, 220, 26, 1)
-  }
-  if (id === 'ae86') {
-    box(trim, 3, 42, 219, 14)
-    box(steel, 3, 43, 219)
-    box(mid, 3, 46, 219, 2)
-    box(ink, 4, 55, 218, 3)
-    for (let i = 0; i < 13; i++) box(ink, 100 + i * 3, 37 + (i % 2), 2, 3 - (i % 2))
-  }
-  if (id === 'sti' || id === 'evo') {
-    poly(ink, 166, 27, 174, 23, 184, 23, 185, 28)
-    poly(sun, 169, 27, 175, 24, 182, 24, 182, 27)
-    box(ink, 182, 24, 3, 4)
-    box(hot, 176, 24, 6)
-    if (id === 'evo') {
-      line(ink, 73, 54, 93, 46, 132, 46, 117, 49, 85, 54)
-      line('#e93847', 87, 52, 102, 47, 139, 47)
-      box('#ededff', 116, 50, 21)
-    }
-  }
-  if (id === 'rs4' || id === 'leon') {
-    const x = id === 'rs4' ? 46 : 34
-    line(trim, x, 5, x - 3, s - 2, x - 1, s - 2, x + 2, 5)
-    if (id === 'rs4') {
-      line(ink, 34, 2, 38, -2, 92, -2, 98, 0, 97, 1)
-      line(steel, 35, 3, 39, -1, 90, -1)
-    }
-  }
-  // Smoked covers and LED strips follow the shape of the original cluster.
-  if (f.tail) {
-    const led = f.tail === 2
-    const lens = led ? '#740d30' : '#291a2b'
-    const lensEdge = led ? '#ff223f' : '#9e3449'
-    const high = led ? '#fff5cd' : '#7a586a'
-    if (id === 'r5') {
-      poly(lens, 4, 34, 15, 4, 16, 5, 10, 34)
-      line(lensEdge, 6, 33, 15, 6)
-      for (let i = 0; i < 6; i++) box(high, 8 + i, 31 - 4 * i, 2)
-    } else if (has(id, 'civic2 ibiza leon s3 golf4 astrag')) {
-      poly(lens, 5, 25, 10, 27, 13, 36, 5, 37)
-      line(lensEdge, 6, 27, 6, 36, 12, 35, 10, 30)
-      for (let i = 0; i < 3; i++) box(high, 7, 30 + 2 * i, 3 + i)
-    } else if (nissan || has(id, 'rx7 mx5')) {
-      const rx = has(id, 'mx5 rx7')
-      box(lens, 4, 30, rx || id === 'r32' ? 15 : 10, 7)
-      for (const x of rx ? [8, 17] : [id === 'r32' ? 11 : 9]) {
-        disc(ink, x, 33, 4)
-        disc(lensEdge, x, 33, 3)
-        disc(lens, x, 33, 2)
-        box(high, x - 2, 31, 2)
-        box(high, x + 1, 35, 2)
+  // Inner lens bands are rasterised inside the actual lamp silhouette;
+  // the same polygon accepts tinted covers, LED strips and xenon optics.
+  function lamp(p:number[],tail:boolean){
+    const x0=Math.min(...p.filter((_,i)=>i%2===0)),x1=Math.max(...p.filter((_,i)=>i%2===0))
+    const y0=Math.min(...p.filter((_,i)=>i%2)),y1=Math.max(...p.filter((_,i)=>i%2))
+    const w=x1-x0,h=y1-y0
+    const lensLayer=slab(w+2,h+2),g=lensLayer.getContext('2d')!
+    g.translate(-x0,-y0)
+    const b=brush(g)
+    const smoked=tail&&f.tail===1,led=tail&&f.tail===2
+    b.poly(tail?smoked?'#27253b':led?'#780729':'#a00c22':steel,...p)
+    g.globalCompositeOperation='source-atop'
+    if(tail){
+      b.box(smoked?'#46384b':led?'#ae0724':'#fb312f',x0+1,y0+1,w-1,Math.ceil(h*.62))
+      b.line(smoked?'#857188':led?'#ff5257':'#ffc5a0',x0,y0+2,x1,y0+1)
+      if(!smoked&&!led)b.box('#ffe0b6',x0+1,y1-2,Math.max(3,Math.floor(w*.5)))
+      if(led){
+        b.line('#ff1136',x0+2,y0+2,x0+2,y1-2,x1,y1-3)
+        for(let x=x0;x<x1;x+=3)b.box('#ffedd2',x,Math.floor(y0+h*.55),2)
       }
-    } else if (civic || supra) {
-      poly(lens, 4, 32, 16, 31, 20, 32, 14, 36, 4, 36)
-      line(lensEdge, 5, 32, 18, 32, 14, 35, 5, 35)
-      for (let i = 0; i < 4; i++) box(high, 5 + 3 * i, 33, 2)
-    } else {
-      const width = has(id, '205 106 kadett corsaa')
-        ? 6
-        : golf
-          ? 8
-          : has(id, 's13 ae86 calibra 190e')
-            ? 15
-            : 13
-      box(lens, 4, 30, width, 8)
-      box(lensEdge, 4, 31, width, 2)
-      box(lensEdge, 4, 35, width)
-      for (let i = 0; i < width - 1; i += 3) box(high, 4 + i, 31, 2)
-      if (!led) box(steel, 4, 30, width)
+    }else{
+      b.box(lens,x0,y0+2,w,Math.max(2,h-3))
+      b.line(ice,x0,y0+1,x1,y0+2)
+      b.box(f.lights===2?'#46c9ff':amber,x0+1,y0+1,Math.ceil(w*.22),h-2)
+      b.box('#ffffff',x1-4,y0+1,3,h-2)
     }
+    ctx.drawImage(lensLayer,x0,y0)
+    // brush caches its last colour; drawImage preserves fillStyle
+    line(ink,...p,p[0],p[1])
   }
-  box(ink, 1, 40, 21, 5)
-  box(steel, 2, 40, 21)
-  box(trim, 2, 41, 18, 2)
-  box(ink, 207, 42, 17, 5)
-  box(steel, 208, 42, 15)
-  box(trim, 210, 43, 13, 2)
-  if (golf || e30 || id === '190e') {
-    box(amber, 215, 43, 7, 2)
-    box('#ffed96', 217, 43, 4)
-  }
-  line(sun, 2, 45, 19, 45)
-  line(hot, 206, 47, 221, 47)
-  box(ink, 214, 50, 8, 4)
-  box(f.lights === 1 ? '#fbc828' : '#98a8c0', 216, 51, 5, 2)
-  box(ink, 212, 55, 9, 2)
-  if (!supra && id !== 'm3e46') {
-    box(wine, front - 27, 36, 5, 3)
-    box(amber, front - 26, 36, 4, 2)
-    box('#fff1aa', front - 26, 36, 2)
-  }
+  lamp(profile.head??[206,32,220,34,222,40,208,38],false)
+  lamp(profile.tail??[4,26,17,28,16,36,3,36],true)
+  profile.detail?.({line,box,poly,disc,ink,trim,steel,ice,mid,low,wine,dark,enamel,hot,sun,glint,lens,amber,f,rear,front,s,roofY})
   if (kit) {
     for (const [x, w] of [
       [2, 25],
@@ -980,11 +786,7 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
 
   const h = id === 'escort' ? 22 : ht ? roofY + 4 : id === 'mx5' ? 27 : top[3] - 2
   const k = id === 'escort' ? 5 : id === 'compact' ? 31 : ht ? Math.max(top[4], top[6]) : 4
-  if (f.wing === 0 && has(id, 'supra rx7')) {
-    poly(ink, 4, 28, 2, 14, 4, 11, 11, 10, 24, 10, 25, 14, 12, 15, 13, 25)
-    poly(enamel, 5, 27, 3, 14, 6, 12, 23, 11, 24, 13, 9, 14, 12, 25)
-    line(hot, 5, 23, 4, 15, 6, 12, 18, 11)
-  } else if (f.wing === 2 || (!f.wing && winged)) {
+  if(f.wing===2){
     const H = id === 'escort' ? 5 : ht ? Math.max(-12, h - 6) : h - (id === 'm3e30' ? 7 : 11)
     const color = f.wing === 2 ? trim : enamel
     poly(ink, k + 2, H, k + 6, H, k + 14, h + 1, k + 7, h + 1)
@@ -1000,12 +802,6 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
     poly(ink, k - 10, h - 6, k + 12, h - 2, k + 12, h + 2, k - 2, h + 3)
     poly(enamel, k - 8, h - 5, k + 11, h - 1, k + 10, h + 1, k - 1, h + 2)
     line(hot, k - 7, h - 5, k + 9, h - 2)
-  } else if (ht) {
-    poly(ink, k - 9, h - 3, k + 9, h - 2, k + 9, h + 1, k, h + 2)
-    poly(sun, k - 7, h - 2, k + 8, h - 1, k + 6, h + 1, k, h + 1)
-  } else if (e30) {
-    box(ink, 3, 23, 15, 3)
-    box(steel, 3, 23, 12)
   }
 }
 
@@ -1068,9 +864,9 @@ function drawPlate(ctx: Ctx, text: string, width: number) {
   ctx.restore()
 }
 
-function rim(ctx: Ctx, r: number, design: number, angle: number, width: number, offset: number) {
+function rim(ctx: Ctx, r: number, design: number, angle: number, width: number, offset: number,stock:number,gilded:boolean) {
   const { box, disc, line } = brush(ctx)
-  const gold = design === 2
+  const gold = design === 2 || (!design&&gilded)
   const shade = gold ? '#936136' : '#68718b'
   const metal = gold ? '#e5924a' : '#a3afbf'
   const light = gold ? '#ffde88' : '#e2e8fa'
@@ -1091,13 +887,13 @@ function rim(ctx: Ctx, r: number, design: number, angle: number, width: number, 
   disc('#181827', 18, 18, r - 2)
   disc('#3b3b50', 18, 18, r - 4)
   box('#ec4331', 10, 16, 2, 6)
-  const spokes = design === 1 ? 6 : design === 2 ? 5 : 10
+  const spokes = design === 1 ? 6 : design === 2 ? 5 : stock
   for (let i = 0; i < spokes; i++) {
     const a = angle + (i * Math.PI * 2) / spokes
     const x = 18 + Math.sin(a) * (r - 3),
       y = 18 + Math.cos(a) * (r - 3)
     const col = y < 17 ? light : metal
-    if (design === 0) {
+    if (design === 0 && spokes>=8) {
       line(shade, 19, 18, x + 1, y)
       line(metal, 18, 18, x, y)
       line(col, 18 + Math.sin(a) * 5, 18 + Math.cos(a) * 5, x - Math.cos(a) * 2, y + Math.sin(a) * 2)
@@ -1178,11 +974,11 @@ export function drawCar(
     look.skirts,
     look.fender,
   ].join('/')
-  const body = cached(shellKey, 248, 96, (c) => paintBody(c, car, profile))
-  ctx.drawImage(body, -8, up - 86)
+  const body = cached(shellKey, 248, 111, (c) => paintBody(c, car, profile))
+  ctx.drawImage(body, -8, up - 101)
   ctx.save()
   ctx.translate(0, up - 70)
-  if (look.plate) drawPlate(ctx, look.plate, Math.min(24, profile.wheels[0] - 22))
+  if (look.plate&&look.plate!=='BI 0096') drawPlate(ctx, look.plate, Math.min(24, profile.wheels[0] - 22))
   if (car.damage >= 25) {
     const { box, line } = brush(ctx)
     line('#9a8188', 129, 46, 141, 44, 138, 46, 147, 45)
@@ -1213,10 +1009,10 @@ export function drawCar(
   ctx.restore()
   const phase = (32 - (Math.round((rotation * 16) / Math.PI) % 32)) % 32
   const wheel = cached(
-    ['r', look.rims, look.radius, phase, look.rimWidth, look.spacers].join(':'),
+    ['r', car.id, look.rims, look.radius, phase, look.rimWidth, look.spacers].join(':'),
     36,
     36,
-    (c) => rim(c, 11 + look.radius, look.rims, (phase * Math.PI) / 16, look.rimWidth, look.spacers),
+    (c) => rim(c, 11 + look.radius, look.rims, (phase * Math.PI) / 16, look.rimWidth, look.spacers,profile.spokes??8,has(car.id,'clio sti')),
   )
   const camber = Math.round((car.tune.camber || 0) * -0.6)
   for (const center of profile.wheels) {

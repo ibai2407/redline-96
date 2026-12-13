@@ -1,5 +1,5 @@
 import { cars, stats, baseTune, parts, swaps, swapCost } from './physics'
-import type { Car, Look } from './types'
+import type { Car, Look,Tune } from './types'
 export const paint = [
   '#ed2835',
   '#527ccb',
@@ -45,6 +45,7 @@ export function createCar(id: string): Car {
 function start() {
   return {
     version: 1,
+    journey:{} as Record<string,number>,slot:0,motors:[] as Car[],
     money: 3250,
     rep: 0,
     active: 'e30',
@@ -64,13 +65,27 @@ function start() {
   }
 }
 type Profile = ReturnType<typeof start>
-const key = 'redline96.urdibai.1'
+const careerKey='redline96.urdibai.1'
+export let sandbox=false
+let key=careerKey
+export function toggleSandbox(){
+ save()
+ sandbox=!sandbox
+ key=careerKey+(sandbox?'.sandbox':'')
+ lastGood=''
+ p=read()
+ if(sandbox){p.money=99999999;p.space=50}
+ save()
+}
+export function select(car:Car){p.active=car.id;p.slot=p.owned.indexOf(car)}
+
 let lastGood = ''
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
 export const ranges: Record<string, [string, number, number, number, string]> = {
+  ecuTrim:['Respuesta ECU',0,100,1,'%'],mixture:['Combustible',85,115,1,'%'],damping:['Amortiguación',0,100,1,'%'],width:['Ancho de neumático',165,315,5,'mm'],toe:['Convergencia',-1,1,.1,'°'],aero:['Carga aerodinámica',0,100,1,'%'],
   boost: ['Presión del turbo', 0, 2.5, 0.05, 'bar'],
-  limit: ['Corte de encendido', 5000, 9500, 50, 'rpm'],
-  launch: ['Salida', 1800, 7000, 100, 'rpm'],
+  limit: ['Corte de encendido', 3800, 9500, 50, 'rpm'],
+  launch: ['Salida', 1200, 7000, 100, 'rpm'],
   final: ['Grupo final', 2.2, 5, 0.01, ''],
   pressure: ['Neumáticos', 1.4, 3, 0.05, 'bar'],
   height: ['Altura', -50, 20, 1, 'mm'],
@@ -101,11 +116,16 @@ export function parse(txt: string): Profile {
       ok(p.fx, 0, 1) &&
       ok(p.music, 0, 1),
   )
+  p.journey??={}
+  p.slot??=0
+  p.motors??=[]
+  check(Array.isArray(p.motors)&&p.motors.length<=50&&Number.isInteger(p.slot))
+  check(Object.values(p.journey).every(n=>ok(n,-1e8,1e8)))
   check(typeof p.auto === 'boolean' && typeof p.muted === 'boolean' && typeof p.particles === 'boolean')
   check(
     Array.isArray(p.owned) &&
       p.owned.some((c: Car) => c.id === p.active) &&
-      p.owned.length <= 43 &&
+      p.owned.length <= 50 &&
       p.records &&
       Object.values(p.records).every((n) => ok(n)),
   )
@@ -113,13 +133,15 @@ export function parse(txt: string): Profile {
     p.keys &&
       Object.entries(p.keys).every(([k, v]) => /^\w+$/.test(k) && typeof v === 'string' && /^\w+$/.test(v)),
   )
-  for (const c of p.owned as Car[]) {
+  for (const c of [...p.owned,...p.motors] as Car[]) {
     check(
       cars.some((m) => m.id === c.id) &&
         ok(c.damage, 0, 100) &&
         ok(c.fuel, 0, 100) &&
         (c.swap === '' || (swaps.some((m) => m.id === c.swap) && isFinite(swapCost(c, c.swap)))),
     )
+    if(c.look.livery!==undefined)check(typeof c.look.livery==='string'&&c.look.livery.length<100000&&/^data:image\/png;base64,iVBOR[\w+/=]+$/.test(c.look.livery))
+    if(c.wear)check(Object.values(c.wear).every(n=>ok(n,0,100)))
     c.look = { ...createCar(c.id).look, ...c.look }
     check(
       typeof c.look.plate === 'string' &&
@@ -128,12 +150,15 @@ export function parse(txt: string): Profile {
     )
     for (const k of Object.keys(createCar(c.id).look))
       if (!['color', 'plate'].includes(k)) check([0, 1, 2].includes(c.look[k as keyof Look] as number))
+    c.tune={...baseTune(c.id,c.swap),...c.tune}
+    for(const config of [c.tune,...Object.values(c.setups||{})] as Tune[]){
     check(
-      c.tune.gears.length === baseTune(c.id, c.swap).gears.length && c.tune.gears.every((n) => ok(n, 0.2, 6)),
+      config.gears.length === baseTune(c.id, c.swap).gears.length && config.gears.every((n) => ok(n, 0.2, 6)),
     )
     for (const k of Object.keys(ranges)) {
       const [, a, b] = ranges[k]
-      check(ok((c.tune as any)[k], a, b))
+      check(ok((config as any)[k], a, b))
+    }
     }
     check(
       Object.entries(c.parts).every(
@@ -166,8 +191,9 @@ function read() {
   return start()
 }
 export let p = read()
-export const current = () => p.owned.find((c) => c.id === p.active)!
+export const current = () => p.owned[p.slot]?.id===p.active?p.owned[p.slot]:p.owned.find((c) => c.id === p.active)!
 export function save() {
+  if(sandbox)p.money=99999999
   try {
     const t = JSON.stringify(p)
     if (t === lastGood) return

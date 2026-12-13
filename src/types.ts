@@ -18,6 +18,7 @@ export type Model = {
   sound: string
 }
 export type Look = {
+  livery?: string
   color: string
   rims: number
   wing: number
@@ -40,6 +41,12 @@ export type Look = {
   skirts: number
 }
 export type Tune = {
+  ecuTrim?: number
+  mixture?: number
+  damping?: number
+  width?: number
+  toe?: number
+  aero?: number
   boost: number
   limit: number
   launch: number
@@ -60,12 +67,25 @@ export type Car = {
   tune: Tune
   parts: Record<string, number>
   used?: Record<string, number>
+  wear?: Record<string, number>
+  setups?: Record<string, Tune>
   swap: string
   damage: number
   fuel: number
 }
 export type Part = { id: string; name: string; price: number; desc: string; group: string }
-export type Stats = Model & { loss: number; boost: number; risk: number; shift: number; nitro: number }
+export type Stats = Model & {
+  diesel?: boolean
+  frontLoad?: number
+  control?: number
+  cooling?: number
+  brakeFactor?: number
+  loss: number
+  boost: number
+  risk: number
+  shift: number
+  nitro: number
+}
 export type Result = {
   won: boolean
   time: number
@@ -77,6 +97,10 @@ export type Result = {
   t200: number
   splits: string[]
   falseStart: boolean
+  peakHeat?: number
+  wheelspin?: number
+  shifts?: number
+  overrevs?: number
   damage: number
 }
 export type Input = {

@@ -2,7 +2,7 @@ import { estuary, prepareLaunch, racer, shift, step } from './race'
 import { drawCar } from './sprite'
 import { motor, sfx } from './audio'
 import { p } from './state'
-import type { Car, Input, Scene, Result } from './types'
+import type { Car, Input, Result } from './types'
 
 type Ctx = CanvasRenderingContext2D
 const cyan = '#5be6ff',
@@ -75,10 +75,33 @@ function lane(car: Car, i: number, auto: boolean) {
 }
 type Lane = ReturnType<typeof lane>
 
-function controls(l: Lane, input: Input, network: boolean) {
+// Compact input format. Each peer may only control its own lane.
+// Five held bits, five new presses, plus one ready bit.
+export function readPedals(car:Car,i:number,auto:boolean,padNumber:number){
+ const l=lane(car,i,auto)
+ return (input:Input)=>{
+   const ready=controls(l,input,false,padNumber)
+   let mask=Number(ready||input.pressed.has('Enter')||input.pressed.has('NumpadEnter')||input.taps.some(pt=>hit(pt,499,162,282,75)))<<10
+   Object.keys(keys[i]).forEach((key,j)=>{
+     if(l.held.has(key as Pedal))mask|=1<<j
+     if(l.tapped.has(key as Pedal))mask|=32<<j
+   })
+   return mask
+ }
+}
+export function unpack(a:number,b:number):Input {
+  const held=new Set<string>(),pressed=new Set<string>()
+  for(const [i,n] of [a,b].entries())Object.values(keys[i]).forEach((code,j)=>{
+    if(n&(1<<j))held.add(code)
+    if(n&(32<<j))pressed.add(code)
+  })
+  if((a|b)&1024)pressed.add('Enter')
+  return {keys:held,pressed,taps:[],pointers:[]}
+}
+function controls(l: Lane, input: Input, network: boolean,padNumber=l.i) {
   let gamepad: Gamepad | null = null
   try {
-    if (!network) gamepad = Array.from(navigator.getGamepads?.() || []).filter(Boolean)[l.i]
+    if (!network) gamepad = Array.from(navigator.getGamepads?.() || []).filter(Boolean)[padNumber]
   } catch {
     /* Optional API */
   }
@@ -115,11 +138,12 @@ export function versus(
   rain: boolean,
   finish: (a: Result, b: Result) => void,
   network = false,
-): Scene {
+  owner = -1,
+) {
   const lanes = [lane(a, 0, auto), lane(b, 1, auto)]
   const drawTrack = estuary(night)
   const splits = [18.288, 100, 201.168, 402.336, 804.672].filter((x) => x + 1 < meters)
-  const wait = network ? 2.2 : 1.96 + Math.random() * 0.36
+  const wait = 2.2
   let phase: 'grid' | 'tree' | 'race' | 'foul' | 'done' = 'grid'
   let clock = 0,
     elapsed = 0,
@@ -246,7 +270,7 @@ export function versus(
       }
     // The mixer has one engine voice. Follow the active throttle, then the leader.
     const score = (l: Lane) => (l.r.end ? -1 : l.held.has('gas') ? meters + l.r.x : l.r.x)
-    const lead = score(lanes[0]) >= score(lanes[1]) ? lanes[0] : lanes[1]
+    const lead = lanes[owner] ?? (score(lanes[0]) >= score(lanes[1]) ? lanes[0] : lanes[1])
     const r = lead.r
     motor(r.s.sound, r.rpm, lead.held.has('gas') && !r.shift ? 1 : 0.06, r.boost, r.car.parts.exhaust || 0)
     smokeClock -= dt
@@ -368,7 +392,7 @@ export function versus(
       const x = l.i ? 770 : 24,
         r = l.r
       rect(x, 16, 5, 50, l.accent)
-      text('J' + (l.i + 1), x + 38, 33, 33, l.accent, true)
+      text(owner===l.i?'TÚ':'J' + (l.i + 1), x + 38, 33, 33, l.accent, true)
       text(r.s.name, x + 72, 32, 26, white, true, 'left', 244)
       text(Math.min(Math.round(r.x), Math.round(meters)) + ' m', x + 393, 33, 21, grey, false, 'right')
       rect(x + 18, 59, 372, 5, '#2d384e')
@@ -452,7 +476,12 @@ export function versus(
     if (name === 'nitro') rect(x + 5, y + h - 8, ((w - 10) * l.r.bottle) / 3.5, 4, cyan)
   }
   function dash(l: Lane) {
-    for (const pad of l.pads) pedal(l, pad)
+    if(owner===-1||l.i===owner)for (const pad of l.pads) pedal(l, pad)
+    else {
+      const px=l.i?1110:170
+      text('RIVAL   /   J'+(l.i+1),px,600,26,l.accent,true)
+      text(l.held.has('clutch')?'EMBRAGUE':l.held.has('gas')?'ACELERANDO':'SIN GAS',px,651,29,white,true)
+    }
     const { r, accent } = l
     const ratio = r.rpm / r.s.limit,
       optimal = ratio >= 0.91 && ratio <= 0.988
@@ -491,17 +520,17 @@ export function versus(
     const tyre = phase === 'race' ? 'MOTOR ' + Math.round(r.heat) + '°' : 'GOMA ' + Math.round(r.tyre) + '°'
     text(tyre, x + 5, 692, 17, phase !== 'race' && r.tyre >= 52 && r.tyre < 85 ? green : grey, false, 'left')
     text(r.boost.toFixed(2) + ' BAR', x + 242, 692, 17, grey, false, 'right')
-    if (auto) {
+    if (auto && (owner===-1||l.i===owner)) {
       const j = l.i ? 962 : 314
       text('AUTO', j, 601, 23, accent, true)
       text('J' + (l.i + 1), j, 651, 43, white, true)
     }
   }
   return {
-    frame(dt, input) {
+    frame(dt:number, input:Input, paint=true) {
       if (dispatched) return
-      update(clamp(dt, 0, 0.1), input)
-      if (dispatched) return
+      if(dt>0)update(clamp(dt, 0, 0.1), input)
+      if (dispatched||!paint) return
       ctx.save()
       ctx.imageSmoothingEnabled = false
       track()

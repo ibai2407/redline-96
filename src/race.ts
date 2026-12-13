@@ -373,7 +373,7 @@ export function step(
   // Rev into a launch, free rev with C. At speed the road drives the crankshaft.
   const floor = coupled ? (fed ? launch : 900) : clutch && fed ? s.limit : 900
   const target = coupled ? Math.max(floor, linked * (1 + r.slip * 0.19)) : floor
-  const slew = dt * (linked < launch && coupled ? 7200 : 13500) * (1 + 0.12 * (p.flywheel || 0))
+  const slew = dt * (s.control??1) * (linked < launch && coupled ? 7200 : 13500) * (1 + 0.12 * (p.flywheel || 0))
   r.rpm += clamp(target - r.rpm, -slew * 1.6, slew)
   const overspeed = linked > s.limit * 1.025 && coupled
   const limiter = linked >= s.limit * 0.998
@@ -397,7 +397,7 @@ export function step(
   const heatIn =
     (load * (1.3 + r.boost * 1.8 + 3 * s.risk + (nos ? 3 : 0))) / (1 + 0.22 * (p.intercooler || 0))
   const cooling = (r.heat - 82) * (0.036 + r.v * 0.0015 + 0.026 * (p.radiator || 0) + 0.013 * (p.oil || 0))
-  r.heat += dt * (heatIn - cooling)
+  r.heat += dt * (heatIn - cooling*(s.cooling??1))
   r.damage +=
     (dt * (load * s.risk * 1.7 + Math.max(0, r.heat - 110) * 0.085 + (limiter && fed ? 0.66 : 0))) /
     (1 + 0.15 * (p.oil || 0))
@@ -405,7 +405,7 @@ export function step(
   const driveTorque = torque(s, r.rpm, r.boost) + (nos ? (7023 * s.nitro) / r.rpm : 0)
   const force = burning ? (driveTorque * safety * ratio * (1 - s.loss)) / radius : 0
   const transfer = clamp((0.19 * r.a) / 9.81, -0.09, 0.23)
-  const driven = s.drive === 'FWD' ? 0.62 - transfer : s.drive === 'RWD' ? 0.52 + transfer : 0.95
+  const driven = s.drive === 'FWD' ? (s.frontLoad??.62) - transfer : s.drive === 'RWD' ? 1-(s.frontLoad??.48) + transfer : 0.95
   const grip = clamp(1 - Math.abs(r.tyre - 67) * 0.0057, 0.58, 1)
   const traction = s.kg * 9.81 * driven * s.grip * grip * (rain ? 0.77 : 1)
   // Extra wheel speed means smoke, heat and reduced friction past peak grip.
@@ -617,7 +617,7 @@ export function race(
     } else {
       prepareLaunch(me, dt, burnout, gas, clutch)
     }
-    motor(me.s.sound, me.rpm, gas && !me.shift ? 1 : 0.06, me.boost, car.parts.exhaust || 0)
+    motor(me.s.sound, me.rpm, gas && !me.shift ? 1 : 0.06, me.boost, car.parts.exhaust || 0,car)
     if (burnout || me.slip > 0.18) sfx(burnout ? 'burnout' : 'skid')
     smokeTimer -= dt
     if (preferences.particles && smokeTimer < 0) {
