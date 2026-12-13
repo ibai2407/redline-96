@@ -1,5 +1,5 @@
 {
   "channel": "experimental",
-  "release": "safari-resize-fix",
-  "sourceCommit": "0546bd02c3ed48d92334869ba0a44e6b2f9308f8"
+  "release": "safari-and-online-fixes",
+  "sourceCommit": "f2aaadc2165e3319b3b6144d56f8a1a8dd285b14"
 }
