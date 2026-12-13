@@ -20,6 +20,7 @@ export class Room {
   state:'opening'|'waiting'|'dialling'|'connected'|'lost'|'error'='opening'
   problem=''
   constructor(public readonly host:boolean, public readonly code:string,private change:()=>void,private receive:(data:Message)=>void){
+    this.timeout('No se pudo cargar el módulo de conexión. Comprueba tu conexión.')
     void this.open().catch(()=>this.fail('No se pudo cargar la conexión.'))
   }
   private async open(){
@@ -48,12 +49,13 @@ export class Room {
       if(this.closed||this.channel?.open)return
       if(e.type==='peer-unavailable')this.fail('La sala no está abierta. Revisa el código.')
       else if(e.type==='unavailable-id')this.fail('El código está ocupado. Crea otra sala.')
-      else if(e.type!=='network')this.fail('No se pudo establecer el enlace WebRTC.')
+      else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed')this.fail('No se pudo conectar al servidor de salas ('+e.type+'). Prueba con otra red.')
+      else this.fail('No se pudo establecer el enlace WebRTC ('+e.type+').')
     })
   }
   private timeout(text:string){
     clearTimeout(this.deadline)
-    this.deadline=window.setTimeout(()=>this.fail(text),16000)
+    this.deadline=window.setTimeout(()=>this.fail(text),30000)
   }
   private connect(){
     if(!this.peer||this.closed||this.channel)return
