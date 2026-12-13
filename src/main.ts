@@ -612,16 +612,20 @@ async function boot() {
   await Promise.all([
     load(bg),
     load(faces),
-    Promise.all(
-      [
-        '400 24px "Russo One"',
-        'italic 800 24px "Barlow Condensed"',
-        '700 21px "Chakra Petch"',
-        '400 16px Silkscreen',
-        '700 20px "Barlow Condensed"',
-        '800 20px "Barlow Condensed"',
-      ].map((f) => document.fonts.load(f)),
-    ),
+    // Font loading is optional: Safari can leave font promises pending indefinitely.
+    Promise.race([
+      Promise.resolve().then(() => document.fonts
+        ? Promise.allSettled([
+            '400 24px "Russo One"',
+            'italic 800 24px "Barlow Condensed"',
+            '700 21px "Chakra Petch"',
+            '400 16px Silkscreen',
+            '700 20px "Barlow Condensed"',
+            '800 20px "Barlow Condensed"',
+          ].map((font) => Promise.resolve().then(() => document.fonts.load(font))))
+        : undefined).catch(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+    ]),
   ])
   progress.value = 4
   sound()
