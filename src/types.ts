@@ -1,0 +1,88 @@
+export type Model = {
+  id: string
+  name: string
+  year: number
+  country: string
+  engine: string
+  cc: number
+  hp: number
+  nm: number
+  kg: number
+  drive: string
+  gears: number[]
+  final: number
+  limit: number
+  cd: number
+  grip: number
+  price: number
+  sound: string
+}
+export type Look = {
+  color: string
+  rims: number
+  wing: number
+  kit: number
+  tint: number
+  decal: number
+  hood: number
+  lights: number
+  finish: number
+  radius: number
+  exhaust: number
+  cage: number
+  mirrors: number
+  plate: string
+  spacers: number
+  rimWidth: number
+  bumper: number
+  fender: number
+  tail: number
+  skirts: number
+}
+export type Tune = {
+  boost: number
+  limit: number
+  launch: number
+  gears: number[]
+  final: number
+  pressure: number
+  height: number
+  stiffness: number
+  camber: number
+  bias: number
+  diff: number
+  nitro: number
+  nitroRpm: number
+}
+export type Car = {
+  id: string
+  look: Look
+  tune: Tune
+  parts: Record<string, number>
+  used?: Record<string, number>
+  swap: string
+  damage: number
+  fuel: number
+}
+export type Part = { id: string; name: string; price: number; desc: string; group: string }
+export type Stats = Model & { loss: number; boost: number; risk: number; shift: number; nitro: number }
+export type Result = {
+  won: boolean
+  time: number
+  rival: number
+  reaction: number
+  speed: number
+  top: number
+  t100: number
+  t200: number
+  splits: string[]
+  falseStart: boolean
+  damage: number
+}
+export type Input = {
+  keys: Set<string>
+  pressed: Set<string>
+  pointers: { x: number; y: number }[]
+  taps: { x: number; y: number }[]
+}
+export type Scene = { frame: (dt: number, input: Input) => void }

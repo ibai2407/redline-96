@@ -1,0 +1,594 @@
+import './style.css'
+import { p, current, notice, save, parse, restore, warning } from './state'
+import { stats } from './physics'
+import { drawCar } from './sprite'
+import { ui, actions, btn, hot, panel, face, title, money, field } from './ui'
+import { icon } from './icons'
+import { workshop, resetWorkshop, preview, service } from './workshop'
+import { career, ranking, chapters, speaker, delivered, finish } from './career'
+import { ambient, sfx, unlock, volume } from './audio'
+import { dyno } from './dyno'
+import { world } from './world'
+import { race } from './race'
+import type { Scene, Input } from './types'
+
+const stage = document.getElementById('stage')!,
+  canvas = document.querySelector('canvas')!,
+  ctx = canvas.getContext('2d')!
+const bg = new Image(),
+  faces = new Image()
+const progress = document.querySelector('progress')!
+let scene: Scene | null = null,
+  page = 'garage',
+  paused = false,
+  ready = false,
+  tall = false
+let w = 1280,
+  h = 720,
+  previous = 0,
+  enter = 0,
+  bind = '',
+  lastSave = 0
+const input: Input = { keys: new Set(), pressed: new Set(), pointers: [], taps: [] }
+const pointers = new Map<number, { x: number; y: number }>()
+const labels: Record<string, string> = {
+  ranking: 'Marcas',
+  market: 'Garaje',
+  shop: 'Taller',
+  style: 'Estética',
+  race: 'Carreras',
+  result: 'Resultados',
+  settings: 'Ajustes',
+  story: 'Historia',
+  controls: 'Controles',
+  profile: 'Trayectoria',
+}
+const split = () => ['market', 'shop', 'style'].includes(page)
+const sound = () => volume(p.muted ? 0 : p.fx, p.muted ? 0 : p.music)
+function resize() {
+  const x = innerWidth,
+    y = innerHeight
+  tall = !scene && x / y < 1.17
+  const rotate = !!scene && x < y
+  const width = rotate ? y : x,
+    height = rotate ? x : y
+  const scale = scene
+    ? Math.min(width / 1280, height / 720)
+    : tall
+      ? Math.min(width / 760, height / 1010)
+      : Math.min(height / 720, width / 1220)
+  w = scene ? 1280 : Math.round(width / scale)
+  h = scene ? 720 : Math.round(height / scale)
+  stage.classList.toggle('tall', tall)
+  Object.assign(stage.style, {
+    width: w + 'px',
+    height: h + 'px',
+    left: (x - (rotate ? -h : w) * scale) / 2 + 'px',
+    top: (y - (rotate ? w : h) * scale) / 2 + 'px',
+    transform: (rotate ? 'rotate(90deg) ' : '') + 'scale(' + scale + ')',
+  })
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w
+    canvas.height = h
+  }
+}
+function clear() {
+  input.keys.clear()
+  input.pressed.clear()
+  pointers.clear()
+  input.taps = []
+}
+function launch(id: string, make: () => Scene) {
+  clear()
+  document.querySelector('#toast')!.className = ''
+  page = id
+  scene = { frame() {} }
+  resize()
+  scene = make()
+  ambient(page === 'world' ? 'city' : 'off')
+  sfx('start')
+  render()
+}
+function go(next: string) {
+  if (scene) {
+    save()
+    clear()
+    scene = null
+    paused = false
+  }
+  bind = ''
+  page = next
+  enter = performance.now()
+  resize()
+  ambient('garage')
+  if (next === 'dyno') return launch(next, () => dyno(ctx, current()))
+  if (next === 'world')
+    return launch(next, () =>
+      world(ctx, current(), p.mission === 1, (place) => {
+        if (place === 'delivery') {
+          delivered()
+          go('story')
+        } else go(place)
+      }),
+    )
+  if (next === 'scrap') {
+    page = 'market'
+    resetWorkshop('scrap')
+  } else if (next === 'fuel') {
+    page = 'shop'
+    resetWorkshop(page)
+    service()
+  } else if (split()) resetWorkshop(page)
+  render()
+}
+function toggle() {
+  if (page === 'dyno') return go('garage')
+  paused = !paused
+  clear()
+  ambient(paused ? 'off' : page === 'world' ? 'city' : 'off')
+  render()
+}
+function garage() {
+  const c = current()
+  const cycle = (dir: number) => () => {
+    p.active = p.owned[(p.owned.indexOf(c) + dir + p.owned.length) % p.owned.length].id
+    save()
+    go('garage')
+  }
+  return (
+    '<div class="carname">' +
+    title(stats(c)) +
+    '</div>' +
+    btn(
+      face(speaker()) +
+        '<div><span class="kicker">Historia · 01</span>' +
+        chapters[p.mission] +
+        '</div>' +
+        icon('arrow', 21),
+      () => go('story'),
+      'mission',
+    ) +
+    (p.owned.length > 1
+      ? btn(icon('arrow', 35), cycle(-1), 'cycle back left', 'aria-label="Coche anterior"') +
+        btn(icon('arrow', 35), cycle(1), 'cycle right', 'aria-label="Coche siguiente"')
+      : '') +
+    '<div class="status row">' +
+    icon('fuel', 19) +
+    '<span>' +
+    Math.floor(c.fuel) +
+    '%</span>' +
+    icon('engine', 24) +
+    Math.round(100 - c.damage) +
+    '%</div>' +
+    '<nav>' +
+    [
+      ['garage', 'Garaje'],
+      ['shop', 'Taller'],
+      ['style', 'Estética'],
+      ['dyno', 'Banco'],
+      ['world', 'Conducir'],
+      ['race', 'Correr'],
+    ]
+      .map(([i, label]) =>
+        btn(icon(i, 46) + label, () => go(i === 'garage' ? 'market' : i), i === 'race' ? 'hot' : ''),
+      )
+      .join('') +
+    '</nav>'
+  )
+}
+function options() {
+  const slider = (k: 'fx' | 'music', label: string) =>
+    '<label class="item">' +
+    label +
+    '<input style="width:60%" type="range" min="0" max="100" value="' +
+    Math.round(p[k] * 100) +
+    '" id="' +
+    k +
+    '"></label>'
+  const download = () => {
+    const link = document.createElement('a')
+    link.download = 'redline-96.json'
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(p)], { type: 'application/json' }))
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 3000)
+  }
+  function upload() {
+    const file = document.createElement('input')
+    file.type = 'file'
+    file.accept = '.json'
+    file.onchange = async () => {
+      try {
+        const f = file.files![0]
+        if (f.size > 1000000) throw Error()
+        const next = parse(await f.text())
+        if (confirm('¿Sustituir tu partida por la copia?')) {
+          restore(next)
+          sound()
+          go('garage')
+          notice('Partida restaurada')
+        }
+      } catch {
+        notice('Archivo incompatible o dañado')
+      }
+    }
+    file.click()
+  }
+  if (page === 'profile')
+    return panel(
+      '<div class="kicker">Nivel ' +
+        (1 + Math.floor(p.rep / 100)) +
+        '</div><h1>Piloto de Urdibai</h1>' +
+        field('Reputación', p.rep + ' REP') +
+        field('Victorias', p.wins + ' / ' + p.races) +
+        field('Colección', p.owned.length + ' / 43') +
+        field('Marcas personales', Object.keys(p.records).length + '') +
+        '<h3 style="margin:22px 0">Logros</h3>' +
+        ['Primer podio', 'Coleccionista', 'Salitre', 'Piloto local']
+          .map((l, i) =>
+            field(
+              l,
+              [p.wins > 0, p.owned.length >= 3, p.mission === 5, p.rep >= 300][i]
+                ? '<span class="gold">Conseguido</span>'
+                : ['Gana una carrera', 'Reúne 3 coches', 'Completa el capítulo 1', 'Consigue 300 REP'][i],
+            ),
+          )
+          .join(''),
+    )
+  if (page === 'controls')
+    return panel(
+      '<div class="kicker">Teclado · Toca para reasignar</div><div class="grid">' +
+        Object.entries({
+          KeyW: 'Gas',
+          KeyS: 'Freno / marcha atrás',
+          KeyA: 'Izquierda / bajar marcha',
+          KeyD: 'Derecha / subir marcha',
+          KeyC: 'Embrague',
+          KeyN: 'Nitro',
+          KeyE: 'Interactuar',
+          KeyM: 'Mapa',
+          Space: 'Derrapar / gas',
+          Enter: 'Listo / probar',
+        })
+          .map(([k, l]) =>
+            btn(
+              l +
+                '<span class="gold">' +
+                (bind === k ? 'Pulsa una tecla' : Object.keys(p.keys).find((a) => p.keys[a] === k) || k) +
+                '</span>',
+              () => {
+                bind = k
+                render()
+              },
+            ),
+          )
+          .join('') +
+        '</div><p>Mando · Gatillos para gas y freno, cruceta para girar o cambiar, A para confirmar, B para nitro, X para embrague, Y para interactuar. Esc para volver.</p>' +
+        btn('Restablecer', () => {
+          p.keys = {}
+          bind = ''
+          save()
+          render()
+        }),
+    )
+  queueMicrotask(() => {
+    for (const k of ['fx', 'music'] as const) {
+      const el = document.querySelector<HTMLInputElement>('#' + k)!
+      el.oninput = () => {
+        p[k] = +el.value / 100
+        p.muted = false
+        sound()
+        save()
+      }
+      el.onchange = render
+    }
+  })
+  return panel(
+    '<h2>Audio y gráficos</h2>' +
+      slider('fx', 'Efectos') +
+      slider('music', 'Música') +
+      '<div class="item">Partículas del garaje' +
+      btn(p.particles ? 'Activadas' : 'Desactivadas', () => {
+        p.particles = !p.particles
+        save()
+        render()
+      }) +
+      '</div><div class="row wrap" style="margin:20px 0">' +
+      btn('Controles', () => go('controls')) +
+      btn('Trayectoria', () => go('profile')) +
+      '</div><h2>Partida local</h2><p>El navegador guarda tu progreso automáticamente en este dispositivo.</p><div class="row">' +
+      hot('Exportar partida', download) +
+      btn('Importar partida', upload) +
+      '</div>',
+  )
+}
+function back() {
+  if (scene) return toggle()
+  if (page === 'ranking') return go('race')
+  go(['profile', 'controls'].includes(page) ? 'settings' : 'garage')
+}
+function render() {
+  const old = ui.querySelector('.list')?.scrollTop || 0
+  actions.length = 0
+  if (scene) {
+    ui.innerHTML = paused
+      ? '<div class="shade" style="top:0"><div class="panel" style="width:500px"><h2>Pausa</h2><div class="row">' +
+        hot('Continuar', toggle) +
+        btn('Salir al garaje', () => go('garage')) +
+        '</div></div></div>'
+      : btn(
+          page === 'dyno' ? icon('arrow') : '<span class="bars"></span>',
+          toggle,
+          'pause ' + (page === 'dyno' ? 'back' : ''),
+          'aria-label="' + (page === 'dyno' ? 'Volver' : 'Pausa') + '"',
+        )
+    return
+  }
+  const home = page === 'garage'
+  const bar =
+    '<div class="bar">' +
+    (home
+      ? '<div class="logo">REDLINE<i></i><b>96</b></div>'
+      : btn(icon('arrow'), back, 'square back', 'aria-label="Volver"') +
+        '<strong>' +
+        labels[page] +
+        '</strong>') +
+    '<div class="flex"></div><div class="icons"><span>' +
+    money() +
+    '</span><span>' +
+    icon('star', 28) +
+    p.rep +
+    ' REP</span>' +
+    btn(
+      icon(p.muted ? 'mute' : 'sound', 29),
+      () => {
+        p.muted = !p.muted
+        sound()
+        save()
+        render()
+      },
+      '',
+      'aria-label="Sonido"',
+    ) +
+    btn(icon('settings', 30), () => go('settings'), '', 'aria-label="Ajustes"') +
+    '</div></div>'
+  ui.innerHTML =
+    bar +
+    (home
+      ? garage()
+      : page === 'ranking'
+        ? ranking(go, render)
+        : split()
+          ? workshop(page, go, render)
+          : ['race', 'result', 'story'].includes(page)
+            ? career(page, go, render, (e) =>
+                launch('drag', () =>
+                  race(
+                    ctx,
+                    current(),
+                    e.rival,
+                    e.meters,
+                    p.auto,
+                    e.rolling,
+                    (r) => {
+                      finish(r)
+                      go('result')
+                    },
+                    e.night,
+                    e.rain,
+                  ),
+                ),
+              )
+            : options())
+  if (page === 'race') ui.querySelector('.panel')?.classList.add('options')
+  const list = ui.querySelector('.list')
+  if (list) list.scrollTop = old
+}
+ui.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button')
+  if (b) {
+    sfx('click')
+    actions[Number(b.dataset.a)]?.()
+  }
+})
+function draw(now: number) {
+  const side = split(),
+    car = side ? preview : current()
+  const floor = tall ? (side ? h * 0.47 - 155 : h * 0.7) : h * 0.742
+  const width = tall ? Math.min(w * 0.88, 810) : Math.min(w * (side ? 0.47 : 0.56), h * 1.08)
+  const x = side && !tall ? w * 0.29 : w / 2
+  ctx.fillStyle = '#101321'
+  ctx.fillRect(0, 0, w, h)
+  const bh = tall ? (side ? h * 0.7 : h * 0.91) : h
+  const by = tall ? (side ? floor - bh * 0.72 : floor - bh * 0.74) : 0
+  const bw = Math.max(w, bh * 1.48)
+  ctx.drawImage(bg, (w - bw) / 2, by, bw, bh)
+  const gradient = ctx.createLinearGradient(0, 0, 0, h)
+  gradient.addColorStop(0, '#080d20ee')
+  gradient.addColorStop(0.28, '#080b1c00')
+  gradient.addColorStop(0.66, '#05081300')
+  gradient.addColorStop(1, '#040713ee')
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, w, h)
+  if (p.particles) {
+    for (let i = 0; i < 36; i++) {
+      ctx.fillStyle = 'rgba(255,221,169,' + (0.34 + 0.29 * Math.sin(now / 810 + i)) + ')'
+      ctx.fillRect(
+        (w * ((i * 0.719) % 1) + now * 0.008) % w,
+        h * 0.72 - ((i * 93 + now * 0.012) % (h * 0.5)),
+        (i % 3) + 1,
+        2,
+      )
+    }
+  }
+  const pos = x - Math.max(0, 1 - (now - enter) / 380) ** 3 * 115
+  ctx.save()
+  ctx.translate(0, floor * 2 + 4)
+  ctx.scale(1, -1)
+  ctx.globalAlpha = 0.135
+  drawCar(ctx, car, pos, floor, width)
+  ctx.restore()
+  drawCar(ctx, car, pos, floor, width)
+}
+function tick(now: number) {
+  const dt = Math.min(0.05, (now - previous) / 1000)
+  previous = now
+  pollPad()
+  if (scene && !paused) {
+    input.pointers = [...pointers.values()]
+    if (scene && !paused) scene.frame(dt, input)
+    if (page === 'world' && now - lastSave > 5000) {
+      save()
+      lastSave = now
+    }
+  } else if (!scene) draw(now)
+  input.taps = []
+  input.pressed.clear()
+  requestAnimationFrame(tick)
+}
+let padKeys = new Set<string>()
+function pollPad() {
+  let g: Gamepad | null = null
+  try {
+    g = navigator.getGamepads?.()[0]
+  } catch {
+    return
+  }
+  if (!g && !padKeys.size) return
+  const next = new Set<string>()
+  ;[
+    'Enter',
+    'KeyN',
+    'KeyC',
+    'KeyE',
+    'KeyA',
+    'KeyD',
+    'KeyS',
+    'KeyW',
+    'KeyM',
+    'Escape',
+    '',
+    '',
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowLeft',
+    'ArrowRight',
+  ].forEach((k, i) => {
+    if (g?.buttons[i]?.pressed) next.add(k)
+  })
+  if (g && Math.abs(g.axes[0]) > 0.4) next.add(g.axes[0] < 0 ? 'KeyA' : 'KeyD')
+  if (!scene || paused) {
+    for (const key of next)
+      if (!padKeys.has(key)) {
+        const entries = Array.from(ui.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+        const n = entries.indexOf(document.activeElement as HTMLButtonElement)
+        if (['KeyN', 'Escape'].includes(key)) back()
+        else if (key === 'Enter' && n >= 0) entries[n].click()
+        else if (key.startsWith('Arrow') || key === 'Enter') {
+          const dir = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1
+          entries[n === -1 ? 0 : (n + dir + entries.length) % entries.length]?.focus()
+        }
+      }
+    padKeys = next
+    return
+  }
+  for (const k of padKeys) if (!next.has(k)) input.keys.delete(k)
+  for (const k of next) {
+    input.keys.add(k)
+    if (!padKeys.has(k)) {
+      if (k === 'Escape') toggle()
+      else input.pressed.add(k)
+    }
+  }
+  padKeys = next
+}
+function coords(e: PointerEvent) {
+  const r = canvas.getBoundingClientRect()
+  return scene && innerWidth < innerHeight
+    ? { x: ((e.clientY - r.top) * w) / r.height, y: ((r.right - e.clientX) * h) / r.width }
+    : { x: ((e.clientX - r.left) * w) / r.width, y: ((e.clientY - r.top) * h) / r.height }
+}
+canvas.onpointerdown = (e) => {
+  if (scene && !paused) {
+    canvas.setPointerCapture(e.pointerId)
+    pointers.set(e.pointerId, coords(e))
+    input.taps.push(coords(e))
+  }
+}
+canvas.onpointermove = (e) => {
+  if (pointers.has(e.pointerId)) pointers.set(e.pointerId, coords(e))
+}
+canvas.onpointerup =
+  canvas.onpointercancel =
+  canvas.onlostpointercapture =
+    (e) => {
+      pointers.delete(e.pointerId)
+    }
+window.addEventListener('pointerdown', unlock)
+window.onkeydown = (e) => {
+  if (!ready) return
+  unlock()
+  if (e.code === 'Escape') {
+    if (!e.repeat) back()
+    return
+  }
+  if (bind) {
+    e.preventDefault()
+    const old = Object.keys(p.keys).find((k) => p.keys[k] === bind) || bind
+    p.keys[old] = p.keys[e.code] || e.code
+    p.keys[e.code] = bind
+    bind = ''
+    save()
+    render()
+    return
+  }
+  if (scene && !paused) {
+    e.preventDefault()
+    const key = p.keys[e.code] || e.code
+    if (!e.repeat) input.pressed.add(key)
+    input.keys.add(key)
+  }
+}
+window.onkeyup = (e) => input.keys.delete(p.keys[e.code] || e.code)
+window.onblur = () => {
+  clear()
+  if (scene && !paused && page !== 'dyno') toggle()
+}
+window.onresize = resize
+window.onpagehide = () => {
+  if (ready) save()
+}
+async function boot() {
+  bg.src = './garage.png'
+  faces.src = './faces.png'
+  progress.value = 1
+  const load = async (img: HTMLImageElement) => {
+    try {
+      await img.decode()
+      progress.value++
+    } catch {
+      throw Error('No se pudo cargar ' + img.src.split('/').pop() + '. Comprueba tu conexión.')
+    }
+  }
+  await Promise.all([
+    load(bg),
+    load(faces),
+    Promise.all(
+      [
+        '400 24px "Russo One"',
+        'italic 800 24px "Barlow Condensed"',
+        '700 21px "Chakra Petch"',
+        '400 16px Silkscreen',
+        '700 20px "Barlow Condensed"',
+        '800 20px "Barlow Condensed"',
+      ].map((f) => document.fonts.load(f)),
+    ),
+  ])
+  progress.value = 4
+  sound()
+  go('garage')
+  ready = true
+  document.getElementById('boot')!.style.display = 'none'
+  if (warning) notice(warning)
+  requestAnimationFrame(tick)
+}
+boot().catch((error) => (window as Window & { fault?: (msg: string) => void }).fault?.(String(error)))

@@ -1,0 +1,35 @@
+{
+  "name": "redline-96",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node tests/physics.mjs && node tests/play.mjs && node tests/economy.mjs",
+    "dev": "vite --host 0.0.0.0 --port 3000",
+    "build": "tsc && vite build && node -e \"require('node:fs').renameSync('dist/play.html','dist/index.html')\"",
+    "pages": "npm run build && node scripts/pages.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ibai2407/redline-96.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/ibai2407/redline-96/issues"
+  },
+  "homepage": "https://github.com/ibai2407/redline-96#readme",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/chakra-petch": "^5.3.1",
+    "@fontsource/russo-one": "^5.3.1",
+    "@fontsource/silkscreen": "^5.3.1"
+  }
+}
