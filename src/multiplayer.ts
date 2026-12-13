@@ -83,9 +83,9 @@ function session():RaceData{
  const cars=room?(room.host?[nowCar(),guestCar]:[guestCar,nowCar()]):localCars
  return clone({options,drivers:cars as [Car,Car]})
 }
-function sendSetup(){
+function sendSetup(retry=false){
  if(room?.state==='connected'){
-   if(room.host)revision=token()
+   if(room.host&&(!retry||!revision))revision=token()
    room.send(['setup',nowCar(),room.host?options:null,revision])
  }
 }
@@ -110,6 +110,7 @@ function connect(isHost:boolean,code:string){
  uiPing=window.setInterval(()=>{
   const el=document.querySelector('#mp-latency')
   if(el&&room)el.textContent=room.rtt<0?'…':room.rtt+' ms'
+  if(room?.host&&room.state==='connected'&&!guestCar&&revision)sendSetup(true)
  },500)
  refresh()
 }
@@ -120,6 +121,7 @@ function receive(msg:Message){
    try{
      if(!room.host){
        if(!isConfig(msg[2])||typeof msg[3]!=='string'||!/^[A-HJ-NP-Z2-9]{10}$/.test(msg[3]))throw Error()
+       if(guestCar&&revision===msg[3]){sendSetup(true);return}
        options=msg[2]
        revision=msg[3]
      }else if(msg[3]!==revision||guestCar)return
