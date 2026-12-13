@@ -30,10 +30,10 @@ export class Room {
     const generation=++this.generation
     const {Peer}=await import('peerjs')
     if(this.closed||generation!==this.generation)return
-    const peer=this.peer=new Peer(prefix+(this.host?this.code:token()),{secure:true,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],iceTransportPolicy:this.relay?'relay':'all'}})
+    const peer=this.peer=new Peer(prefix+(this.host?this.code:token()),{secure:true,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478','turn:eu-0.turn.peerjs.com:3478?transport=tcp','turn:us-0.turn.peerjs.com:3478?transport=tcp'],username:'peerjs',credential:'peerjsp'}],iceTransportPolicy:this.relay?'relay':'all'}})
     this.timeout('El servidor de salas no responde.')
     peer.on('open',()=>{
-      if(this.closed||this.peer!==peer||this.channel?.open)return
+      if(this.closed||this.peer!==peer||this.channel)return
       clearTimeout(this.deadline)
       if(this.host){
         this.state='waiting'
@@ -54,6 +54,7 @@ export class Room {
       if(e.type==='peer-unavailable')this.retry('La sala no está abierta. Comprueba el código y que el anfitrión sigue en ella.')
       else if(e.type==='unavailable-id')this.fail('El código está ocupado. Crea otra sala.')
       else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed')this.fail('No se pudo conectar al servidor de salas ('+e.type+'). Prueba con otra red.')
+      else if(e.type==='webrtc'&&this.host){console.warn('Negociación de sala:',e.type)}
       else if(this.channel||(!this.host&&peer.open))this.retry('No se pudo establecer el enlace WebRTC ('+e.type+').')
       else this.fail('No se pudo establecer el enlace WebRTC ('+e.type+').')
     })
@@ -131,7 +132,7 @@ export class Room {
     if(this.closed)return
     this.close();this.problem=reason;this.state='error';this.change()
   }
-  send(data:Message){if(this.channel?.open)this.channel.send(data)}
+  send(data:Message){if(this.channel?.open){try{this.channel.send(data)}catch(error){console.warn('Envío de sala:',error)}}}
   close(){
     if(this.closed)return
     this.send(['bye']);this.closed=true
