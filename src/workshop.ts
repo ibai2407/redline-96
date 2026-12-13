@@ -4,10 +4,11 @@ import { notice, current, p, save, createCar, euro, paint, ranges } from './stat
 import { cars, stats, parts, baseTune, swaps, swapCost } from './physics'
 import { drawCar } from './sprite'
 import { auction } from './auction'
+import {comparison} from './compare'
 import { icon } from './icons'
 
 const cosmetics: Record<string, string[]> = {
-  rims: ['Llantas', 'Malla plata', 'Seis radios', 'Dorada'],
+  rims: ['Llantas', 'De serie', 'Seis radios', 'Dorada'],
   wing: ['Alerón', 'Original', 'Ducktail', 'GT'],
   kit: ['Carrocería', 'Original', 'Sport', 'Ancha'],
   tint: ['Cristales', 'Claros', 'Ahumados', 'Negros'],
@@ -37,9 +38,11 @@ export function resetWorkshop(page: string) {
   draft = clone(current())
 }
 const clone = (c: Car): Car => JSON.parse(JSON.stringify(c))
-export function workshop(page: string, go: (page: string) => void, render: () => void) {
+export function workshop(page: string, go: (page: string) => void, render: () => void,view:(car:Car)=>void) {
   const car = current(),
     s = stats(car)
+  let proposed=car,caption='',feature=''
+  let lab:ReturnType<typeof comparison>|undefined
   let foot = '',
     main = '',
     head = '',
@@ -238,27 +241,14 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         if (copy.used) delete copy.used[part.id]
         return copy
       }
-      const a = stats(changeLevel(Math.min(3, n + 1)))
-      foot =
-        '<h3>' +
-        part.name +
-        ' · Nivel ' +
-        n +
-        ' / 3</h3><div>' +
-        part.desc +
-        '</div><small>' +
-        s.hp +
-        ' → ' +
-        a.hp +
-        ' CV　' +
-        s.nm +
-        ' → ' +
-        a.nm +
-        ' Nm　Riesgo ' +
-        Math.round(a.risk * 100) +
-        ' %</small>'
-      const wear = car.used?.[part.id] || 0
-      if (wear) foot += '<small> · Usada al ' + (100 - wear) + ' %</small>'
+      const wear=car.used?.[part.id]||0
+      const condition=wear?' · Usada al '+(100-wear)+' %':''
+      const requiresBoost=!s.boost && ['wastegate','blowoff','intercooler'].includes(part.id)
+      proposed=requiresBoost?car:changeLevel(n===3?2:n+1)
+      if(n===0&&!requiresBoost)proposed=changeLevel(1)
+      caption=part.name+' · '+(requiresBoost?'Sin turbo':n===3?'Desmontar':('Niv. '+(n+1)))
+      feature=part.id
+      foot='<h3>'+part.name+' · '+n+'/3'+condition+'</h3>'+part.desc
       const sell = Math.floor(part.price * n * (wear ? 0.25 : 0.6))
       if (n)
         end += btn('Vender nivel · ' + euro(sell), () =>
@@ -317,7 +307,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
       const m = list[sel],
         cost = swapCost(car, m.id),
         next = { ...car, swap: m.id, tune: baseTune(car.id, m.id) }
-      const a = stats(next)
+      proposed=next;caption=m.name;feature='swap'
       head +=
         '<small>Compatibles · Incluye adaptación y montaje. Sustituye el motor y reinicia los ajustes.</small>'
       main = list
@@ -332,36 +322,21 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
           ),
         )
         .join('')
-      foot =
-        '<h3>' +
-        m.engine +
-        ' · ' +
-        m.cc +
-        ' cc</h3>' +
-        s.hp +
-        ' → ' +
-        a.hp +
-        ' CV　' +
-        s.nm +
-        ' → ' +
-        a.nm +
-        ' Nm　' +
-        s.kg +
-        ' → ' +
-        a.kg +
-        ' kg'
+      foot='<h3>'+m.name+' · '+m.cc+' cc</h3>'+m.engine+' · '+m.hp+' CV de serie · '+m.nm+' Nm'
       end = hot('Montar · ' + euro(cost), () =>
         pay(
           cost,
           () => {
             Object.assign(car, next)
             change(1)
+            view(car)
           },
           'Motor montado',
         ),
       )
     } else if (tab === 2) {
       preview = draft
+      proposed=draft;caption='Ajustes';feature='limit'
       const t = draft.tune
       const slider = (
         k: string,
@@ -407,10 +382,12 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
               else (t as any)[k] = +x.value
               x.parentElement!.querySelector('span')!.textContent = x.value + ' ' + x.dataset.unit
               update()
+              lab?.update(draft,Number.isInteger(+k)?'gear':k,ranges[k]?.[0]||'Marcha '+(+k+1))
             }),
         )
       })
     } else {
+      proposed={...car,damage:0,used:{}};caption='Revisión completa';feature='repair'
       const repair = Math.ceil(car.damage * s.price * 0.004),
         fuel = Math.ceil(100 - car.fuel)
       main =
@@ -451,6 +428,10 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
       foot =
         'El daño reduce la potencia. Refuerza el bloque y mejora la alimentación antes de subir la presión.'
     }
+  }
+  if(page==='shop'){
+    lab=comparison(car,proposed,caption,feature,view)
+    return '<div class="tuning">'+lab.body+'<section class="shop-panel">'+head+'<div class="list">'+main+'</div><div class="part-note">'+foot+'</div><div class="buys">'+end+'</div></section></div>'
   }
   if (page === 'market')
     queueMicrotask(() =>

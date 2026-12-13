@@ -1,0 +1,112 @@
+import type {DataConnection, Peer} from 'peerjs'
+
+// PeerJS Cloud coordinates a WebRTC data channel. Only the two browsers run
+// the game. Rooms have 50 random bits and never use a public player list.
+const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>alphabet[n&31]).join('')
+const prefix='redline96-v2-'
+export type Message=unknown[]
+export class Room {
+  private peer?:Peer
+  private channel?:DataConnection
+  private deadline=0
+  private keepalive=0
+  private closed=false
+  private lastSeen=0
+  private reconnectTimer=0
+  private attempts=0
+  rtt=-1
+  state:'opening'|'waiting'|'dialling'|'connected'|'lost'|'error'='opening'
+  problem=''
+  constructor(public readonly host:boolean, public readonly code:string,private change:()=>void,private receive:(data:Message)=>void){
+    void this.open().catch(()=>this.fail('No se pudo cargar la conexión.'))
+  }
+  private async open(){
+    if(!('RTCPeerConnection' in window))return this.fail('Este navegador no permite WebRTC.')
+    const {Peer}=await import('peerjs')
+    if(this.closed)return
+    const peer=this.peer=new Peer(prefix+(this.host?this.code:token()),{secure:true})
+    this.timeout('El servidor de salas no responde.')
+    peer.on('open',()=>{
+      if(this.closed||this.channel?.open)return
+      clearTimeout(this.deadline)
+      if(this.host){
+        this.state='waiting'
+        this.change()
+      }else this.connect()
+    })
+    peer.on('connection',dc=>{
+      if(!this.host||this.closed||this.channel){dc.close();return}
+      this.attach(dc)
+    })
+    peer.on('disconnected',()=>{
+      if(this.closed||peer.destroyed)return
+      this.reconnectTimer=window.setTimeout(()=>{if(!this.closed&&!peer.destroyed&&peer.disconnected)peer.reconnect()},1500)
+    })
+    peer.on('error',e=>{
+      if(this.closed||this.channel?.open)return
+      if(e.type==='peer-unavailable')this.fail('La sala no está abierta. Revisa el código.')
+      else if(e.type==='unavailable-id')this.fail('El código está ocupado. Crea otra sala.')
+      else if(e.type!=='network')this.fail('No se pudo establecer el enlace WebRTC.')
+    })
+  }
+  private timeout(text:string){
+    clearTimeout(this.deadline)
+    this.deadline=window.setTimeout(()=>this.fail(text),16000)
+  }
+  private connect(){
+    if(!this.peer||this.closed||this.channel)return
+    this.state='dialling';this.change()
+    this.attach(this.peer.connect(prefix+this.code,{reliable:true,serialization:'json'}))
+  }
+  private attach(conn:DataConnection){
+    this.channel=conn
+    this.timeout('Sala ocupada o red incompatible. Prueba otra red.')
+    conn.on('open',()=>{
+      if(this.closed||this.channel!==conn)return
+      clearTimeout(this.deadline);clearInterval(this.keepalive)
+      this.rtt=-1;this.attempts=0;this.lastSeen=performance.now()
+      this.state='connected';this.change()
+      const ping=()=>{
+        if(performance.now()-this.lastSeen>15000)this.disconnected(conn)
+        else this.send(['ping',performance.now()])
+      }
+      this.keepalive=window.setInterval(ping,1600)
+      ping()
+    })
+    conn.on('data',data=>{
+      if(this.closed||conn!==this.channel||!Array.isArray(data)||data.length>10)return
+      this.lastSeen=performance.now()
+      if(data[0]==='ping'&&Number.isFinite(data[1]))this.send(['pong',data[1]])
+      else if(data[0]==='pong'&&Number.isFinite(data[1]))this.rtt=Math.max(0,Math.round(performance.now()-data[1]))
+      else if(data[0]==='bye')this.disconnected(conn,true)
+      else this.receive(data)
+    })
+    conn.on('error',()=>this.disconnected(conn))
+    conn.on('close',()=>this.disconnected(conn))
+  }
+  private disconnected(conn:DataConnection,abandoned=false){
+    if(conn!==this.channel||this.closed)return
+    const wasOpen=this.state==='connected'
+    this.channel=undefined;conn.close()
+    clearInterval(this.keepalive);clearTimeout(this.deadline)
+    this.state='lost'
+    this.problem=abandoned?'Tu rival salió de la sala.':'Enlace perdido. Se anuló la manga.'
+    if(!this.host&&!abandoned&&wasOpen&&this.attempts++<2){
+       this.problem+=' Reconectando…'
+       this.reconnectTimer=window.setTimeout(()=>this.connect(),1800)
+    }
+    this.change()
+  }
+  private fail(reason:string){
+    if(this.closed)return
+    this.close();this.problem=reason;this.state='error';this.change()
+  }
+  send(data:Message){if(this.channel?.open)this.channel.send(data)}
+  close(){
+    if(this.closed)return
+    this.send(['bye']);this.closed=true
+    clearTimeout(this.deadline);clearInterval(this.keepalive);clearTimeout(this.reconnectTimer)
+    this.channel?.close();this.peer?.destroy()
+  }
+}

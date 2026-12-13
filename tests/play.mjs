@@ -64,7 +64,7 @@ try {
   await click('Coche anterior')
   await click('Estética')
   await p.locator('#color').fill('#26ffc6')
-  await click(/Malla plata/i)
+  await click(/De serie/i)
   await shot('paint')
   await click(/Aplicar/)
   assert.equal((await state()).owned[0].look.color, '#26ffc6')

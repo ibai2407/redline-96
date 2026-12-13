@@ -1,4 +1,5 @@
 import './style.css'
+import './tuning.css'
 import { p, current, notice, save, parse, restore, warning } from './state'
 import { stats } from './physics'
 import { drawCar } from './sprite'
@@ -10,7 +11,7 @@ import { ambient, sfx, unlock, volume } from './audio'
 import { dyno } from './dyno'
 import { world } from './world'
 import { race } from './race'
-import type { Scene, Input } from './types'
+import type { Scene, Input,Car } from './types'
 
 const stage = document.getElementById('stage')!,
   canvas = document.querySelector('canvas')!,
@@ -89,7 +90,26 @@ function launch(id: string, make: () => Scene) {
   sfx('start')
   render()
 }
+let loadingMotor=false
+let shopScroll=0
+async function viewMotor(car:Car){
+ if(loadingMotor)return
+ loadingMotor=true
+ const btns=ui.querySelectorAll<HTMLButtonElement>('.motor-now,.testmotor')
+ btns.forEach(b=>b.disabled=true)
+ try{
+   shopScroll=ui.querySelector('.list')?.scrollTop||0
+   const mod=await import('./engine3d')
+   if(page==='shop')launch('motor',()=>mod.engine3d(ctx,car))
+ }catch(err){
+   console.warn('Visor 3D',err)
+   if(page==='motor')go('shop')
+   notice('No se pudo cargar el motor 3D. Vuelve a intentarlo.')
+ }finally{loadingMotor=false;btns.forEach(b=>b.disabled=false)}
+}
 function go(next: string) {
+  const returnToShop=page==='motor'&&next==='shop'
+  scene?.dispose?.()
   if (scene) {
     save()
     clear()
@@ -118,10 +138,12 @@ function go(next: string) {
     page = 'shop'
     resetWorkshop(page)
     service()
-  } else if (split()) resetWorkshop(page)
+  } else if (split()&&!returnToShop) resetWorkshop(page)
   render()
+  if(returnToShop)ui.querySelector('.list')?.scrollTo(0,shopScroll)
 }
 function toggle() {
+  if(page==='motor')return go('shop')
   if (page === 'dyno') return go('garage')
   paused = !paused
   clear()
@@ -316,10 +338,10 @@ function render() {
         btn('Salir al garaje', () => go('garage')) +
         '</div></div></div>'
       : btn(
-          page === 'dyno' ? icon('arrow') : '<span class="bars"></span>',
+          ['dyno','motor'].includes(page) ? icon('arrow') : '<span class="bars"></span>',
           toggle,
-          'pause ' + (page === 'dyno' ? 'back' : ''),
-          'aria-label="' + (page === 'dyno' ? 'Volver' : 'Pausa') + '"',
+          'pause ' + (['dyno','motor'].includes(page) ? 'back' : ''),
+          'aria-label="' + (['dyno','motor'].includes(page) ? 'Volver' : 'Pausa') + '"',
         )
     return
   }
@@ -358,7 +380,7 @@ function render() {
       : page === 'ranking'
         ? ranking(go, render)
         : split()
-          ? workshop(page, go, render)
+          ? workshop(page, go, render,viewMotor)
           : ['race', 'result', 'story'].includes(page)
             ? career(page, go, render, (e) =>
                 launch('drag', () =>
@@ -440,7 +462,7 @@ function tick(now: number) {
       save()
       lastSave = now
     }
-  } else if (!scene) draw(now)
+  } else if (!scene && page!=='shop') draw(now)
   input.taps = []
   input.pressed.clear()
   requestAnimationFrame(tick)
@@ -551,7 +573,7 @@ window.onkeydown = (e) => {
 window.onkeyup = (e) => input.keys.delete(p.keys[e.code] || e.code)
 window.onblur = () => {
   clear()
-  if (scene && !paused && page !== 'dyno') toggle()
+  if (scene && !paused && !['motor','dyno','online'].includes(page)) toggle()
 }
 window.onresize = resize
 window.onpagehide = () => {

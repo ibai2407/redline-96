@@ -5,7 +5,7 @@ type Ctx = CanvasRenderingContext2D
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi))
 const tau = Math.PI * 2
 
-function estuary(night: boolean) {
+export function estuary(night: boolean) {
   let seed = 33909
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const int = (n: number) => Math.floor(n * rand())
@@ -279,7 +279,7 @@ import { motor, sfx } from './audio'
 // at launch. Rear axle load rises as h/L * a/g during acceleration.
 const radius = 0.304,
   wheelRpm = 60 / (tau * radius)
-function racer(car: Car, rolling: boolean) {
+export function racer(car: Car, rolling: boolean) {
   const s = stats(car)
   const v = rolling ? 50 / 3.6 : 0
   let gear = 0
@@ -311,9 +311,9 @@ function racer(car: Car, rolling: boolean) {
     end: 0,
   }
 }
-type Racer = ReturnType<typeof racer>
+export type Racer = ReturnType<typeof racer>
 
-function shift(r: Racer, dir: number, clutch: boolean, player: boolean) {
+export function shift(r: Racer, dir: number, clutch: boolean, player: boolean) {
   if (r.shift > 0 || r.gear + dir < 0 || r.gear + dir >= r.s.gears.length) return ''
   if (player) sfx('shift')
   const ratio = r.rpm / r.s.limit
@@ -333,7 +333,7 @@ function shift(r: Racer, dir: number, clutch: boolean, player: boolean) {
   return '¡PERFECTO!'
 }
 
-function step(
+export function step(
   r: Racer,
   dt: number,
   gas: boolean,
@@ -424,6 +424,23 @@ function step(
   r.x += dt * (r.v + prev) * 0.5
   r.top = Math.max(r.top, r.v)
   return feedback
+}
+
+export function prepareLaunch(r: Racer, dt: number, burnout: boolean, gas: boolean, clutch: boolean) {
+  const c = r.car.tune,
+    p = r.car.parts
+  const optimal = r.s.drive === 'FWD' ? 42 : r.s.drive === 'AWD' ? 54 : 76
+  const brake = 1 - Math.abs(c.bias - optimal) / 92
+  const heat = 17 * brake * (1 + (p.brakes || 0) * 0.1)
+  r.tyre = clamp(r.tyre + dt * (burnout ? heat : -1.6), 27, 136)
+  if (burnout) {
+    r.turn += dt * 42
+    r.wear += (dt * 0.32) / (1 + (p.clutch || 0))
+    r.heat = Math.min(120, r.heat + dt * 1.35)
+  }
+  const rpm = burnout ? r.s.limit * 0.87 : clutch && gas ? Math.min(r.s.limit, c.launch) : 890
+  r.rpm += (rpm - r.rpm) * Math.min(1, dt * 8)
+  r.boost += ((gas ? r.s.boost * 0.72 : 0) - r.boost) * Math.min(1, dt * 4)
 }
 
 type Keypad = [number, number, number, number, ...string[]]
@@ -598,20 +615,7 @@ export function race(
       me.turn += (dt * me.v) / radius
       other.turn = me.turn
     } else {
-      const c = car.tune,
-        p = car.parts
-      const optimal = me.s.drive === 'FWD' ? 42 : me.s.drive === 'AWD' ? 54 : 76
-      const brake = 1 - Math.abs(c.bias - optimal) / 92
-      const heat = 17 * brake * (1 + (p.brakes || 0) * 0.1)
-      me.tyre = clamp(me.tyre + dt * (burnout ? heat : -1.6), 27, 136)
-      if (burnout) {
-        me.turn += dt * 42
-        me.wear += (dt * 0.32) / (1 + (p.clutch || 0))
-        me.heat = Math.min(120, me.heat + dt * 1.35)
-      }
-      const rpm = burnout ? me.s.limit * 0.87 : clutch && gas ? Math.min(me.s.limit, c.launch) : 890
-      me.rpm += (rpm - me.rpm) * Math.min(1, dt * 8)
-      me.boost += ((gas ? me.s.boost * 0.72 : 0) - me.boost) * Math.min(1, dt * 4)
+      prepareLaunch(me, dt, burnout, gas, clutch)
     }
     motor(me.s.sound, me.rpm, gas && !me.shift ? 1 : 0.06, me.boost, car.parts.exhaust || 0)
     if (burnout || me.slip > 0.18) sfx(burnout ? 'burnout' : 'skid')

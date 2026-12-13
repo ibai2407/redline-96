@@ -146,7 +146,7 @@ function engineMass(m: Spec) {
   return block + (21 * m.cc) / 1000 + 26 * m.bar
 }
 
-export function stats(car: Car): Stats {
+export function stats(car: Car) {
   const b = chassis(car.id),
     m = motor(car.id, car.swap),
     u = car.tune
@@ -244,7 +244,7 @@ export function stats(car: Car): Stats {
   }
   s.hp = Math.round(power(s, Math.min(p, u.limit)))
   s.nm = Math.round(torque(s, Math.min(t, u.limit)))
-  return s
+  return { ...s, fuelReserve:(fuel-requested)*100, strengthReserve:(strength-requested)*100, safeRpm, boostCeiling:Math.min(2.5,auto+.25+.2*l("wastegate")) }
 }
 
 export function category(s: Stats) {

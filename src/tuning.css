@@ -1,0 +1,46 @@
+.tuning{position:absolute;inset:82px 0 0;padding:16px 2%;display:grid;grid-template-columns:58fr 42fr;gap:16px;background:linear-gradient(120deg,#0d1323fa,#141d35ef),url('/garage.png') center / cover}
+.analysis,.shop-panel,.graph-body{min-height:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.engine-strip,.shop-panel,.graph-body{background:linear-gradient(140deg,#1d273e,#0e1323);clip-path:var(--cut);box-shadow:inset 0 2px #55627b,inset 0 0 0 1px #38425b}
+.engine-strip{display:flex;align-items:center;padding:6px 12px;gap:12px;background:linear-gradient(105deg,#192641d9,#141d31 55%),url('/garage.png') center 62% / 100% auto;min-height:80px}
+.engine-strip canvas{width:24%;height:auto}
+.engine-strip h3{font-size:25px}
+.engine-strip button{font-size:19px;min-height:54px;padding:8px 13px}
+.engine-strip .motor-now{max-width:112px}
+.engine-strip .testmotor{background:linear-gradient(#1b988f,#116674)}
+.newengine{font:400 16px 'Russo One';color:var(--gold)}
+.graph-body{flex:1;padding:13px 15px;gap:7px}
+.graph-body .split{gap:4px}
+.analysis-name{font:italic 800 29px 'Barlow Condensed';text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.graph-modes{gap:5px}
+.graph-modes button,.shop-panel .tabs button{padding:7px 12px;font-size:21px;min-height:39px}
+.legend,.probe,.impact{font-size:17px;display:flex;align-items:center;gap:16px;color:#b5c3de}
+.legend{gap:12px}
+.probe{background:#0b0f1f;justify-content:space-around;color:white;padding:4px}
+.cyan{color:#56e6fc}
+#curve{width:100%;height:auto;min-height:98px;flex:1;cursor:crosshair;touch-action:none}
+.matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.gain{background:#202a40;padding:5px 10px 6px}
+.gain>.split{font-size:15px;color:#c2d0e7}
+.gain b{font-size:17px}
+.values{font:400 22px 'Russo One'}
+.values small,.values em{font:700 16px 'Chakra Petch';color:#adbad3}
+.impact{font-size:16px;justify-content:center;line-height:1.15}
+.impact.gold{color:var(--gold)}
+.shop-panel{padding:16px;gap:14px;overflow:auto}
+.shop-panel>.tabs:first-child{padding-bottom:10px;border-bottom:1px solid #495575}
+.shop-panel>.tabs:first-child button{min-height:46px;font-size:22px}
+.shop-panel .tabs:not(:first-child) button{font-size:19px;min-height:36px}
+.shop-panel>.list{min-height:114px}
+.shop-panel>.list button:not(.item button){padding:11px 15px;min-height:48px;font-size:23px}
+.shop-panel .list .item{flex:none}
+.part-note{padding:10px 14px;border-left:3px solid #ff3b4e;background:#0b1020;font-size:18px;color:#c2d0e7}
+.part-note h3{font-size:23px;margin-bottom:4px;color:#fff}
+.buys{display:flex;align-items:center;gap:6px}
+.buys>*{flex:auto}
+.buys button{padding:10px 12px;font-size:21px}
+.tall .tuning{grid-template-columns:1fr;grid-template-rows:minmax(482px,1.05fr) minmax(420px,1fr);overflow:auto;gap:10px;padding-block:10px}
+.tall .analysis{gap:4px}
+.tall .engine-strip{min-height:70px}
+.tall .engine-strip canvas{max-height:70px;width:175px}
+.tall .graph-body{gap:3px;padding:8px 13px}
+.tall .shop-panel{gap:7px;padding:10px 16px}

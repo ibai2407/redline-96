@@ -85,4 +85,4 @@ export type Input = {
   pointers: { x: number; y: number }[]
   taps: { x: number; y: number }[]
 }
-export type Scene = { frame: (dt: number, input: Input) => void }
+export type Scene = { dispose?: () => void; frame: (dt: number, input: Input) => void }

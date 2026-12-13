@@ -1,0 +1,280 @@
+import type { Shape, Detail } from './types'
+
+// Wheelbase and roof height are scaled to 224 px from the dimensions on
+// each car's spec sheet (cars.json). Overhangs and trim follow the photos.
+// All coordinates face right. The sill here is the bottom edge of the glass.
+function marker(p: Detail, x: number, y: number, clear=false) {
+  p.box(p.wine,x,y,5,3)
+  p.box(clear?p.ice:p.amber,x,y,4,2)
+  p.box(clear?'#abc7dc':'#ffe691',x+2,y,2)
+}
+function motorsport(p:Detail,x:number,y:number){
+  for(let i=0;i<3;i++)p.line(['#6bc3ff','#34419c','#ff334e'][i],x+2*i,y+2,x+1+2*i,y)
+  p.box(p.ice,x+7,y,3,2)
+}
+function aerial(p:Detail,x:number,y:number,dx:number,dy:number){
+  p.line(p.trim,x,y,x+dx,y+dy)
+  p.box(p.ink,x-1,y,4,2)
+  p.box(p.steel,x-1,y,2)
+}
+// Square chrome bumper inserts and the forward rake of the early E30 nose.
+function classic(p:Detail,m3=false){
+  const {f,box,poly,line,ink,trim,steel,glint,ice,lens,sun,low,mid,wine,hot,enamel,amber}=p
+  if(!f.tail){
+    box(amber,4,m3?26:29,8,2)
+    box('#ffdc77',5,m3?26:29,5)
+    box('#9c1023',4,m3?29:32,8,2)
+    box('#ff4a42',4,m3?29:32,6)
+  }
+  // Square indicator around the wing and a glimpse of a twin round lamp.
+  box(trim,216,32,5,8)
+  box(lens,218,33,2,5)
+  box(ice,219,34,1,2)
+  box(f.lights===2?ice:amber,212,33,4,5)
+  box('#fffac3',213,33,2)
+  marker(p,159,35)
+  if(!f.bumper){
+    for(const [x,y,w] of [[0,39,23],[203,41,21]]){
+      box(ink,x,y,w,5)
+      box(m3?mid:steel,x+1,y+1,w-2)
+      box(m3?enamel:trim,x+2,y+2,w-3)
+      if(!m3)line(glint,x+2,y,x+w-2,y)
+    }
+    box(amber,216,42,6,2)
+    box('#ffedac',219,42,3)
+    box(ink,213,50,9,4)
+    box(lens,215,51,6,2)
+    box(trim,210,56,11,2)
+  }
+  if(m3){
+    // Raised boot, squared arches, integrated wing and side skirts.
+    if(!f.wing){
+      poly(ink,3,23,4,17,0,15,0,13,16,13,20,16,13,23)
+      poly(enamel,5,21,6,16,2,15,2,14,16,14,18,16,11,22)
+      line(hot,1,14,16,14)
+      line(low,6,16,15,16,12,17,9,21)
+      box(sun,2,22,10)
+    }
+    for(const x of [51,183]){
+      line(wine,x-23,43,x-22,35,x-18,33,x+15,33,x+21,36,x+22,43)
+      line(sun,x-21,35,x-17,34,x+13,34,x+19,36)
+    }
+    motorsport(p,151,41)
+    line(ink,70,58,162,58)
+  }else{
+    // Chrome surrounds and Hofmeister kink.
+    line(glint,56,24,52,20,65,4,89,3)
+    line(glint,89,26,54,25)
+    line(ice,99,3,117,3,124,5)
+    line(glint,101,26,145,26)
+    line(steel,35,23,55,4,62,1)
+    line(ink,36,23,54,7)
+    line(ink,69,57,166,57)
+    box(trim,69,58,97,2)
+    if(!f.wing)line(trim,2,25,11,25,13,26)
+    if(!f.decal)line(sun,19,29,52,28,149,29)
+  }
+}
+
+function touring(p:Detail,variant:'compact'|'325'|'328'|'M'){
+  const {line,box,front,ink,trim,hot,steel,lens,sun,mid,ice,low,f,amber}=p
+  const pack=variant==='M', clear=variant==='328'||pack
+  marker(p,front-27,34,clear)
+  if(!f.tail){
+    box(clear?ice:amber,5,variant==='compact'?27:26,9,2)
+    box('#fa2334',6,32,8)
+  }
+  box(clear?ice:amber,210,33,5,4)
+  box('#ffffff',211,33,3)
+  box(trim,217,33,1,5)
+  if(variant==='compact'){
+    line(trim,7,23,18,13,30,1)
+    line(steel,6,24,15,24)
+    box(ink,15,24,2,14)
+    if(!f.wing)line(ink,3,23,16,22)
+    aerial(p,41,-2,-7,-11)
+  }else{
+    line(trim,31,23,56,5,64,3)
+    if(variant==='328'){
+      line(ice,48,21,64,6,80,4)
+      line(ice,51,23,96,23)
+      box(steel,202,42,15)
+    }
+  }
+  if(!f.bumper){
+    box(ink,2,39,21,4)
+    box(trim,3,40,18,2)
+    box(steel,3,39,18)
+    line(ink,204,41,221,41,223,43,207,44)
+    box(trim,206,42,16,2)
+    box(steel,206,41,15)
+    box(ink,214,50,8,4)
+    box(lens,216,51,5,2)
+    if(pack){
+      box(trim,206,47,5,8)
+      line(hot,206,47,209,46,213,46)
+      box(steel,207,49,3)
+      line(ink,201,60,225,60)
+    }
+  }
+  if(pack){
+    motorsport(p,145,41)
+    line(low,69,59,103,54,130,54,163,59)
+    line(sun,76,59,104,55,130,55,161,59)
+    line(mid,111,58,156,56)
+    if(!f.wing){
+      p.poly(ink,3,24,3,20,1,19,1,17,19,17,20,19,12,23)
+      p.poly(p.enamel,5,23,5,19,3,18,18,18,10,23)
+      box(hot,2,18,15)
+    }
+  }
+}
+function modern(p:Detail,variant:'330'|'M3'|'M5'){
+  const {line,box,poly,disc,ink,trim,steel,lens,ice,hot,glint,low,wine,sun,mid,enamel,front,f}=p
+  if(variant==='M3'){
+    // E46 M3's vented front wings and indicator.
+    poly(wine,148,34,163,33,160,40,151,40)
+    poly(ink,149,35,162,34,159,39,151,39)
+    line(glint,150,35,161,34)
+    line(steel,151,37,160,36)
+    line(ice,152,39,158,39)
+    box(ice,152,32,6,2)
+    motorsport(p,150,36)
+    if(!f.hood)line(mid,163,27,173,25,185,26,197,29)
+    line(sun,73,55,133,54,157,49)
+    line(wine,97,55,136,54,157,50)
+    if(!f.wing)line(ink,3,24,8,22,18,23)
+  }else{
+    marker(p,front-28,34,true)
+    if(variant==='M5'){
+      if(!f.wing)line(ink,3,24,5,22,17,23)
+      motorsport(p,150,40)
+      line(ice,65,9,76,7,101,6,114,7)
+    }else{
+      line(steel,48,21,62,8,71,5,95,3)
+      line(glint,52,23,100,24)
+    }
+  }
+  if(!f.tail)line(ice,4,29,12,29,16,28)
+  if(!f.lights){
+    box(variant==='330'?p.amber:ice,207,34,5,4)
+    box(steel,209,36,2)
+    box(lens,216,35,4,2)
+    line(trim,205,38,218,39)
+  }
+  if(!f.bumper){
+    box(ink,212,48,9,6)
+    disc(steel,216,51,2)
+    disc(lens,216,51,1)
+    if(variant==='M3'){
+      line(trim,207,49,211,45,222,45)
+      line(hot,211,46,220,46)
+      line(wine,206,56,221,56)
+      line(ink,204,59,221,59,223,58)
+    }else{
+      line(trim,3,39,25,40)
+      line(trim,205,42,220,42,222,43)
+    }
+  }
+}
+export const bmw:Record<string,Shape>={
+  e30:{
+   top:[3,40,3,27,6,25,33,24,56,4,61,1,68,0,84,-1,116,-1,124,0,130,3,158,26,200,28,216,30,220,31,219,39,222,42],
+   bottom:[222,45,219,46,218,55,221,58,207,59,180,59,39,59,8,56,5,53,4,44,1,43,1,40],
+   quarter:[56,24,53,21,53,19,65,5,72,4,92,3,92,24],
+   door:[98,24,98,3,117,3,123,4,128,7,149,25],
+   screen:[126,2,130,4,157,26,153,25],
+   wheels:[52,185],sill:26,spokes:15,
+   head:[211,32,221,32,220,39,211,38],
+   tail:[3,28,13,28,14,30,14,37,3,37],
+   strip:[13,40,211,42],detail:p=>classic(p),
+  },
+  m3e30:{
+   top:[3,39,3,24,6,22,26,21,51,5,57,2,68,1,86,0,116,0,125,1,131,4,158,26,213,30,219,31,220,33,220,39,222,42],
+   bottom:[223,55,224,61,202,62,20,62,3,59,1,56,1,40],
+   quarter:[54,24,51,20,52,18,64,6,72,5,92,4,92,24],
+   door:[98,24,98,4,117,4,124,6,149,25],
+   screen:[126,3,131,5,157,26,153,25],
+   wheels:[51,183],sill:26,spokes:12,
+   head:[211,32,220,32,220,39,211,38],
+   tail:[3,25,15,25,16,27,16,36,3,36],
+   strip:[12,40,211,42],detail:p=>classic(p,true),
+  },
+  compact:{
+   top:[3,41,4,25,7,22,14,22,32,1,38,-1,61,-3,102,-3,114,-2,123,0,130,3,159,26,204,29,216,31,220,33,221,40,222,44],
+   bottom:[222,52,220,58,202,59,25,59,8,56,3,53,1,44],
+   quarter:[25,21,38,5,43,3,66,1,87,1,85,22,29,22],
+   door:[91,23,93,1,111,2,122,4,128,7,150,25],
+   screen:[126,2,131,5,159,26,154,25],
+   wheels:[39,183],sill:25,spokes:7,
+   head:[209,32,220,33,221,39,210,38],
+   tail:[4,26,14,26,17,29,17,35,4,36],
+   strip:[10,39,212,42],detail:p=>touring(p,'compact'),
+  },
+  '325i':{
+   top:[4,40,4,26,7,24,29,23,55,5,65,2,75,1,91,0,104,0,117,1,126,3,132,6,160,26,207,30,217,32,220,34,221,42],
+   bottom:[223,45,221,55,219,58,203,59,42,59,9,56,4,52,2,43],
+   quarter:[49,22,47,19,48,17,64,7,75,5,103,4,101,24],
+   door:[107,24,109,4,117,5,126,8,151,25],
+   screen:[128,5,133,7,160,26,154,25],
+   wheels:[48,184],sill:26,saloon:true,spokes:10,
+   head:[209,32,220,33,221,39,209,38],
+   tail:[4,25,16,25,18,28,17,35,4,36],
+   strip:[18,39,210,42],detail:p=>touring(p,'325'),
+  },
+  '328i':{
+   top:[4,40,4,25,8,24,30,23,57,5,65,2,79,1,105,1,119,2,126,4,134,8,161,26,209,30,218,32,220,34,221,42],
+   bottom:[223,44,222,55,220,59,200,60,30,60,8,57,3,52,1,42],
+   quarter:[50,22,47,19,48,17,65,7,77,5,104,5,102,24],
+   door:[108,24,110,5,119,6,125,8,151,25],
+   screen:[128,5,132,7,160,26,155,25],
+   wheels:[48,184],sill:26,saloon:true,spokes:7,
+   head:[209,32,220,33,221,39,209,38],
+   tail:[4,25,16,25,18,28,17,35,4,36],
+   strip:[18,39,210,42],detail:p=>touring(p,'328'),
+  },
+  m3e36:{
+   top:[3,40,3,25,7,24,30,23,58,7,69,4,90,3,113,3,124,4,131,7,162,27,204,30,216,32,220,34,221,42],
+   bottom:[223,44,222,55,223,61,199,62,28,62,3,58,1,44],
+   quarter:[49,22,47,20,48,18,68,9,80,7,94,7,92,24],
+   door:[97,24,99,7,117,7,126,9,151,26],
+   screen:[128,6,133,9,161,27,156,26],
+   wheels:[48,184],sill:26,spokes:5,
+   head:[209,32,220,33,221,39,209,38],
+   tail:[4,25,16,25,18,28,17,35,4,36],
+   strip:[18,39,210,42],detail:p=>touring(p,'M'),
+  },
+  '330i':{
+   top:[3,40,4,27,7,24,26,22,47,9,59,4,72,1,90,-1,106,-1,118,0,129,4,159,25,183,27,206,30,216,32,220,35,221,42],
+   bottom:[223,45,222,54,219,58,209,60,26,60,8,56,3,50,2,43],
+   quarter:[51,22,48,19,49,16,63,8,80,4,91,3,103,3,101,23],
+   door:[107,23,109,4,118,5,127,8,149,25],
+   screen:[127,4,133,7,159,25,154,25],
+   wheels:[48,185],sill:26,saloon:true,spokes:7,
+   head:[205,33,218,33,221,36,221,39,208,39],
+   tail:[4,26,15,25,18,26,17,34,6,36,4,35],
+   strip:[10,39,207,42],detail:p=>modern(p,'330'),
+  },
+  m3e46:{
+   top:[4,40,4,26,7,24,25,22,46,11,61,6,77,3,94,2,109,2,120,4,129,7,159,26,184,27,207,31,216,33,220,36,222,43],
+   bottom:[222,56,219,61,205,62,31,62,7,59,2,55,1,43],
+   quarter:[50,22,47,20,49,17,62,11,77,7,94,6,92,23],
+   door:[97,24,100,6,113,6,121,8,128,11,149,25],
+   screen:[127,7,134,10,159,26,154,25],
+   wheels:[49,185],sill:26,spokes:8,
+   head:[204,33,216,33,220,35,222,40,213,39,208,38],
+   tail:[4,25,15,25,17,26,16,34,4,36],
+   strip:[14,40,207,42],detail:p=>modern(p,'M3'),
+  },
+  m5:{
+   top:[3,40,4,27,7,24,33,23,60,8,71,5,84,3,111,3,124,5,132,8,159,25,191,27,211,30,218,32,221,35,222,43],
+   bottom:[222,56,220,60,201,61,31,61,7,58,2,52,1,42],
+   quarter:[52,22,50,19,51,16,68,9,83,7,103,7,101,23],
+   door:[107,23,109,7,120,8,129,11,150,25],
+   screen:[129,7,134,9,159,25,155,25],
+   wheels:[51,184],sill:25,saloon:true,spokes:10,
+   head:[204,32,218,32,221,35,221,39,205,38],
+   tail:[4,26,17,26,18,29,17,35,4,36],
+   strip:[13,39,212,42],detail:p=>modern(p,'M5'),
+  },
+}

@@ -12,9 +12,14 @@ export const paint = [
   '#18192a',
   '#fe659e',
 ]
+const finishes:Record<string,string>={
+ e30:'#ed2835',compact:'#36509a',m3e30:'#fafaf3','325i':'#676a78','328i':'#298481',m3e36:'#f5d622','330i':'#627fba',m3e46:'#ecbe2e',m5:'#314765',
+ golf:'#cc2734', golf3:'#22283a', golf4:'#255bd6', ibiza:'#f9d349', leon:'#ffb627', s3:'#a4b2c5', r5:'#e63538', clio:'#1d3a82', '106':'#f4f2e8','205':'#e53527', escort:'#254d9f', rs4:'#2d51c1','190e':'#888b91',
+ corsaa:'#ef3526',corsab:'#eeeade',astraf:'#3d527b',astrag:'#246ee6',calibra:'#ffbe18',kadett:'#f5f3ed',
+ civic:'#ffce17',civic2:'#ec343e',integra:'#faf6df',s13:'#bd303e',s14:'#276c62',s15:'#afc4db',r32:'#495167',r33:'#6e4a8f',r34:'#247adc',supra:'#f45718',ae86:'#fdfbf1',mx5:'#bd171d',rx7:'#ffc522',evo:'#f5f5ec',sti:'#184bbc'}
 export function createCar(id: string): Car {
   const look: Look = {
-    color: paint[cars.findIndex((m) => m.id === id) % 10],
+    color: finishes[id]||paint[cars.findIndex((m) => m.id === id) % 10],
     rims: 0,
     wing: 0,
     kit: 0,
