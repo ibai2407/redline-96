@@ -41,7 +41,8 @@ export class Room {
       }else this.connect()
     })
     peer.on('connection',dc=>{
-      if(!this.host||this.closed||this.peer!==peer||this.channel){dc.close();return}
+      if(!this.host||this.closed||this.peer!==peer||this.channel?.open){dc.close();return}
+      const stale=this.channel;this.channel=undefined;stale?.close()
       this.attach(dc)
     })
     peer.on('disconnected',()=>{
@@ -53,6 +54,7 @@ export class Room {
       if(e.type==='peer-unavailable')this.retry('La sala no está abierta. Comprueba el código y que el anfitrión sigue en ella.')
       else if(e.type==='unavailable-id')this.fail('El código está ocupado. Crea otra sala.')
       else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed')this.fail('No se pudo conectar al servidor de salas ('+e.type+'). Prueba con otra red.')
+      else if(this.channel||(!this.host&&peer.open))this.retry('No se pudo establecer el enlace WebRTC ('+e.type+').')
       else this.fail('No se pudo establecer el enlace WebRTC ('+e.type+').')
     })
   }
@@ -76,7 +78,9 @@ export class Room {
   private connect(){
     if(!this.peer||this.closed||this.channel)return
     this.state='dialling';this.change()
-    this.attach(this.peer.connect(prefix+this.code,{reliable:true,serialization:'json'}))
+    const conn=this.peer.connect(prefix+this.code,{reliable:true,serialization:'json'})
+    if(!conn){this.retry('No se pudo solicitar la sala');return}
+    this.attach(conn)
   }
   private attach(conn:DataConnection){
     this.channel=conn
@@ -87,7 +91,7 @@ export class Room {
       this.rtt=-1;this.lastSeen=performance.now()
       this.openingSetup=true
       this.timeout('Tu rival no completó la conexión.',18000,()=>this.retry('No se recibió la configuración del rival'))
-      this.state='connected';this.change()
+      this.problem='';this.state='connected';this.change()
       const ping=()=>{
         if(performance.now()-this.lastSeen>15000)this.disconnected(conn)
         else this.send(['ping',performance.now()])
