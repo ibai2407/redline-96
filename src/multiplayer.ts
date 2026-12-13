@@ -348,11 +348,11 @@ function updateLobby(){
    return heading+'<p>'+room.problem+'</p><div class="row">'+btn('Volver',leave)+(room.host&&room.state==='lost'?'<span class="kicker">Sala abierta · '+room.code+'</span>':hot('Reconectar',()=>{const {host,code}=room!;connect(host,code)}))+'</div>'
  }
  if(room.state==='waiting'){
-   return heading+'<p>Tu rival debe pulsar «En línea» e introducir esta invitación.</p><div class="mp-key">'+room.code+'</div><div class="split"><span class="kicker">Esperando a J2…</span>'+hot('Copiar código',async()=>{
+   return heading+'<p>Tu rival debe pulsar «En línea» e introducir esta invitación.</p><div class="mp-key">'+room.code+'</div><div class="split"><span class="kicker">Esperando a J2… · Mantén esta pantalla abierta</span>'+hot('Copiar código',async()=>{
      try{await navigator.clipboard.writeText(room!.code);notice('Código copiado')}catch{notice('Selecciona el código para copiarlo manualmente.')}
    })+'</div>'
  }
- if(!guestCar)return heading+'<p>'+(room.state==='opening'?'Solicitando sala…':'Conectando con el otro piloto…')+'</p>'
+ if(!guestCar)return heading+'<p>'+(room.state==='opening'?'Solicitando sala…':room.problem||'Conectando con el otro piloto…')+'</p><small>Mantén el juego abierto en ambos móviles hasta que aparezcan los dos coches.</small>'
  return heading+cards(session())+configure()+'<div class="split"><div><span class="green" id="mp-latency">'+(room.rtt<0?'…':room.rtt+' ms')+'</span> · '+(otherReady?'Rival listo':room.host?'Configura la prueba':'J1 elige la pista')+'</div>'+hot(ready?'Cancelar':'Estoy listo',confirm)+'</div>'
 }
 
