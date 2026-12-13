@@ -15,6 +15,8 @@ export class Room {
   private lastSeen=0
   private reconnectTimer=0
   private attempts=0
+  private relay=false
+  private generation=0
   private openingSetup=false
   rtt=-1
   state:'opening'|'waiting'|'dialling'|'connected'|'lost'|'error'='opening'
@@ -25,12 +27,13 @@ export class Room {
   }
   private async open(){
     if(!('RTCPeerConnection' in window))return this.fail('Este navegador no permite WebRTC.')
-    const {Peer}=await import('peerjs')
-    if(this.closed)return
-    const peer=this.peer=new Peer(prefix+(this.host?this.code:token()),{secure:true})
+    const generation=++this.generation
+    const {Peer,util}=await import('peerjs')
+    if(this.closed||generation!==this.generation)return
+    const peer=this.peer=new Peer(prefix+(this.host?this.code:token()),{secure:true,config:{...util.defaultConfig,iceTransportPolicy:this.relay?'relay':'all'}})
     this.timeout('El servidor de salas no responde.')
     peer.on('open',()=>{
-      if(this.closed||this.channel?.open)return
+      if(this.closed||this.peer!==peer||this.channel?.open)return
       clearTimeout(this.deadline)
       if(this.host){
         this.state='waiting'
@@ -38,24 +41,37 @@ export class Room {
       }else this.connect()
     })
     peer.on('connection',dc=>{
-      if(!this.host||this.closed||this.channel){dc.close();return}
+      if(!this.host||this.closed||this.peer!==peer||this.channel){dc.close();return}
       this.attach(dc)
     })
     peer.on('disconnected',()=>{
-      if(this.closed||peer.destroyed)return
-      this.reconnectTimer=window.setTimeout(()=>{if(!this.closed&&!peer.destroyed&&peer.disconnected)peer.reconnect()},1500)
+      if(this.closed||this.peer!==peer||peer.destroyed)return
+      this.reconnectTimer=window.setTimeout(()=>{if(!this.closed&&this.peer===peer&&!peer.destroyed&&peer.disconnected)peer.reconnect()},1500)
     })
     peer.on('error',e=>{
-      if(this.closed||this.channel?.open)return
-      if(e.type==='peer-unavailable')this.fail('La sala no está abierta. Revisa el código.')
+      if(this.closed||this.peer!==peer||this.channel?.open)return
+      if(e.type==='peer-unavailable')this.retry('La sala no está abierta. Comprueba el código y que el anfitrión sigue en ella.')
       else if(e.type==='unavailable-id')this.fail('El código está ocupado. Crea otra sala.')
       else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'||e.type==='socket-closed')this.fail('No se pudo conectar al servidor de salas ('+e.type+'). Prueba con otra red.')
       else this.fail('No se pudo establecer el enlace WebRTC ('+e.type+').')
     })
   }
-  private timeout(text:string){
+  private timeout(text:string,delay=30000,callback=()=>this.fail(text)){
     clearTimeout(this.deadline)
-    this.deadline=window.setTimeout(()=>this.fail(text),30000)
+    this.deadline=window.setTimeout(callback,delay)
+  }
+  private retry(reason:string){
+    if(this.closed)return
+    const conn=this.channel
+    this.channel=undefined;conn?.close()
+    clearTimeout(this.deadline);clearInterval(this.keepalive);clearTimeout(this.reconnectTimer)
+    if(this.host){this.state='waiting';this.problem=reason;this.change();return}
+    if(this.attempts>=2){this.fail(reason+' · No se pudo establecer una ruta directa ni retransmitida.');return}
+    this.attempts++
+    this.relay=this.attempts===2
+    const old=this.peer;this.peer=undefined;old?.destroy()
+    this.state='dialling';this.problem=this.relay?'Probando retransmisión TURN…':'Reintentando conexión directa…';this.change()
+    this.reconnectTimer=window.setTimeout(()=>{if(!this.closed)void this.open().catch(()=>this.fail('No se pudo reabrir la conexión.'))},1000)
   }
   private connect(){
     if(!this.peer||this.closed||this.channel)return
@@ -64,13 +80,13 @@ export class Room {
   }
   private attach(conn:DataConnection){
     this.channel=conn
-    this.timeout('Sala ocupada o red incompatible. Prueba otra red.')
+    this.timeout('No se abrió el canal de datos.',this.host?35000:this.relay?22000:12000,()=>this.retry('No se abrió el canal WebRTC'))
     conn.on('open',()=>{
       if(this.closed||this.channel!==conn)return
       clearTimeout(this.deadline);clearInterval(this.keepalive)
-      this.rtt=-1;this.attempts=0;this.lastSeen=performance.now()
+      this.rtt=-1;this.lastSeen=performance.now()
       this.openingSetup=true
-      this.timeout('Tu rival no completó la conexión. Comprueba que ambos usáis la misma versión.')
+      this.timeout('Tu rival no completó la conexión.',18000,()=>this.retry('No se recibió la configuración del rival'))
       this.state='connected';this.change()
       const ping=()=>{
         if(performance.now()-this.lastSeen>15000)this.disconnected(conn)
@@ -86,7 +102,7 @@ export class Room {
       else if(data[0]==='pong'&&Number.isFinite(data[1]))this.rtt=Math.max(0,Math.round(performance.now()-data[1]))
       else if(data[0]==='bye')this.disconnected(conn,true)
       else{
-         if(this.openingSetup&&data[0]==='setup'){this.openingSetup=false;clearTimeout(this.deadline)}
+         if(this.openingSetup&&data[0]==='setup'){this.openingSetup=false;this.attempts=0;clearTimeout(this.deadline)}
          this.receive(data)
       }
     })
@@ -96,6 +112,7 @@ export class Room {
   private disconnected(conn:DataConnection,abandoned=false){
     if(conn!==this.channel||this.closed)return
     const wasOpen=this.state==='connected'
+    if(!abandoned&&(!wasOpen||this.openingSetup)){this.retry('No se pudo negociar la conexión WebRTC');return}
     this.channel=undefined;conn.close()
     clearInterval(this.keepalive);clearTimeout(this.deadline)
     this.state='lost'
