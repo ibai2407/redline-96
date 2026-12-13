@@ -28,9 +28,9 @@ export class Room {
   private async open(){
     if(!('RTCPeerConnection' in window))return this.fail('Este navegador no permite WebRTC.')
     const generation=++this.generation
-    const {Peer,util}=await import('peerjs')
+    const {Peer}=await import('peerjs')
     if(this.closed||generation!==this.generation)return
-    const peer=this.peer=new Peer(prefix+(this.host?this.code:token()),{secure:true,config:{...util.defaultConfig,iceTransportPolicy:this.relay?'relay':'all'}})
+    const peer=this.peer=new Peer(prefix+(this.host?this.code:token()),{secure:true,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],iceTransportPolicy:this.relay?'relay':'all'}})
     this.timeout('El servidor de salas no responde.')
     peer.on('open',()=>{
       if(this.closed||this.peer!==peer||this.channel?.open)return
