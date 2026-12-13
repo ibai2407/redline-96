@@ -342,7 +342,7 @@ function updateLobby(){
      <div class="mp-cards">
       <section class="mp-car mp-0"><h3>J1 · Crear sala</h3><p>Elige la pista y comparte tu código con un amigo.</p>${hot('Crear sala',()=>connect(true,token()))}</section>
       <section class="mp-car mp-1"><h3>J2 · Tengo invitación</h3><input id="mp-code" aria-label="Código de sala" placeholder="CÓDIGO" maxlength="15" autocapitalize="characters" autocomplete="off">${btn('Unirme',join)}</section>
-     </div><small>El coche activo se comparte con tu rival. Conexión directa WebRTC y señalización de PeerJS Cloud. Juega con alguien de confianza. Tu rival puede conocer tu IP.${JSON.stringify(nowCar()).length>12000?' Se omitirá el vinilo por su tamaño.':''}</small>`
+     </div><small>El coche activo se comparte con tu rival. Servidor REDLINE · WebSocket seguro. Juega con alguien de confianza.${JSON.stringify(nowCar()).length>12000?' Se omitirá el vinilo por su tamaño.':''}</small>`
  }
  if(room.state==='lost'||room.state==='error'){
    return heading+'<p>'+room.problem+'</p><div class="row">'+btn('Volver',leave)+(room.host&&room.state==='lost'?'<span class="kicker">Sala abierta · '+room.code+'</span>':hot('Reconectar',()=>{const {host,code}=room!;connect(host,code)}))+'</div>'
@@ -352,7 +352,7 @@ function updateLobby(){
      try{await navigator.clipboard.writeText(room!.code);notice('Código copiado')}catch{notice('Selecciona el código para copiarlo manualmente.')}
    })+'</div>'
  }
- if(!guestCar)return heading+'<p>'+(room.state==='opening'?'Solicitando sala…':room.problem||'Conectando con el otro piloto…')+'</p><small>Mantén el juego abierto en ambos móviles hasta que aparezcan los dos coches.</small>'
+ if(!guestCar)return heading+'<p>'+(room.problem||(room.state==='opening'?'Solicitando sala al servidor REDLINE…':'Conectando con el otro piloto…'))+'</p><small>Mantén el juego abierto en ambos móviles hasta que aparezcan los dos coches.</small>'
  return heading+cards(session())+configure()+'<div class="split"><div><span class="green" id="mp-latency">'+(room.rtt<0?'…':room.rtt+' ms')+'</span> · '+(otherReady?'Rival listo':room.host?'Configura la prueba':'J1 elige la pista')+'</div>'+hot(ready?'Cancelar':'Estoy listo',confirm)+'</div>'
 }
 
