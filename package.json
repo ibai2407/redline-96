@@ -5,8 +5,9 @@
   "scripts": {
     "test": "node tests/physics.mjs && node tests/play.mjs && node tests/economy.mjs",
     "dev": "vite --host 0.0.0.0 --port 3000",
-    "build": "tsc && vite build && node -e \"require('node:fs').renameSync('dist/play.html','dist/index.html')\"",
-    "pages": "npm run build && node scripts/pages.mjs"
+    "build": "tsc && vite build && node -e \"require('node:fs').renameSync('dist/play.html','dist/index.html')\" && node scripts/pwa.mjs",
+    "pages": "npm run build && node scripts/pages.mjs",
+    "icons": "node scripts/icon.mjs"
   },
   "repository": {
     "type": "git",

@@ -5,9 +5,9 @@ if (!existsSync('dist/index.html')) throw Error('Falta la compilación en dist')
 const generated = readdirSync('dist/assets')
 if (existsSync('assets')) {
   for (const file of readdirSync('assets')) {
-    if (/^play-[\w-]+\.(js|css)$/.test(file) && !generated.includes(file)) rmSync('assets/' + file)
+    if (/^(play|engine3d|three|peerjs|network)-[\w-]+\.(js|css)$/.test(file) && !generated.includes(file)) rmSync('assets/' + file)
   }
 }
-for (const name of ['assets', 'index.html', ...readdirSync('public')]) {
+for (const name of ['assets', 'sw.js', 'index.html', ...readdirSync('public')]) {
   cpSync('dist/' + name, name, { recursive: true })
 }

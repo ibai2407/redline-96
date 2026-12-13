@@ -8,10 +8,15 @@
     />
     <meta name="theme-color" content="#090c16" />
     <title>REDLINE / 96 — Urdibai</title>
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff3349' d='M1 28L12 4h5L6 28zm8 0L20 4h5L14 28zm8 0L28 4h4L22 28z'/%3E%3C/svg%3E"
-    />
+    <link rel="manifest" href="./manifest.json">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="REDLINE 96">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="48x48" href="./favicon.png">
+    <link rel="preload" href="./garage.png" as="image">
+    <link rel="preload" href="./faces.png" as="image">
     <style>
       body {
         margin: 0;
@@ -24,10 +29,19 @@
         display: grid;
         place-content: center;
         text-align: center;
-        background: #080b16;
+        background: radial-gradient(ellipse at 50% 40%,#25243f,#090c16 65%);
         z-index: 90;
         font: bold 20px monospace;
       }
+      #boot .badge {width:clamp(72px,20vmin,144px);margin:0 auto 1em;border-radius:22%;box-shadow:0 12px 70px #fd324536;animation:pulse 1.4s ease-in-out infinite alternate}
+      #boot b {font:italic 950 clamp(28px,6vmin,54px)/1 Arial;letter-spacing:-.05em}
+      #boot b i {color:#ff334b}
+      #boot span {margin-top:22px;letter-spacing:3px;font:700 12px monospace;text-transform:uppercase;color:#b5c3dd}
+      @keyframes pulse {to{transform:translateY(-5px);box-shadow:0 8px 90px #ff384841}}
+      @media(prefers-reduced-motion:reduce){#boot .badge{animation:none}}
+      #boot progress {height:7px;appearance:none;background:#383e57;border:0}
+      #boot progress::-webkit-progress-bar {background:#383e57}
+      #boot progress::-webkit-progress-value {background:linear-gradient(90deg,#ff2345,#ffa14a);transition:width .18s}
       progress {
         accent-color: #ff3041;
         width: 100%;
@@ -42,7 +56,7 @@
       <div id="toast" role="status"></div>
     </main>
     <div id="boot">
-      <b>REDLINE / 96</b><span>Cargando taller…</span><progress max="4" value="0"></progress>
+      <img class="badge" src="./icon-192.png" alt=""><b>REDLINE <i>/ 96</i></b><span>Cargando taller…</span><progress max="4" value="0"></progress>
     </div>
     <script>
       window.fault = function (msg) {

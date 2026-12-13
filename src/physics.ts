@@ -228,9 +228,9 @@ export function stats(car: Car) {
   const kit = 0.47 * turbo + 0.52 * twin + 0.37 * blower
   const auto = m.bar + kit
   const boostCeiling = auto
-    ? Math.min(2.5, auto + 0.25 + 0.2 * l('wastegate')) * (1 - 0.42 * fault('turbo'))
+    ? Math.min(2.5, auto + 0.25 + 0.2 * l('wastegate')) 
     : 0
-  const boost = auto ? clamp(u.boost || auto, 0, boostCeiling) : 0
+  const boost = auto ? clamp(u.boost || auto, 0, boostCeiling) * (1 - 0.42 * fault('turbo')) : 0
   const intercooler = boost * 0.034 * l('intercooler')
   const air =
     1 +

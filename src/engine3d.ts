@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {powerplant} from './engineModel'
 import {engineRenderer} from './engineRender'
-import {stats,boostAt} from './physics'
+import {stats,boostAt,partLabel} from './physics'
 import {current} from './state'
 import {diagnosis} from './condition'
 import {motor,sfx} from './audio'
@@ -33,6 +33,13 @@ const instructions:Record<string,string>={
  turbo:'Comprime el aire de entrada.',
  exhaust:'Conduce los gases al exterior.',
  radiator:'Disipa el calor con el flujo de aire.',
+ intercooler:'Enfría el aire comprimido de admisión.',
+ flywheel:'Su inercia suaviza el giro del motor.',
+ filter:'Retiene partículas del aire de entrada.',
+ wastegate:'Desvía el flujo para limitar la presión.',
+ blowoff:'Alivia la presión al cerrar el gas.',
+ ecu:'Gestiona la inyección y el encendido.',
+ nitro:'Aporta oxígeno extra bajo demanda.',
 }
 
 export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
@@ -63,23 +70,35 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    yaw=model.rotary?1.16:model.opposed?.62:.38
    spin=false;dirty=true
  }
+ const changed=compare&&real.swap===car.swap&&real.id===car.id?
+   Object.keys({...real.parts,...car.parts}).find(id=>car.parts[id]!==real.parts[id]):undefined
+ let nextIssue=0
  function prepare(){
+   nextIssue=0
    for(const p of model.pieces)p.value=faults.find(f=>f.id===p.id)?.wear||0
    const damaged=model.pieces.findIndex(p=>p.value>=60)
-   selected=damaged>=0?damaged:model.pieces.findIndex(p=>p.id==='pistons')
+   const first=model.pieces.findIndex(p=>p.id===changed||(['twin','supercharger'].includes(changed||'')&&p.id==='turbo'))
+   selected=first>=0?first:damaged>=0?damaged:model.pieces.findIndex(p=>p.id==='pistons')
    if(selected<0)selected=0
    mode=0;spread=0;home()
+   if(first>=0){
+    if(changed==='intake'||changed==='filter'||changed==='pump'||changed==='injectors')yaw=Math.PI-.48
+    if(model.pieces[first].node.parent?.parent===model.root.children[2])mode=1
+   }
  }
  prepare()
  function notify(t:string){tip=t;tipUntil=elapsed+2.6}
  function versionTo(n:number){
    if(version===n)return
+   const view={yaw,pitch,zoom,spin,mode,spread}
+   const sameEngine=unit.swap===variants[n].swap&&unit.id===variants[n].id
    version=n;unit=variants[n]
    scene.remove(model.root);model.dispose()
    model=powerplant(unit);s=stats(unit)
    faults=diagnosis(unit)
    scene.add(model.root)
    prepare()
+   if(sameEngine)({yaw,pitch,zoom,spin,mode,spread}=view)
    rpm=Math.min(s.limit,rpm)
    boost=0
    notify((version?'B · ':'A · ')+s.engine)
@@ -93,7 +112,10 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  }
  function choose(index:number){
    selected=(index+model.pieces.length)%model.pieces.length
-   if(model.pieces[selected].node.parent?.parent!==model.root.children[0]&&mode===2)mode=0
+   let node:T.Object3D|null=model.pieces[selected].node
+   while(node&&node.parent!==model.root)node=node.parent
+   if(node!==model.root.children[0]&&mode===2)mode=0
+   if(node===model.root.children[0]&&mode===1)mode=0
    dirty=true
  }
  function remove(){
@@ -122,8 +144,14 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  const cycle=(dir:number)=>choose(selected+dir)
  const marker=(x:number,y:number,c:string)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle=white;ctx.lineWidth=1.5;ctx.stroke()}
  function warning(){
-  const issue=faults.find(x=>x.wear>=35&&model.pieces.some(y=>y.id===x.id))
-  if(issue)choose(model.pieces.findIndex(p=>p.id===issue.id))
+  const alerts=faults.filter(x=>x.wear>=35&&model.pieces.some(y=>y.id===x.id))
+  const issue=alerts[nextIssue]
+  if(issue){
+    choose(model.pieces.findIndex(p=>p.id===issue.id))
+    nextIssue=(nextIssue+1)%alerts.length
+    if(mode!==3)mode=0
+    notify(issue.name+'  ·  Reparación '+issue.cost+' €')
+  }
   else notify('Motor sin alertas de desgaste.')
  }
  function pick(p:Point){
@@ -135,11 +163,21 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    if(hit){choose(model.pieces.findIndex(x=>x.node===hit.object));sfx('click')}
  }
  function adjust(scale:number){zoom=clamp(zoom*scale,.56,2.4);dirty=true}
+ function wheel(e:WheelEvent){
+   const b=ctx.canvas.getBoundingClientRect()
+   const p=innerWidth<innerHeight?
+     {x:1280*(e.clientY-b.top)/b.height,y:720*(b.right-e.clientX)/b.width}:
+     {x:1280*(e.clientX-b.left)/b.width,y:720*(e.clientY-b.top)/b.height}
+   if(!inside(p,viewport))return
+   e.preventDefault()
+   adjust(Math.exp(-clamp(e.deltaY*(e.deltaMode?12:1),-120,120)*.0015))
+ }
+ ctx.canvas.addEventListener('wheel',wheel,{passive:false})
  function view(){
    if(!dirty&&elapsed-lastRender<(renderer.software?1/28:1/60))return
    if(!dirty&&rpm===0&&!spin)return
-   const dist=model.opposed?3.5:model.rotary?4.7:5.48
-   const height=(dist+spread*(model.opposed?5.8:5.4))/zoom,width=height*vw/vh
+   const dist=model.opposed?6.6:model.rotary?4.7:5.6
+   const height=(dist+spread*(model.opposed?5.8:6.25))/zoom,width=height*vw/vh
    camera.left=-width/2;camera.right=width/2;camera.bottom=-height/2;camera.top=height/2
    camera.updateProjectionMatrix()
    center.set(0,model.opposed?.27:model.rotary?.04:model.banks===2?.95:1.28+spread*.47,0)
@@ -181,7 +219,7 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    for(const p of input.taps)if(inside(p,viewport)){drag=tapped=p;spin=false}
    if(fingers.length>=2){
      const d=Math.hypot(fingers[0].x-fingers[1].x,fingers[0].y-fingers[1].y)
-     if(pinch&&d>8)adjust(d/pinch)
+     if(pinch&&pinch>8&&d>8)adjust(d/pinch)
      pinch=d;tapped=drag=undefined
    }else if(drag&&fingers.length){
      const p=fingers[0]
@@ -195,9 +233,10 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    const target=mode===3?1:0
    if(spread!==target){spread+=clamp(target-spread,-dt*3,dt*3);dirty=true}
    if(spin)yaw+=dt*.47
+   if(key('KeyD'))cycle(1)
    const idle=(model.diesel?790:875)+Math.max(0,1-(elapsed-startTime)/6)*320
    const load=gas?1:throttle
-   const targetRpm=running?idle+(s.limit-idle)*load:0
+   const targetRpm=running?(elapsed-startTime<.44?230:idle+(s.limit-idle)*load):0
    const slope=(targetRpm>rpm?8200:6200)*(1+.12*(unit.parts.flywheel||0))
    const was=rpm
    rpm+=clamp(targetRpm-rpm,-slope*dt,slope*dt)
@@ -253,16 +292,18 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    text((selected+1)+' / '+model.pieces.length,1236,124,19,gray,'right')
    button([909,157,48,54],'<');button([1189,157,48,54],'>')
    text(part.name,1073,184,27,mark,'center',true,212)
-   const level=unit.parts[part.id]||0
-   text(instructions[part.id]||'Mecanismo interno.',909,239,17,gray,'left',false,329)
-   text(part.removed?'DESMONTADA':level?'NIVEL '+level:'DE SERIE',909,275,19,part.removed?amber:white)
-   text('ESTADO '+Math.round(100-worn)+' %',1236,275,19,mark,'right')
+   const keyPart=part.id==='turbo'?(unit.parts.twin?'twin':unit.parts.supercharger?'supercharger':'turbo'):part.id
+   const level=unit.parts[keyPart]||0
+   const description=model.rotary&&part.id==='pistons'?'Gira una vez por cada tres del eje.':instructions[part.id]||'Mecanismo interno.'
+   text(description,909,239,18,gray,'left',false,329)
+   text(part.removed?'DESMONTADA':partLabel(keyPart,level).toUpperCase(),909,275,19,part.removed?amber:white,'left',false,171)
+   text(health?'ESTADO '+Math.round(100-worn)+' %':part.removed?'FUERA':'EN BANCO',1236,275,19,mark,'right')
    rect(909,294,328,8,'#080e1a');rect(909,294,328*(100-worn)/100,8,mark)
    text(health?health.code+'  ·  '+health.symptom:'Sin testigo independiente',909,329,17,broken?red:gray,'left',false,328)
    button([908,356,197,54],part.removed?'MONTAR':'DESMONTAR',part.removed)
    if(removed())button([1112,356,124,54],'MONTAR TODO')
    else text('En banco',1173,383,18,gray,'center')
-   button([908,429,329,56],alert.length?'VER AVISO  ·  '+alert[0].code:'DIAGNÓSTICO  ·  SIN AVISOS',!!alert.length)
+   button([908,429,329,56],alert.length?'VER AVISO  ·  '+alert[nextIssue].code+'  ('+(nextIssue+1)+'/'+alert.length+')':'DIAGNÓSTICO  ·  SIN AVISOS',!!alert.length)
    text('Prueba de montaje temporal',1072,515,18,gray,'center')
    text('Reparaciones en Servicio',1072,538,18,gray,'center')
    rect(0,575,1280,145,'#0f182a')
@@ -284,6 +325,6 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
      text(tip,439,466,21,amber,'center')
    }
    ctx.restore()
-  },dispose(){renderer.dispose();model.dispose()}
+  },dispose(){ctx.canvas.removeEventListener('wheel',wheel);renderer.dispose();model.dispose()}
  }
 }

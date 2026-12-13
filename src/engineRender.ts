@@ -67,14 +67,14 @@ function software(width:number,height:number){
 export function engineRenderer(width:number,height:number){
  const canvas=document.createElement('canvas')
  try{
-   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'})
+   const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'})
    if(gl){
     const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true})
     renderer.setSize(width,height,false)
     renderer.setClearColor(0,0)
     let fallback:ReturnType<typeof software>|undefined
     return {
-     software:false,
+     get software(){return gl.isContextLost()},
      render(scene:T.Scene,camera:T.OrthographicCamera){
        if(gl.isContextLost()){
          fallback??=software(width,height)

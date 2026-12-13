@@ -270,7 +270,7 @@ export function estuary(night: boolean) {
 }
 
 import { stats, torque, boostAt } from './physics'
-import { p as preferences } from './state'
+import { p as preferences, sandbox } from './state'
 import { drawCar } from './sprite'
 import { motor, sfx } from './audio'
 
@@ -298,6 +298,8 @@ export function racer(car: Car, rolling: boolean) {
     heat: 82,
     tyre: rolling ? 59 : 27,
     damage: 0,
+    overrevs: 0,
+    atLimit: 0,
     wear: 0,
     shift: 0,
     flame: 0,
@@ -373,10 +375,13 @@ export function step(
   // Rev into a launch, free rev with C. At speed the road drives the crankshaft.
   const floor = coupled ? (fed ? launch : 900) : clutch && fed ? s.limit : 900
   const target = coupled ? Math.max(floor, linked * (1 + r.slip * 0.19)) : floor
-  const slew = dt * (s.control??1) * (linked < launch && coupled ? 7200 : 13500) * (1 + 0.12 * (p.flywheel || 0))
+  const slew =
+    dt * (s.control ?? 1) * (linked < launch && coupled ? 7200 : 13500) * (1 + 0.12 * (p.flywheel || 0))
   r.rpm += clamp(target - r.rpm, -slew * 1.6, slew)
   const overspeed = linked > s.limit * 1.025 && coupled
   const limiter = linked >= s.limit * 0.998
+  if (overspeed) r.overrevs += dt
+  if (limiter && fed && coupled) r.atLimit += dt
   if (overspeed) r.damage += dt * Math.min(9, 30 * (linked / s.limit - 1))
   r.rpm = Math.min(s.limit, r.rpm)
   const spool = fed ? boostAt(s, r.rpm) : 0
@@ -397,7 +402,7 @@ export function step(
   const heatIn =
     (load * (1.3 + r.boost * 1.8 + 3 * s.risk + (nos ? 3 : 0))) / (1 + 0.22 * (p.intercooler || 0))
   const cooling = (r.heat - 82) * (0.036 + r.v * 0.0015 + 0.026 * (p.radiator || 0) + 0.013 * (p.oil || 0))
-  r.heat += dt * (heatIn - cooling*(s.cooling??1))
+  r.heat += dt * (heatIn - cooling * (s.cooling ?? 1))
   r.damage +=
     (dt * (load * s.risk * 1.7 + Math.max(0, r.heat - 110) * 0.085 + (limiter && fed ? 0.66 : 0))) /
     (1 + 0.15 * (p.oil || 0))
@@ -405,7 +410,12 @@ export function step(
   const driveTorque = torque(s, r.rpm, r.boost) + (nos ? (7023 * s.nitro) / r.rpm : 0)
   const force = burning ? (driveTorque * safety * ratio * (1 - s.loss)) / radius : 0
   const transfer = clamp((0.19 * r.a) / 9.81, -0.09, 0.23)
-  const driven = s.drive === 'FWD' ? (s.frontLoad??.62) - transfer : s.drive === 'RWD' ? 1-(s.frontLoad??.48) + transfer : 0.95
+  const driven =
+    s.drive === 'FWD'
+      ? (s.frontLoad ?? 0.62) - transfer
+      : s.drive === 'RWD'
+        ? 1 - (s.frontLoad ?? 0.48) + transfer
+        : 0.95
   const grip = clamp(1 - Math.abs(r.tyre - 67) * 0.0057, 0.58, 1)
   const traction = s.kg * 9.81 * driven * s.grip * grip * (rain ? 0.77 : 1)
   // Extra wheel speed means smoke, heat and reduced friction past peak grip.
@@ -468,6 +478,190 @@ const green = '#68ffc1',
   gray = '#9aabc5',
   bg = '#0b101e'
 
+// A trace samples simulated time after the green light, independent of RAF.
+// Quantised units keep the record compact, even for long, low-power runs.
+export type Reading = [
+  ms: number,
+  kmh10: number,
+  rpm: number,
+  boost100: number,
+  heat10: number,
+  tyre10: number,
+  slip100: number,
+  acceleration100: number,
+  metres10: number,
+  gear: number,
+]
+export type Trace = {
+  id: string
+  hp: number
+  limit: number
+  reaction: number
+  end: number
+  damage: number
+  overrevs: number
+  atLimit: number
+  wheelspin: number
+  count: number
+  peakHeat: number
+  peakBoost: number
+  samples: Reading[]
+  splits: number[]
+  changes: [ms: number, gear: number, rpm: number, quality: number][]
+}
+export type Pass = {
+  stamp: number
+  meters: number
+  auto: boolean
+  rolling: boolean
+  rain: boolean
+  night: boolean
+  player: Trace
+  rival: Trace
+}
+const historyKey = () => 'redline96.traces.1' + (sandbox ? '.sandbox' : '')
+let sessionLast: Pass | undefined,
+  sessionKey = ''
+export function pastPasses() {
+  const key = historyKey()
+  const records: Pass[] = []
+  // Storage is independent of the save. Malformed samples must never affect progress.
+  const numbers = (row: unknown, width: number) =>
+    Array.isArray(row) && row.length === width && row.every(Number.isFinite)
+  function valid(t: Trace) {
+    return (
+      typeof t.id === 'string' &&
+      [
+        t.hp,
+        t.limit,
+        t.reaction,
+        t.end,
+        t.damage,
+        t.overrevs,
+        t.atLimit,
+        t.wheelspin,
+        t.count,
+        t.peakHeat,
+        t.peakBoost,
+      ].every(Number.isFinite) &&
+      t.end > 0 &&
+      Array.isArray(t.samples) &&
+      t.samples.length >= 2 &&
+      t.samples.length <= 641 &&
+      t.samples.every((row) => numbers(row, 10)) &&
+      Array.isArray(t.changes) &&
+      t.changes.length <= 100 &&
+      t.changes.every((row) => numbers(row, 4)) &&
+      Array.isArray(t.splits) &&
+      t.splits.length <= 6 &&
+      t.splits.every(Number.isFinite)
+    )
+  }
+  try {
+    const rows = JSON.parse(localStorage.getItem(key) || '[]')
+    if (Array.isArray(rows))
+      for (const r of rows.slice(0, 8)) {
+        if (
+          r?.player &&
+          r.rival &&
+          Number.isFinite(r.stamp) &&
+          Number.isFinite(r.meters) &&
+          valid(r.player) &&
+          valid(r.rival)
+        )
+          records.push(r)
+      }
+  } catch {
+    /* Private mode or invalid history */
+  }
+  if (key === sessionKey && sessionLast && sessionLast.stamp !== records[0]?.stamp)
+    records.unshift(sessionLast)
+  return records.slice(0, 8)
+}
+function archive(pass: Pass) {
+  const key = historyKey()
+  const rows = [pass, ...pastPasses().slice(0, 7)]
+  sessionKey = key
+  sessionLast = pass
+  try {
+    localStorage.setItem(key, JSON.stringify(rows))
+  } catch {
+    // Do not compete for storage with the career or its recovery copy.
+    try {
+      localStorage.removeItem(key)
+    } catch {}
+  }
+}
+function recorder(r: Racer, splits: number[]) {
+  const trace: Trace = {
+    id: r.car.id,
+    hp: r.s.hp,
+    limit: r.s.limit,
+    reaction: 0,
+    end: 0,
+    damage: 0,
+    overrevs: 0,
+    atLimit: 0,
+    wheelspin: 0,
+    count: 0,
+    peakHeat: 0,
+    peakBoost: 0,
+    changes: [],
+    samples: [],
+    splits: [],
+  }
+  let period = 0.1,
+    nextSample = 0
+  function mark(t: number, rpm: number, feedback: string) {
+    trace.count++
+    if (trace.changes.length === 100) return
+    const quality =
+      feedback === 'REDUCCIÓN'
+        ? -2
+        : feedback === 'CAMBIO TEMPRANO'
+          ? -1
+          : feedback === 'CAMBIO TARDE'
+            ? 1
+            : 0
+    trace.changes.push([Math.round(t * 1000), r.gear + 1, Math.round(rpm), quality])
+  }
+  function frame(t: number, dt: number, prev: number) {
+    const sec = r.end || t + dt
+    trace.peakHeat = Math.max(trace.peakHeat, r.heat)
+    trace.peakBoost = Math.max(trace.peakBoost, r.boost)
+    if (r.slip > 0.18) trace.wheelspin += Math.max(0, sec - t)
+    const split = splits[trace.splits.length]
+    if (r.x >= split && r.x > prev) trace.splits.push(t + (dt * (split - prev)) / (r.x - prev))
+    if (r.end) {
+      trace.end = r.end
+      trace.damage = Math.min(100, r.damage + r.wear * 0.13)
+      trace.reaction = Math.max(r.reaction, 0)
+      trace.overrevs = r.overrevs
+      trace.atLimit = r.atLimit
+    }
+    if (sec < nextSample && !r.end) return
+    if (trace.samples.length >= 640) {
+      // A stalled car or a long wait at the lights must not allocate without bound.
+      trace.samples = trace.samples.filter((_, i) => !(i % 2))
+      period *= 2
+    }
+    nextSample += period
+    trace.samples.push([
+      Math.round(sec * 1000),
+      Math.round(r.v * 36),
+      Math.round(r.rpm),
+      Math.round(r.boost * 100),
+      Math.round(r.heat * 10),
+      Math.round(r.tyre * 10),
+      Math.round(r.slip * 100),
+      Math.round(r.a * 100),
+      Math.round(r.x * 10),
+      r.gear + 1,
+    ])
+  }
+  return { trace, mark, frame }
+}
+
 export function race(
   ctx: Ctx,
   car: Car,
@@ -486,6 +680,8 @@ export function race(
   other.tyre = 48
   const splits: string[] = []
   const splitMeters = [18.288, 100, 201.168, 402.336, 804.672].filter((x) => x + 1 < meters)
+  const playerLog = recorder(me, splitMeters),
+    rivalLog = recorder(other, splitMeters)
   let phase: 'grid' | 'tree' | 'run' | 'foul' | 'done' = 'grid'
   let clock = 0,
     worldTime = 0,
@@ -520,6 +716,10 @@ export function race(
       t100: rolling ? 0 : me.t100,
       t200: me.t200,
       splits,
+      peakHeat: playerLog.trace.peakHeat,
+      wheelspin: playerLog.trace.wheelspin,
+      shifts: playerLog.trace.count,
+      overrevs: me.overrevs,
       damage: Math.min(100, me.damage + me.wear * 0.13),
     }
   }
@@ -530,19 +730,27 @@ export function race(
       other.v = Math.max(0, other.v - 1.6 * dt)
       return
     }
+    const prev = other.x
     if (t >= aiDelay || rolling) {
-      const prev = other.x
-      step(other, dt, t >= aiDelay, false, other.v > 23, true, rain, true)
+      if (t >= aiDelay && other.reaction < 0) other.reaction = t
+      const rpm = other.rpm
+      const feedback = step(other, dt, t >= aiDelay, false, other.v > 23, true, rain, true)
+      if (feedback) rivalLog.mark(t, rpm, feedback)
       if (other.x >= meters) other.end = t + (dt * (meters - prev)) / (other.x - prev)
     }
+    rivalLog.frame(t, dt, prev)
   }
   function run(dt: number, gas: boolean, clutch: boolean, nitro: boolean) {
     if (me.reaction === -1 && gas && !clutch) me.reaction = clock
     opponent(dt, clock)
     const prev = me.x,
-      v0 = me.v
+      v0 = me.v,
+      rpm = me.rpm
     const feedback = step(me, dt, gas, clutch, nitro, auto, rain, false)
-    if (feedback) announce(feedback)
+    if (feedback) {
+      playerLog.mark(clock, rpm, feedback)
+      announce(feedback)
+    }
     const crosses = (kph: number) => v0 * 3.6 < kph && me.v * 3.6 >= kph
     const timeAt = (kph: number) => clock + (dt * (kph / 3.6 - v0)) / (me.v - v0) - Math.max(me.reaction, 0)
     if (!me.t100 && crosses(100)) me.t100 = timeAt(100)
@@ -557,6 +765,7 @@ export function race(
       me.end = crossing(meters)
       phase = 'done'
     }
+    playerLog.frame(clock, dt, prev)
     scroll += me.x - prev
     clock += dt
   }
@@ -595,6 +804,8 @@ export function race(
       if (clock >= 0) {
         phase = 'run'
         clock = 0
+        playerLog.frame(0, 0, 0)
+        rivalLog.frame(0, 0, 0)
         sfx('go')
       } else if (n < 2 && Math.floor((clock + lightDelay) / 0.62) > n) sfx('beep')
     }
@@ -602,7 +813,10 @@ export function race(
       const direction = Number(active(input, 'up', true)) - Number(active(input, 'down', true))
       if (direction) {
         const msg = shift(me, direction, clutch, true)
-        if (msg) announce(msg)
+        if (msg) {
+          playerLog.mark(clock, me.rpm, msg)
+          announce(msg)
+        }
       }
     }
     const burnout = phase === 'grid' && !rolling && gas
@@ -617,7 +831,7 @@ export function race(
     } else {
       prepareLaunch(me, dt, burnout, gas, clutch)
     }
-    motor(me.s.sound, me.rpm, gas && !me.shift ? 1 : 0.06, me.boost, car.parts.exhaust || 0,car)
+    motor(me.s.sound, me.rpm, gas && !me.shift ? 1 : 0.06, me.boost, car.parts.exhaust || 0, car)
     if (burnout || me.slip > 0.18) sfx(burnout ? 'burnout' : 'skid')
     smokeTimer -= dt
     if (preferences.particles && smokeTimer < 0) {
@@ -909,7 +1123,20 @@ export function race(
       tick(clamp(dt, 0, 0.1), input)
       if (phase === 'done') {
         delivered = true
-        if (me.end) finish(result(false))
+        if (me.end) {
+          const report = result(false)
+          finish(report)
+          archive({
+            stamp: Date.now(),
+            meters,
+            auto,
+            rolling,
+            night,
+            rain,
+            player: playerLog.trace,
+            rival: rivalLog.trace,
+          })
+        }
         return
       }
       ctx.save()

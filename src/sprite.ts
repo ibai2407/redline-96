@@ -320,7 +320,34 @@ function cached(key: string, w: number, h: number, draw: (ctx: Ctx) => void) {
   }
   return c
 }
-function paintBody(ctx: Ctx, car: Car, profile: Shape) {
+// Vinyl data is separate from sprites. A bounded cache keeps edits instant and
+// lets imported cars load their artwork without retaining a full-size bitmap.
+const liveries = new Map<string, HTMLCanvasElement | HTMLImageElement>()
+function remember(key: string, value: HTMLCanvasElement | HTMLImageElement) {
+  if (liveries.size >= 16) liveries.delete(liveries.keys().next().value!)
+  liveries.set(key, value)
+}
+export function setLivery(car: Car, canvas: HTMLCanvasElement) {
+  const snapshot = slab(224, 70)
+  const paint = snapshot.getContext('2d')!
+  paint.imageSmoothingEnabled = false
+  paint.drawImage(canvas, 0, 0, 224, 70)
+  const key = snapshot.toDataURL('image/png')
+  car.look.livery = key
+  remember(key, snapshot)
+}
+function vinyl(key?: string) {
+  if (!key || !key.startsWith('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOAAAABG')) return
+  const prior = liveries.get(key)
+  if (prior instanceof HTMLCanvasElement) return prior
+  if (prior) return prior.complete && prior.naturalWidth === 224 && prior.naturalHeight === 70 ? prior : undefined
+  const img = new Image()
+  remember(key, img)
+  img.src = key
+  return undefined
+}
+
+function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) {
   ctx.translate(8, 31)
   const { box, disc, poly, line } = brush(ctx)
   const { id, look: f } = car
@@ -405,6 +432,9 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape) {
   box(mid, rear + 10, 54, front - rear - 20, 4)
   box(sun, rear + 12, 54, front - rear - 24)
   line(enamel, rear + 9, 57, front - 10, 57)
+  // The paint is clipped to opaque panels, under the glass, seams,
+  // factory badges, arches and interchangeable aero components.
+  if (art) ctx.drawImage(art, 0, 0)
   // Each door has its own shut lines, frame, lock, pull and rocker return.
   const seam = d[0] - 3
   line(
@@ -893,7 +923,14 @@ function rim(ctx: Ctx, r: number, design: number, angle: number, width: number, 
     const x = 18 + Math.sin(a) * (r - 3),
       y = 18 + Math.cos(a) * (r - 3)
     const col = y < 17 ? light : metal
-    if (design === 0 && spokes>=8) {
+    if (design === 1) {
+      // Swept six-spoke alloy, intentionally distinct from the factory six.
+      const bendX=18+Math.sin(a+.28)*5, bendY=18+Math.cos(a+.28)*5
+      line(shade,19,19,bendX+1,bendY+1,x+1,y+1)
+      line(metal,18,18,bendX,bendY,x,y)
+      line(light,18,17,bendX,bendY-1,x,y-1)
+      line(col,19,18,bendX+1,bendY,x+1,y)
+    } else if (design === 0 && spokes>=8) {
       line(shade, 19, 18, x + 1, y)
       line(metal, 18, 18, x, y)
       line(col, 18 + Math.sin(a) * 5, 18 + Math.cos(a) * 5, x - Math.cos(a) * 2, y + Math.sin(a) * 2)
@@ -956,7 +993,9 @@ export function drawCar(
     ctx.fill()
   }
   const up = Math.round(-(car.tune.height || 0) * 0.05 + bounce)
+  const art = vinyl(look.livery)
   const shellKey = [
+    art ? look.livery : "",
     car.id,
     look.color,
     look.wing,
@@ -974,7 +1013,7 @@ export function drawCar(
     look.skirts,
     look.fender,
   ].join('/')
-  const body = cached(shellKey, 248, 111, (c) => paintBody(c, car, profile))
+  const body = cached(shellKey, 248, 111, (c) => paintBody(c, car, profile, art))
   ctx.drawImage(body, -8, up - 101)
   ctx.save()
   ctx.translate(0, up - 70)
