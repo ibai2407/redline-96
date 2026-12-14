@@ -26,3 +26,7 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 
 ## 14 de diciembre · Encargos locales
 - 80 encargos nuevos escritos, 100 en total. Objetivos de colección, preparación, mantenimiento, competición y negocio; filtros Todos/Pendientes/Cobrados. Los 20 índices originales se conservan para no repetir cobros en partidas existentes. Validación automática añadida; falta probar la interfaz en móviles físicos.
+
+## 14 de diciembre · Navegación de encargos y presupuestos
+- Encargos paginados (12), contador de progreso, filtros de listos y bloqueados; los listos se muestran primero. Validación de capítulo y cobro único desde el estado actual. No cambian los índices de guardado.
+- Los presupuestos de clientes se recalculan al entregar; callbacks antiguos no pueden duplicar compras de equipo ni modificar un encargo distinto. Regresión de desbloqueo y cobro añadida. Pendiente ejecución CI y validación visual antes de publicar.

@@ -326,6 +326,7 @@ export function clientBay(chapter: number, render: () => void, trust: (i: number
     const upgrade =
       toolPrice && ticket
         ? btn((tools ? 'Torno' : 'Prensa') + ' · ' + euro(toolPrice), () => {
+            if (book !== p.journey || (book.tools || 0) !== tools) return
             if (p.money < toolPrice) return notice('Saldo insuficiente para ampliar el equipo.')
             p.money -= toolPrice
             book.tools = tools + 1
@@ -377,23 +378,26 @@ export function clientBay(chapter: number, render: () => void, trust: (i: number
     if (canvas) drawCar(canvas.getContext('2d')!, plan.c, 173, 118, 302)
   })
   const toggle = (i: number) => {
-    book.estimate = mask ^ (1 << i)
+    if (book !== p.journey || (book.clientNr || 0) !== index) return
+    book.estimate = (book.estimate || 0) ^ (1 << i)
     save()
     render()
   }
   function deliver() {
-    if (!approved || index !== (book.clientNr || 0) || book !== p.journey) return
-    p.money += plan.net
+    if (index !== (book.clientNr || 0) || book !== p.journey) return
+    const latest = estimate(ticket, book.estimate || 0, Math.min(2, Math.max(0, Math.floor(book.tools || 0))))
+    if (!latest.ready) return notice('El presupuesto ha cambiado. Revisa las operaciones.')
+    p.money += latest.net
     p.rep += 20
     trust(ticket.contact, 1)
     book.clientNr = index + 1
     book.estimate = 0
     book.invoices = bill + ticket.invoice
-    book.costs = spent + plan.cost
+    book.costs = spent + latest.cost
     save()
     sfx('buy')
     render()
-    notice('Entregado · +' + euro(plan.net) + ' · +20 REP')
+    notice('Entregado · +' + euro(latest.net) + ' · +20 REP')
   }
   const compare = plan.lines
     .map(
