@@ -26,3 +26,5 @@
 - Pruebas de solvencia y entrega única de todos los encargos del taller integradas en la compilación.
 
 - 100 encargos locales con filtros de estado, desbloqueo por capítulo y recompensas no repetibles.
+
+- Panel de encargos con progreso, páginas, listos para cobrar y próximos desbloqueos; validación del cobro en el estado vigente. Protección de presupuestos y compras de equipo del taller.

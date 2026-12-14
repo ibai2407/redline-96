@@ -10,7 +10,9 @@ import './journey.css'
 import { clientBay } from './clients'
 
 let phone = 0
-let jobFilter: 'all' | 'open' | 'paid' = 'all'
+let jobFilter: 'all' | 'open' | 'ready' | 'paid' | 'locked' = 'all'
+let jobPage = 0
+const jobPageSize = 12
 export const stage = () => Math.min(orders.length, Math.max(0, Math.floor(p.journey?.stage || 0)))
 export const ongoing = () => p.mission === 5 && !!p.journey?.begin
 export const activeOrder = () => (ongoing() ? orders[stage()] : undefined)
@@ -360,6 +362,17 @@ export const jobs: Contract[] = [
   [11, 0, "El museo de Urdibai", "Posee quince modelos diferentes.", 4800, (c) => new Set(p.owned.map(x=>x.id)).size>=15],
   [11, 1, "La recta final", "Consigue un cuarto de milla en seco desde parado por debajo de 11 s.", 4800, (c) => Object.entries(p.records).some(([k,v])=>k.endsWith('-402.336-false-false')&&v>0&&v<11)],
 ]
+// All claims recheck the active save, chapter and current vehicle at execution.
+export function claimJob(id: number) {
+  const j = jobs[id]
+  if (!j || !ongoing() || j[0] > (activeOrder() ? chapterNr() : 11) || done(id) || !j[5](current())) return false
+  p.money += j[4]
+  p.rep += 15
+  adjust(j[1], 1)
+  p.journey['job' + id] = 1
+  save()
+  return true
+}
 function ending() {
   const own = p.journey.pick43 === 1,
     allies = trust(0) >= 12 && trust(1) >= 9 && trust(2) >= 9
@@ -401,47 +414,37 @@ export function journal(go: (page: string) => void, render: () => void, race: ()
     render()
   }
   const tabsBar = tabs(['Historia', 'Encargos', 'Mensajes', 'Equipo', 'Negocio'], phone, set)
-  const available = jobs.map((j, i) => ({ j, i })).filter(({ j }) => j[0] <= (!o ? 11 : chapterNr())).sort((a,b)=>a.j[0]-b.j[0] || a.i-b.i)
+  const unlocked = !o ? 11 : chapterNr()
   let body = ''
   if (phone === 4) body = clientBay(o ? chapterNr() : 11, render, adjust)
   else if (phone === 1) {
-    body =
-      '<div class="kicker">Ofertas locales · ' +
-      available.filter(({ i }) => done(i)).length +
-      ' / ' +
-      available.length +
-      '</div>' +
-      '<div class="row wrap">' + (['all','open','paid'] as const).map(f=>btn(f==='all'?'Todos':f==='open'?'Pendientes':'Cobrados',()=>{jobFilter=f;render()},jobFilter===f?'active':'')).join('') + '</div>' +
-      available.filter(({i})=>jobFilter==='all'||(jobFilter==='paid'?!!done(i):!done(i)))
-        .map(({ j, i }) => {
-          const met = j[5](c),
-            paid = done(i)
-          return (
-            '<div class="item"><div><h3>' +
-            j[2] +
-            '</h3><small>' +
-            contacts[j[1]].split(' · ')[0] +
-            ' · ' +
-            j[3] +
-            '</small></div>' +
-            (paid
-              ? '<span class="green">Cobrado</span>'
-              : met
-                ? hot('Cobrar ' + euro(j[4]), () => {
-                    if (done(i) || !j[5](current())) return
-                    p.money += j[4]
-                    p.rep += 15
-                    adjust(j[1], 1)
-                    p.journey['job' + i] = 1
-                    save()
-                    sfx('buy')
-                    render()
-                  })
-                : '<span class="gold">' + euro(j[4]) + '</span>') +
-            '</div>'
-          )
-        })
-        .join('')
+    const rows = jobs.map((j,i)=> {
+      const locked = j[0] > unlocked
+      const paid = !!done(i)
+      return {j,i,locked,paid,ready:!locked&&!paid&&j[5](c)}
+    })
+    const available = rows.filter(r=>!r.locked)
+    const paidCount = available.filter(r=>r.paid).length
+    const readyCount = available.filter(r=>r.ready).length
+    const filters = [
+      ['all','Todos',available.length],['open','Pendientes',available.length-paidCount],
+      ['ready','Listos',readyCount],['paid','Cobrados',paidCount],['locked','Bloqueados',rows.length-available.length],
+    ] as const
+    const shown = rows.filter(r=>jobFilter==='locked'?r.locked:!r.locked&&
+      (jobFilter==='all'||(jobFilter==='open'&&!r.paid)||(jobFilter==='ready'&&r.ready)||(jobFilter==='paid'&&r.paid)))
+      .sort((a,b)=>Number(b.ready)-Number(a.ready)||Number(a.paid)-Number(b.paid)||a.j[0]-b.j[0]||a.i-b.i)
+    const pages = Math.max(1,Math.ceil(shown.length/jobPageSize))
+    jobPage = Math.max(0,Math.min(jobPage,pages-1))
+    const turn = (n:number)=>{jobPage=n;render()}
+    body = '<div class="kicker">Ofertas locales · '+paidCount+' / '+available.length+' · '+jobs.length+' totales</div>'+
+      '<div class="job-meter"><div role="progressbar" aria-label="Encargos cobrados" aria-valuemin="0" aria-valuemax="'+jobs.length+'" aria-valuenow="'+paidCount+'"><i style="width:'+100*paidCount/jobs.length+'%"></i></div><small>'+readyCount+' listos para cobrar · '+(rows.length-available.length)+' por desbloquear</small></div>'+
+      '<div class="row wrap">'+filters.map(([f,label,n])=>btn(label+' ('+n+')',()=>{jobFilter=f;jobPage=0;render()},jobFilter===f?'active':'','aria-pressed="'+(jobFilter===f)+'"')).join('')+'</div>'+
+      (shown.length?shown.slice(jobPage*jobPageSize,(jobPage+1)*jobPageSize).map(({j,i,locked,paid,ready})=>
+        '<div class="item"><div><h3>'+j[2]+'</h3><small>'+contacts[j[1]].split(' · ')[0]+' · '+j[3]+'</small></div>'+
+        (paid?'<span class="green">Cobrado</span>':locked?'<span class="dim">Cap. '+j[0]+'</span>':ready?
+          hot('Cobrar '+euro(j[4]),()=>{if(claimJob(i)){sfx('buy');render()}}):'<span class="gold">'+euro(j[4])+'</span>')+'</div>').join(''):
+        '<div class="item"><small>No hay encargos en este filtro. Cambia de categoría para seguir explorando.</small></div>')+
+      '<div class="row wrap job-pages">'+(jobPage>0?btn('Anterior',()=>turn(jobPage-1)):'')+'<small>Página '+(jobPage+1)+' / '+pages+'</small>'+(jobPage+1<pages?btn('Siguiente',()=>turn(jobPage+1)):'')+'</div>'
   } else if (phone === 2) {
     body =
       '<div class="kicker">Bandeja de entrada</div>' +
