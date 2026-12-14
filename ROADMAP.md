@@ -7,6 +7,7 @@
 - Conservar la campaña, la economía, el mundo y todas las carreras durante el desarrollo. Revisar rendimiento con cada lote.
 
 ## P1 · Taller, conducción y narrativa
+- UX: extender Academia REDLINE a todos los menús, accesos rápidos, explicación de piezas/reglajes y pruebas visuales/táctiles.
 - Validar el nuevo almacén de recambios. Ampliar preparación de motores, compatibilidad de montaje y servicio por componente.
 - Revisar curvas, relaciones y tiempos por disciplina con datos contrastados. Profundizar en componentes individuales, durabilidad y geometría de suspensión.
 - Consolidar 43 perfiles y aperturas, editor de vinilos, foto, interiores, cinemáticas y vistas adicionales. Validar proporciones contra referencias.

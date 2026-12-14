@@ -136,3 +136,36 @@
 .job-meter [role=progressbar] {height:7px;background:#3c4358;overflow:hidden;border-radius:4px}
 .job-meter i {display:block;height:100%;background:#79edbf}
 .job-pages {justify-content:center;align-items:center;padding:8px 0}
+
+/* Urdibai phone: independent identities, readable status and usable touch targets. */
+.journal-story{--section:#ff6879}.journal-jobs{--section:#79cfff}.journal-messages{--section:#ffca82}.journal-team{--section:#c5a2ff}.journal-business{--section:#7ce6a9}
+.journey{max-height:none;min-height:0;gap:12px}
+.journey section{min-height:0;overscroll-behavior:contain;align-content:start}
+.journal-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;flex-shrink:0}
+.journal-tab{min-width:0;min-height:72px;padding:8px 10px;justify-content:flex-start;background:#1a2539;box-shadow:inset 0 -3px #090e1b,inset 0 2px var(--section);text-shadow:none;text-transform:none;text-align:left;gap:8px}
+.journal-tab.active{background:#293751;box-shadow:inset 0 0 0 2px var(--section),inset 0 -5px var(--section);color:#fff;text-shadow:none}
+.journal-tab span{display:grid;min-width:0;gap:3px}
+.journal-tab b{font-size:23px;line-height:1}
+.journal-tab small{font:700 15px/1.05 'Chakra Petch';color:#d7e3f8;white-space:normal}
+.journal-new{position:absolute;top:7px;right:7px;width:7px;height:7px;background:var(--section);box-shadow:0 0 8px var(--section)}
+.journal-hero{display:flex;align-items:center;gap:16px;padding:13px 17px;border-left:5px solid var(--section);background:linear-gradient(115deg,#24324c,#101726 68%);box-shadow:inset 0 1px #52617b}
+.journal-hero small{color:var(--section);font:400 15px 'Silkscreen'}
+.journal-hero h2{margin:3px 0 0;font-size:34px}
+.journal-hero p{margin:4px 0 0;font-size:19px;color:#c5d3e9}
+.job-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 15px;background:#111b2d;border-left:4px solid #6f86a6;min-width:0}
+.job-card-copy{flex:1;min-width:0}.job-card h3{margin:4px 0}.job-status{font:400 14px 'Silkscreen';color:#b4c5dc}
+.job-ready{border-color:#7ce6a9;background:#152b2d}.job-ready .job-status,.job-paid .job-status{color:#7ce6a9}
+.job-locked{border-color:#59647c;background:#111725}.job-paid{border-color:#488f74}
+.job-reward{display:grid;gap:5px;justify-items:end;text-align:right;min-width:132px}.job-reward b{color:#ffdc91;font-size:25px}.job-reward small{font-size:15px}
+.team-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.team-card{background:#1b2038;border-top:3px solid #c5a2ff;padding:14px;display:grid;gap:9px;min-width:0}
+.team-card .face{width:88px}.team-card h3{font-size:26px;margin:4px 0}.team-score{display:grid;gap:4px;margin:12px 0 8px}
+.team-score b{color:#d9c3ff}.team-meter{height:8px;background:#3c4358;overflow:hidden}.team-meter i{height:100%;display:block;background:#c5a2ff}
+.team-next{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px;background:#101729}.team-next small{flex:1;min-width:180px}
+.business-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.business-metrics article{min-width:0;display:grid;gap:5px;padding:12px;background:#101c29;border-top:2px solid #7ce6a9}.business-metrics b{font:400 25px 'Russo One';overflow-wrap:anywhere}.business-metrics small{font-size:15px}
+.business-next{display:grid;gap:4px;padding:12px 15px;background:#152c28;border-left:4px solid #7ce6a9}.invoice-status{grid-column:1/-1;text-align:right;font-size:15px}
+.tall .journal-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.tall .journal-tab{min-height:80px}.tall .journal-tab b{font-size:25px}.tall .journal-tab small{font-size:17px}
+.tall .team-cards{grid-template-columns:1fr}.tall .team-card{grid-template-columns:100px 1fr}.tall .business-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tall .job-card{align-items:flex-start;flex-wrap:wrap}.tall .job-reward{flex:1;justify-items:start;text-align:left;grid-template-columns:1fr 1fr;align-items:center}.tall .job-card-copy{flex-basis:100%}
+.tall .work-list{grid-template-columns:1fr}.tall .journey small{font-size:19px}.tall .journal-hero p{font-size:22px}

@@ -30,3 +30,7 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 ## 14 de diciembre · Navegación de encargos y presupuestos
 - Encargos paginados (12), contador de progreso, filtros de listos y bloqueados; los listos se muestran primero. Validación de capítulo y cobro único desde el estado actual. No cambian los índices de guardado.
 - Los presupuestos de clientes se recalculan al entregar; callbacks antiguos no pueden duplicar compras de equipo ni modificar un encargo distinto. Regresión de desbloqueo y cobro añadida. Pendiente ejecución CI y validación visual antes de publicar.
+
+## UX · Bloque 1: Central de Urdibai y Academia REDLINE
+- Identidades visuales, tarjetas, estados, recompensas, confianza, contabilidad y guías breves interactivas para Historia, Encargos, Equipo, Mensajes y Negocio. Guías reutilizables para el resto de interfaces, progreso de aprendizaje local independiente del guardado de campaña.
+- Añadidas regresiones de guías y resumen de oportunidades. Pendiente integrar accesos globales y validación de CI, visual y móvil.

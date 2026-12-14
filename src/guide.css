@@ -1,0 +1,8 @@
+
+.guide-inline{display:flex;align-items:center;gap:12px;padding:10px 13px;background:#17283c;border:1px solid #476785;border-left:4px solid #79cfff;min-width:0;flex-shrink:0}
+.guide-copy{display:grid;gap:3px;flex:1;min-width:0}.guide-copy small{color:#a7dcff;font:400 13px 'Silkscreen'}.guide-copy strong{font:800 24px/1.1 'Barlow Condensed';color:white}.guide-copy span{font-size:18px;line-height:1.28;color:#d4e5f7}
+.guide-actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;align-items:center;flex-shrink:0}.guide-actions button,.guide-link{font-size:18px;min-height:44px;padding:8px 12px}.guide-link{background:#263b55}.guide-replay{display:flex;justify-content:flex-end}.guide-replay button{min-height:42px}
+.guide-overlay{position:absolute;inset:0;z-index:30;background:#050914de;display:grid;place-items:center;padding:24px;pointer-events:auto}
+.guide-dialog{max-height:92%;overflow:auto;width:min(620px,96%);padding:26px;background:#17243a;border:2px solid #78c4f8;border-top:6px solid #78c4f8;box-shadow:0 12px 70px #000b}
+.guide-dialog-head{display:flex;gap:15px;align-items:center;margin-bottom:15px}.guide-dialog-head h2{margin:4px 0 0}.guide-dialog small{color:#a7dcff}.guide-dialog h3{margin:10px 0}.guide-dialog p{font-size:22px;line-height:1.4}.guide-progress{display:flex;gap:5px;margin:12px 0}.guide-progress i{height:7px;background:#3a4b64;flex:1}.guide-progress .done{background:#79cfff}
+.tall .guide-inline,.shop-panel .guide-inline,.side .guide-inline{align-items:flex-start;flex-direction:column;gap:7px}.tall .guide-copy span{font-size:21px}.tall .guide-actions{width:100%;justify-content:flex-start}.tall .guide-actions button{min-height:58px;font-size:22px}
