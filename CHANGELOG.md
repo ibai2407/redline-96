@@ -28,3 +28,8 @@
 - 100 encargos locales con filtros de estado, desbloqueo por capítulo y recompensas no repetibles.
 
 - Panel de encargos con progreso, páginas, listos para cobrar y próximos desbloqueos; validación del cobro en el estado vigente. Protección de presupuestos y compras de equipo del taller.
+
+## Academia REDLINE · UX en desarrollo
+- Nueva central de Urdibai con navegación diferenciada, recompensas y estados explícitos, tarjetas de relaciones y contabilidad de negocio, tutoriales por pasos omitibles y repetibles.
+
+- Accesos de Urdibai en garaje, subtítulos de navegación, Academia desde la barra y ayuda contextual por pantalla. Explicaciones de 30 piezas, diagnóstico, recambios y reglajes; navegación táctil adaptada.

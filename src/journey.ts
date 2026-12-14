@@ -7,9 +7,14 @@ import { drawCar } from './sprite'
 import type { Car, Result } from './types'
 import type { Event } from './career'
 import './journey.css'
-import { clientBay } from './clients'
+import './guide.css'
+import { clientBay, tickets } from './clients'
+import { icon } from './icons'
+import { guideInline, guideSeen } from './guide'
 
 let phone = 0
+export function openJournal(tab: number) { phone = Math.max(0,Math.min(4,Math.floor(tab))) }
+export function journalGuide() { return ['story','jobs','messages','team','business'][phone] }
 let jobFilter: 'all' | 'open' | 'ready' | 'paid' | 'locked' = 'all'
 let jobPage = 0
 const jobPageSize = 12
@@ -373,6 +378,14 @@ export function claimJob(id: number) {
   save()
   return true
 }
+export function journeySummary() {
+  const unlocked = activeOrder() ? chapterNr() : 11
+  if (!ongoing()) return { ready:0, available:0, paid:0, business:false, chapter:1 }
+  const eligible = jobs.map((j,i)=>({j,i})).filter(({j})=>j[0]<=unlocked)
+  const c=current()
+  const ticket=tickets[Math.max(0,Math.floor(p.journey.clientNr||0))]
+  return {ready:eligible.filter(({j,i})=>!done(i)&&j[5](c)).length, available:eligible.length, paid:eligible.filter(({i})=>done(i)).length, business:!!ticket&&ticket.chapter<=unlocked,chapter:unlocked}
+}
 function ending() {
   const own = p.journey.pick43 === 1,
     allies = trust(0) >= 12 && trust(1) >= 9 && trust(2) >= 9
@@ -413,8 +426,27 @@ export function journal(go: (page: string) => void, render: () => void, race: ()
     complete()
     render()
   }
-  const tabsBar = tabs(['Historia', 'Encargos', 'Mensajes', 'Equipo', 'Negocio'], phone, set)
+  const summary=journeySummary()
+  const sections=[
+    ['Historia','Tu siguiente paso','race','story'],
+    ['Encargos',summary.ready?summary.ready+' por cobrar':(summary.available-summary.paid)+' pendientes','jobs','jobs'],
+    ['Mensajes','Conversaciones','message','messages'],
+    ['Equipo','Relaciones','team','team'],
+    ['Negocio',summary.business?'Trabajo disponible':'Tu taller','cash','business'],
+  ]
+  const tabsBar='<div class="journal-nav" aria-label="Secciones de Urdibai">'+sections.map(([label,detail,glyph,guide],i)=>
+    btn(icon(glyph,34)+'<span><b>'+label+'</b><small>'+detail+'</small></span>'+(!guideSeen(guide)?'<i class="journal-new" aria-hidden="true"></i>':''),
+      ()=>set(i),'journal-tab journal-'+guide+(phone===i?' active':''),'aria-label="'+label+'" aria-pressed="'+(phone===i)+'"')).join('')+'</div>'
   const unlocked = !o ? 11 : chapterNr()
+  const meta = [
+    ['story','Campaña principal','Avanza en la historia, desbloquea regiones y toma decisiones.'],
+    ['jobs','Encargos secundarios','Objetivos opcionales · dinero, reputación y confianza.'],
+    ['messages','Mensajes de Urdibai','Recuerda las peticiones y tus decisiones.'],
+    ['team','Tu equipo','Las relaciones influyen en las decisiones y el desenlace.'],
+    ['business','Tu taller y negocio','Repara vehículos de clientes, controla costes y reinvierte.'],
+  ][phone]
+  const hero='<header class="journal-hero journal-'+meta[0]+'">'+icon(sections[phone][2],48)+'<div><small>URDIBAI / '+sections[phone][0].toUpperCase()+'</small><h2>'+meta[1]+'</h2><p>'+meta[2]+'</p></div></header>'
+  const teaching=guideInline(meta[0],render,true)
   let body = ''
   if (phone === 4) body = clientBay(o ? chapterNr() : 11, render, adjust)
   else if (phone === 1) {
@@ -440,9 +472,8 @@ export function journal(go: (page: string) => void, render: () => void, race: ()
       '<div class="job-meter"><div role="progressbar" aria-label="Encargos cobrados" aria-valuemin="0" aria-valuemax="'+jobs.length+'" aria-valuenow="'+paidCount+'"><i style="width:'+100*paidCount/jobs.length+'%"></i></div><small>'+readyCount+' listos para cobrar · '+(rows.length-available.length)+' por desbloquear</small></div>'+
       '<div class="row wrap">'+filters.map(([f,label,n])=>btn(label+' ('+n+')',()=>{jobFilter=f;jobPage=0;render()},jobFilter===f?'active':'','aria-pressed="'+(jobFilter===f)+'"')).join('')+'</div>'+
       (shown.length?shown.slice(jobPage*jobPageSize,(jobPage+1)*jobPageSize).map(({j,i,locked,paid,ready})=>
-        '<div class="item"><div><h3>'+j[2]+'</h3><small>'+contacts[j[1]].split(' · ')[0]+' · '+j[3]+'</small></div>'+
-        (paid?'<span class="green">Cobrado</span>':locked?'<span class="dim">Cap. '+j[0]+'</span>':ready?
-          hot('Cobrar '+euro(j[4]),()=>{if(claimJob(i)){sfx('buy');render()}}):'<span class="gold">'+euro(j[4])+'</span>')+'</div>').join(''):
+        '<article class="job-card '+(paid?'job-paid':locked?'job-locked':ready?'job-ready':'job-open')+'"><div class="job-card-copy"><div class="job-status">'+(paid?'✓ COBRADO':locked?'BLOQUEADO · CAP. '+j[0]:ready?'✓ LISTO PARA COBRAR':'OBJETIVO PENDIENTE')+'</div><h3>'+j[2]+'</h3><small>'+contacts[j[1]].split(' · ')[0]+' · '+j[3]+'</small></div><div class="job-reward"><b>'+euro(j[4])+'</b><small>+15 REP · +1 confianza</small>'+
+        (ready?hot('Cobrar '+euro(j[4]),()=>{if(claimJob(i)){sfx('buy');render()}}):'')+'</div></article>').join(''):
         '<div class="item"><small>No hay encargos en este filtro. Cambia de categoría para seguir explorando.</small></div>')+
       '<div class="row wrap job-pages">'+(jobPage>0?btn('Anterior',()=>turn(jobPage-1)):'')+'<small>Página '+(jobPage+1)+' / '+pages+'</small>'+(jobPage+1<pages?btn('Siguiente',()=>turn(jobPage+1)):'')+'</div>'
   } else if (phone === 2) {
@@ -467,20 +498,11 @@ export function journal(go: (page: string) => void, render: () => void, race: ()
         .reverse()
         .join('')
   } else if (phone === 3) {
-    body =
-      '<div class="kicker">Confianza</div>' +
-      contacts
-        .map(
-          (x, i) =>
-            '<div class="item">' +
-            face(i) +
-            '<div class="flex">' +
-            field(x, String(trust(i))) +
-            '<div style="background:#3c4358"><div style="height:5px;width:' +
-            Math.max(0, Math.min(100, trust(i) * 6)) +
-            '%;background:#79edbf"></div></div></div></div>',
-        )
-        .join('') +
+    const roles=['Tu aliada en el taller. Ayuda con la escuela y el futuro de Itsas.','Rival y compañero de competición. Sus retos abren oportunidades.','Contacto en los astilleros. Encargos y proyectos mecánicos.']
+    body = '<div class="team-cards">'+contacts.map((x,i)=>{
+      const points=trust(i),goal=[12,9,9][i]
+      return '<article class="team-card">'+face(i)+'<div><h3>'+x+'</h3><small>'+roles[i]+'</small><div class="team-score"><b>'+points+' puntos de confianza</b><small>'+ (points>=goal?'✓ Umbral de alianza alcanzado':'Referencia de alianza: '+goal)+'</small></div><div class="team-meter" role="progressbar" aria-label="Confianza hacia el umbral de '+x+'" aria-valuemin="0" aria-valuemax="'+goal+'" aria-valuenow="'+Math.max(0,Math.min(goal,points))+'"><i style="width:'+Math.max(0,Math.min(100,points/goal*100))+'%"></i></div></div></article>'
+    }).join('')+'</div><div class="team-next"><small>Cómo ganar confianza: cobra encargos, entrega trabajos y elige respuestas que apoyen a tus contactos.</small>'+btn('Ver encargos',()=>set(1))+btn('Ir al negocio',()=>set(4))+'</div>'+
       '<div class="kicker">Calendario regional</div>' +
       titles
         .map((name, i) =>
@@ -565,5 +587,5 @@ export function journal(go: (page: string) => void, render: () => void, race: ()
       action +
       '</div></div></div>'
   }
-  return panel('<div class="journey">' + tabsBar + '<section>' + body + '</section></div>')
+  return panel('<div class="journey journal-'+meta[0]+'">' + tabsBar + '<section>' + hero + teaching + body + '</section></div>')
 }

@@ -343,13 +343,9 @@ export function clientBay(chapter: number, render: () => void, trust: (i: number
       ' / ' +
       tickets.length +
       '</h3>' +
-      '<small>Balance ' +
-      euro(bill - spent - investment) +
-      ' · Ahorro en piezas ' +
-      tools * 10 +
-      ' %</small></div>' +
+      '<small>Trabajos entregados · ahorro en material '+tools*10+' %</small></div>' +
       (upgrade ? '<div><small>Invertir · −10 % en costes</small>' + upgrade + '</div>' : '') +
-      '</div>'
+      '</div><div class="business-metrics"><article><small>INGRESOS</small><b class="green">'+euro(bill)+'</b><small>Facturas cobradas</small></article><article><small>GASTOS</small><b>'+euro(spent)+'</b><small>Material utilizado</small></article><article><small>INVERSIÓN</small><b>'+euro(investment)+'</b><small>Equipo del taller</small></article><article><small>BENEFICIO NETO</small><b class="'+(bill-spent-investment>=0?'green':'red')+'">'+euro(bill-spent-investment)+'</b><small>Ingresos − gastos − inversión</small></article></div>'
     )
   }
   const letter = index
@@ -414,7 +410,7 @@ export function clientBay(chapter: number, render: () => void, trust: (i: number
         l.value +
         '</b><b>' +
         l.goal +
-        '</b></div>',
+        '</b><small class="invoice-status '+(l.met?'green':'gold')+'">'+(l.met?'✓ Cumplido':'Pendiente')+'</small></div>',
     )
     .join('')
   const choices = plan.options
@@ -445,7 +441,7 @@ export function clientBay(chapter: number, render: () => void, trust: (i: number
     '</p><div class="invoice-line"><small>Control</small><small>Entrada</small><small>Previsto</small><small>Objetivo</small></div>' +
     compare +
     '</article></div>' +
-    '<div class="work-list">' +
+    '<div class="business-next"><b>'+ (approved?'✓ Presupuesto listo para entregar':'Siguiente paso: completa los objetivos')+'</b><small>'+plan.lines.filter(l=>l.met).length+' / '+plan.lines.length+' objetivos cumplidos · '+(plan.net<0?'Reduce el coste de las operaciones.':'Marca las operaciones necesarias; no pagarás hasta entregar.')+'</small></div><div class="work-list">' +
     choices +
     '</div><div class="item"><div>Factura ' +
     euro(ticket.invoice) +

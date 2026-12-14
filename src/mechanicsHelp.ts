@@ -1,0 +1,60 @@
+// In-game explanations, not workshop instructions for real vehicles.
+type Explanation=[functionText:string,benefit:string,tradeoff:string]
+export const mechanicalHelp:Record<string,Explanation>={
+ intake:['Conduce aire al motor.','Mejora el llenado y el par.','La ganancia depende del resto del motor y no sustituye una alimentación suficiente.'],
+ filter:['Filtra el aire de entrada.','Reduce restricciones de admisión.','Un filtro por sí solo no resuelve falta de combustible o refrigeración.'],
+ headers:['Reúne los gases de escape de los cilindros.','Mejora el flujo de salida y la potencia.','La combinación con escape y configuración del motor condiciona el resultado.'],
+ exhaust:['Evacúa los gases de combustión.','Reduce contrapresión y cambia el sonido.','Más flujo no elimina el límite mecánico ni el riesgo por exceso de presión.'],
+ ecu:['Gestiona inyección, respuesta y régimen del motor.','Permite aprovechar otras mejoras.','Una mezcla o un corte demasiado agresivos pueden elevar el riesgo.'],
+ cams:['Gobiernan la apertura de las válvulas.','Favorecen el llenado a altas revoluciones.','Pueden sacrificar par a bajo régimen; no se montan en un rotativo.'],
+ head:['Aloja los conductos y válvulas.','Mejora el flujo y el margen de régimen.','Requiere internos y lubricación adecuados; no es una pieza aplicable a todo tipo de motor.'],
+ block:['Estructura que contiene el conjunto del motor.','Aumenta la resistencia a presión y par.','No incrementa por sí solo el suministro de combustible.'],
+ pistons:['Comprimen la mezcla y transmiten la fuerza.','Refuerzos amplían el margen de presión.','La temperatura, la mezcla pobre y el exceso de régimen causan desgaste.'],
+ rods:['Conectan pistones y cigüeñal.','Aumentan la resistencia al par.','Sobrecarga y sobre-régimen pueden acelerar su desgaste.'],
+ crank:['Convierte el movimiento alternativo en giro.','Mejora el margen de revoluciones.','Un régimen demasiado alto o lubricación deficiente aumentan el riesgo.'],
+ injectors:['Dosifican combustible.','Aumentan el caudal disponible con la bomba adecuada.','Si falta caudal bajo presión aumenta el riesgo de mezcla pobre.'],
+ pump:['Suministra combustible a los inyectores.','Aumenta el margen de alimentación.','La bomba y los inyectores deben acompañar la demanda del motor.'],
+ turbo:['Usa gases de escape para comprimir aire.','Sube par y potencia con presión.','Más presión aumenta calor y demanda de combustible e internos; vigila riesgo.'],
+ twin:['Combina dos turbocompresores.','Mejora respuesta y capacidad de carga en el modelo del juego.','No es compatible con otro kit de presión; vigila alimentación y temperatura.'],
+ supercharger:['Comprime aire accionado por el motor.','Entrega presión con respuesta inmediata.','Consume parte de la potencia y exige margen térmico y de combustible.'],
+ wastegate:['Regula el flujo que mueve el turbo.','Controla presión y amplía margen de ajuste.','Necesita sobrealimentación; no elimina el límite seguro del motor.'],
+ blowoff:['Descarga aire comprimido al levantar gas.','Mejora recuperación de presión entre cambios.','Necesita sobrealimentación; no incrementa la potencia por sí sola.'],
+ intercooler:['Enfría el aire comprimido.','Reduce temperatura de carga y favorece el rendimiento.','Necesita sobrealimentación y no sustituye radiador ni alimentación.'],
+ radiator:['Disipa calor del refrigerante.','Reduce problemas térmicos en pruebas largas.','Si hay exceso de presión o mezcla pobre, el radiador no basta.'],
+ oil:['Controla la temperatura del aceite.','Protege los internos bajo carga.','No repara desgaste previo ni permite superar cualquier límite de rpm.'],
+ clutch:['Une motor y caja de cambios.','Reduce patinaje y tiempo de transmisión.','Las salidas agresivas y el par elevado aceleran su desgaste.'],
+ flywheel:['Almacena inercia de giro del motor.','Una menor inercia mejora respuesta y cambios.','El beneficio depende de la transmisión y disciplina.'],
+ gearbox:['Multiplica y transmite el par mediante marchas.','Reduce pérdidas y tiempo de cambio.','Las relaciones demasiado cortas o largas pueden empeorar los tiempos.'],
+ diff:['Reparte el par entre ruedas motrices.','Mejora la tracción.','Un bloqueo extremo puede perjudicar otras disciplinas; prueba distintos reglajes.'],
+ tires:['Conectan el vehículo con el asfalto.','Mejoran agarre, salida y control.','Presión, anchura, lluvia y desgaste modifican la adherencia.'],
+ suspension:['Controla el movimiento de carrocería y ruedas.','Ayuda a gestionar transferencia de peso y agarre.','Altura, dureza, caída y amortiguación extremas pueden perjudicar la tracción.'],
+ brakes:['Transforman velocidad en frenada.','Mejoran control y capacidad de detener el coche.','El desgaste reduce eficacia; un reparto inadecuado afecta al equilibrio.'],
+ weight:['Elimina masa del vehículo.','Mejora relación peso/potencia y aceleración.','No sustituye agarre ni potencia; puede cambiar el equilibrio del coche.'],
+ nitro:['Aporta oxígeno adicional mientras se activa.','Añade potencia temporal cuando está instalado.','Vigila el momento de activación, la tracción y los márgenes mecánicos.'],
+}
+export const tuningHelp:Record<string,string>={
+ ecuTrim:'Cambia la respuesta del motor. Compara control y potencia antes de aplicar.',
+ mixture:'Modifica la mezcla. Un valor demasiado pobre bajo carga aumenta el riesgo.',
+ damping:'Controla la oscilación de la suspensión. Un extremo puede reducir agarre.',
+ width:'Más anchura puede dar agarre, pero aumenta masa. Compara resultados.',
+ toe:'Convergencia. Los extremos pueden reducir agarre y desgastar neumáticos.',
+ aero:'Más carga favorece apoyo, pero aumenta resistencia aerodinámica.',
+ boost:'Presión en bar; 0 usa automático. Vigila caudal, temperatura e internos.',
+ limit:'Corte de rpm. Superar el margen seguro castiga los internos.',
+ launch:'Régimen de salida. Demasiadas rpm pueden causar patinaje y desgaste.',
+ final:'Grupo final: alto = marchas más cortas; bajo = más desarrollo.',
+ pressure:'Presión de neumáticos. Prueba valores intermedios según agarre y disciplina.',
+ height:'Altura de carrocería. Bajarla en exceso no siempre mejora el comportamiento.',
+ stiffness:'Dureza de muelles. Ajusta la transferencia de peso y tracción.',
+ camber:'Caída de ruedas. Una caída extrema puede perjudicar la salida recta.',
+ bias:'Reparto de frenada hacia delante. Busca un equilibrio adecuado.',
+ diff:'Bloqueo de diferencial. Compara tracción en salida y control en curva.',
+ nitro:'Caudal de nitro; aumenta la potencia temporal cuando está instalado.',
+ nitroRpm:'Régimen de activación. Evita desperdiciar potencia si falta tracción.',
+ gear:'Relación de marcha. Mayor relación multiplica par y acorta el desarrollo.',
+}
+export function mechanicExplanation(id:string){
+ const e=mechanicalHelp[id]
+ if(!e)return ''
+ return '<details class="mechanic-explain"><summary>¿Qué hace esta pieza?</summary><div><b>Función:</b> '+e[0]+'<br><b class="green">Beneficio:</b> '+e[1]+'<br><b class="gold">Ten en cuenta:</b> '+e[2]+'</div></details>'
+}
