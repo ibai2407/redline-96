@@ -1,6 +1,6 @@
 {
   "channel": "experimental",
-  "release": "academia-redline-ux-20261214",
-  "sourceCommit": "e82da7b6fa6cfafb59ebd47dee054eeb650c898d",
-  "buildCommit": "ffab16d71a4090bc7e826d48f00bc2e33634db04"
+  "release": "urdibai-100-encargos-taller-beta",
+  "sourceCommit": "045cd943b476a8d0cff008e0d2d034190ed70ef6",
+  "buildCommit": "2567a72c0243815b9c3d12c8485febeafd317626"
 }
