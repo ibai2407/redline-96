@@ -665,3 +665,9 @@ p {
 .tall .hatches{bottom:269px}
 .tall .hatches button{min-height:50px}
 .photobar{position:absolute;bottom:5%;left:5%;right:5%;justify-content:center}
+#brush-size{flex:1;min-width:118px;max-width:235px;width:auto}
+.panel:has(#decal) p{font-size:18px;margin:12px 0}
+.tall #decal{margin-block:24px}
+#words{min-width:128px}
+.tall .hatches{left:2%}
+.tall .hatches button{font-size:21px}

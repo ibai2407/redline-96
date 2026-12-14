@@ -67,3 +67,67 @@
 .tall .mission-body h1 {
   font-size: 38px;
 }
+.bay {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  gap: 20px;
+}
+.bay aside {
+  align-self: center;
+  text-align: center;
+}
+.bay canvas {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+}
+.bay p {
+  margin: 8px 0;
+  font-size: 19px;
+}
+.invoice-line {
+  background: #0f1524;
+  display: grid;
+  grid-template-columns: 1.75fr 1fr 1fr 1fr;
+  text-align: right;
+  font-size: 18px;
+  padding: 4px 12px;
+}
+.invoice-line > :first-child {
+  text-align: left;
+}
+.invoice-line small {
+  display: inline;
+}
+.work-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+.work-list button {
+  font-size: 20px;
+  justify-content: space-between;
+  text-align: left;
+  padding: 10px 14px;
+  min-height: 44px;
+}
+.work-list span {
+  white-space: nowrap;
+}
+.customer-letter {
+  color: #bad1df;
+  background: #151b33;
+  font-size: 17px;
+  padding: 12px;
+  border-left: 3px solid #e8ba70;
+}
+.tall .bay {
+  grid-template-columns: 1fr;
+}
+.tall .bay canvas {
+  max-width: 330px;
+  margin: auto;
+}
+.tall .invoice-line {
+  font-size: 21px;
+}

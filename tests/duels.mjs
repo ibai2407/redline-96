@@ -53,7 +53,7 @@ async function client() {
     await page.route(url + '**', async (route) => {
       const path = resolve(
         dist,
-        new URL(route.request().url).pathname.slice(new URL(url).pathname.length) || 'index.html',
+        new URL(route.request().url()).pathname.slice(new URL(url).pathname.length) || 'index.html',
       )
       if (!path.startsWith(dist + sep)) return route.abort()
       await route.fulfill({ path })

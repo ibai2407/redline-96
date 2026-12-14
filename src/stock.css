@@ -1,0 +1,30 @@
+.shop-panel.stock {
+  gap: 10px;
+}
+.stock .list {
+  position: relative;
+}
+.stock .part-note summary {
+  color: #52e5ff;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.stock .stock-section {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.stock .stock-section button,
+.stock .buys button {
+  font-size: 20px;
+  padding: 8px 11px;
+}
+.stock .list button span + span {
+  font-size: 20px;
+}
+.stock .list button:not(.active) span + span {
+  color: #ffcd56;
+}
+.stock .buys {
+  flex-wrap: wrap;
+}

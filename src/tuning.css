@@ -81,3 +81,8 @@ button.gain:hover{border-left-color:#87e6f4}
 .tall .analysis .graph-modes button{min-height:46px;font-size:23px}
 .tall .gain>.split,.tall .gain b{font-size:18px}
 .tall .probe{font-size:19px}
+.setup-row{gap:7px;min-height:53px;padding:0 12px;background:#0b1020}
+.setup-row select{font-size:21px;padding:9px 16px}
+#geometry{display:flex}
+.buys{flex-wrap:wrap}
+.buys button{min-width:100px}

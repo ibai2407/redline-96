@@ -78,7 +78,7 @@ try{
  await verifyPlot()
  await shot('apaisado')
  await tap('Caja')
- await tap('Ajustes')
+ await page.locator('.shop-panel').getByRole('button',{name:'Ajustes',exact:true}).tap()
  await page.locator('[data-tune="0"]').evaluate(el=>{el.value='4.4';el.dispatchEvent(new Event('input',{bubbles:true}))})
  await page.waitForFunction(()=>document.querySelector('.analysis-name').textContent==='Marcha 1')
  await shot('marchas')

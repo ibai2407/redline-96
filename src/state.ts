@@ -45,6 +45,7 @@ export function createCar(id: string): Car {
 function start() {
   return {
     version: 1,
+    spares:[] as {id:string,level:number,wear:number,used:number}[],
     journey:{} as Record<string,number>,slot:0,motors:[] as Car[],
     money: 3250,
     rep: 0,
@@ -119,6 +120,11 @@ export function parse(txt: string): Profile {
   p.journey??={}
   p.slot??=0
   p.motors??=[]
+  p.spares??=[]
+  check(Array.isArray(p.spares)&&p.spares.length<=200)
+  for(const s of p.spares){
+    check(parts.some(x=>x.id===s.id)&&Number.isInteger(s.level)&&ok(s.level,1,3)&&ok(s.wear,0,100)&&ok(s.used,0,s.level===1?65:0))
+  }
   check(Array.isArray(p.motors)&&p.motors.length<=50&&Number.isInteger(p.slot))
   check(Object.values(p.journey).every(n=>ok(n,-1e8,1e8)))
   check(typeof p.auto === 'boolean' && typeof p.muted === 'boolean' && typeof p.particles === 'boolean')

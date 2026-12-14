@@ -77,7 +77,10 @@ export function powerplant(car:Car){
    return ((angle+phases[index])*180/Math.PI%720+720)%720
  }
  const part=(id:string)=>car.parts[id]||0
- const vivid=(id:string,stock:number,tune:number)=>part(id)?tune:stock
+ // Tune colours progress with the installed part. Hardware dimensions
+ // such as runner, compressor and exhaust diameter change independently.
+ const vivid=(id:string,stock:number,tune:number)=>part(id)?
+    new T.Color(stock).lerp(new T.Color(tune),.34+.22*part(id)).getHex():stock
  function piece(group:T.Group,id:string,name:string,x:number,y:number,z:number){
    const node=group.children[0] as EnginePiece['node']
    node.material=node.material.clone()
@@ -114,7 +117,9 @@ export function powerplant(car:Car){
    return g
  }
  const l=length/2
- const paint=part('head')?0xcd5f15:diesel?0x293345:/SR20|B16|K20|K24|B18|S50|4G63|EJ20/.test(s.engine)?0xe52942:/M20|M50|M52|S54|M54|M43|M102/.test(s.engine)?0x384050:0x2165b2
+ const honda=/B16|K20|K24|B18/.test(s.engine), bavarian=/M20|M50|M52|M54|M43|S50|S54|S62|N54/.test(s.engine)
+ const racing=/SR20|4G63|EJ20|C20XE|S14/.test(s.engine),ironSix=/2JZ|1JZ|RB26/.test(s.engine)
+ const paint=vivid('head',diesel?0x293345: racing||honda?0xc6283d:/RB26/.test(s.engine)?0x602133:bavarian||narrow||ironSix?0x30374b:0x275cad,0xf07117)
 
  // Counterweights, webs and journals share a rigid shaft. Pistons travel
  // along the bore with slider-crank kinematics, not a pure sine approximation.
@@ -225,7 +230,7 @@ export function powerplant(car:Car){
      }
      for(const piece of pieces.slice(-4))piece.cylinder=serial-1
     }
-    for(const z of classic?[0]:camInBlock?[]:[-.19,.19]){
+    for(const z of camInBlock?[]:classic?[0]:[-.19,.19]){
      const cam=assembly(local,b=>{
       b.cylinder(vivid('cams',steel,copper),off,0,0,.085,span+.3,'x')
       for(let i=0;i<length;i++){
@@ -261,8 +266,27 @@ export function powerplant(car:Car){
       b.box(steel,off,2.51,-.02,span+.19,.033,1.17)
       b.box(paint,off,3.37,0,span+.12,.23,1.09)
       b.box(coal,off,3.24,0,span+.15,.055,1.15)
-      b.box(paint,off,3.515,0,span-.1,.115,.9)
-      for(let i=-1;i<=1;i++)b.box(alloy,off,3.58,i*.14,span-.72,.025,.042)
+      if(ironSix||honda||racing){
+        // Dual cam covers separated by a recessed spark plug gallery.
+        for(const z of [-.322,.322]){
+          b.cylinder(paint,off,3.47,z,.189,span+.16,'x',12)
+          b.box(ironSix?alloy:paint,off,3.646,z,span-.56,.033,.116)
+        }
+        b.box(coal,off,3.5,0,span-.1,.055,.284)
+      }else{
+        b.box(paint,off,3.515,0,span-.1,.115,.9)
+        const n=bavarian?6:diesel?2:4
+        for(let i=0;i<n;i++)b.box(diesel?steel:alloy,off,3.58,(i-(n-1)/2)*.128,span-.72,.025,.042)
+      }
+      if(bavarian){
+        for(let i=0;i<3;i++)b.box([0x42c2fe,0x2164e1,0xe83939][i],off+span*.245+i*.08,3.371,.556,.071,.175,.038)
+        b.box(steel,off-.42,3.371,.556,span*.52,.028,.034)
+      }
+      b.box(iron,off,3.225,.558,span+.16,.04,.055)
+      for(let j=0;j<length;j++){
+        const u=(j-(length-1)/2)*(narrow?step*2:1)+off
+        b.cylinder(steel,u,3.35,.55,.047,.034,'z',6)
+      }
       b.cylinder(coal,-span/2+off+.38,3.61,0,.178,.105,'y',10)
       b.cylinder(iron,-span/2+off+.38,3.67,0,.112,.018,'y',6)
 
@@ -274,7 +298,7 @@ export function powerplant(car:Car){
        const u=(i-(length-1)/2)*(narrow?step*2:1)+off
        b.hose(steel,.113,[u,2.73,-.47],[u,2.62,-.89],[u,2.1,-1.02],[u+.18,1.51,-.88])
        b.cylinder(copper,u,2.65,-.69,.146,.11,'z')
-       b.hose(rubber,.04,[u,3.57,.14],[u+.1,3.69,.28],[u+.28,3.37,.64],[u+.21,2.85,.56])
+       b.hose(diesel?alloy:racing?0x1e57b2:rubber,diesel?.028:.04,[u,3.57,.14],[u+.1,3.69,.28],[u+.28,3.37,.64],[u+.21,2.85,.56])
        b.cylinder(paint,u,3.62,.14,.072,.088)
       }
       b.cylinder(vivid('injectors',iron,brass),off,1.5,-.88,.164,span,'x')
@@ -286,33 +310,64 @@ export function powerplant(car:Car){
     const skin=assembly(exterior,b=>{
       b.box(vivid('block',caseBlue,0x325986),off,1.37,.08,span+.13,2.26,1.13)
       b.box(iron,off,2.99,.013,span+.135,.4,1.09)
-      for(let k=0;k<4;k++)b.box(steel,off,.43+.21*k,.64,span+.14,.042,.062)
+      for(let k=0;k<3;k++)b.box(iron,off,.43+.244*k,.647,span+.14,.043,.081)
+      // Cast ribs, bosses, fasteners and the sump flange.
+      for(let j=0;j<=length;j++){
+        const u=(j-length/2)*(narrow?step*2:1)+off
+        b.box(iron,u,1.35,.648,.066,2.18,.096)
+        b.cylinder(steel,u,.5,.677,.139,.147,'z',10)
+        b.cylinder(coal,u,.5,.76,.081,.075,'z',6)
+        b.cylinder(steel,u,2.085,.692,.084,.093,'z',6)
+      }
+      b.box(iron,off,.256,.1,span+.19,.09,1.323)
+      b.box(steel,off,.183,.1,span+.21,.043,1.34)
+      b.box(iron,off,2.4,.649,span+.12,.068,.092)
     })
     skin.rotation.x=tilt
     piece(skin,'block','Camisas',0,0,1.54)
     const headers=assembly(exterior,b=>{
       for(let i=0;i<length;i++){
        const u=(i-(length-1)/2)*(narrow?step*2:1)+off
-       b.hose(vivid('headers',alloy,copper),.135+part('headers')*.012,[u,2.7,.44],[u,2.63,.93],[u-.07,2.4,1.17],[u-.12,1.73,1.08],[u-.22,1.27,.81])
+       const join=Math.floor(i/(length/2))*(span/2)-span/4+off
+       b.hose(vivid('headers',turbo?iron:steel,copper),.131+part('headers')*.012,[u,2.7,.44],[u,2.63,.93],[u-.07,2.4,1.17],[u*.64+join*.36,1.73,1.08],[u*.28+join*.72,1.27,.88])
+       b.cylinder(copper,u,2.682,.728,.159,.059,'z',10)
        b.cylinder(iron,u,2.69,.61,.173,.1,'z')
        b.cylinder(brass,u,1.12,.65,.059,.095,'z',6)
       }
-      b.cylinder(copper,off,1.22,.81,.192,span+.25,'x')
+      b.cylinder(vivid('headers',iron,copper),off,1.22,.86,.192,span*.82,'x')
+      for(const sign of [-1,1]){
+        b.cylinder(steel,off+sign*span*.25,1.22,.86,.207,.28,'x')
+        b.cylinder(iron,off+sign*span*.327,1.22,.86,.213,.047,'x')
+      }
     })
     headers.rotation.x=tilt
     piece(headers,'headers','Colector de escape',0,.12,2.62)
     const intake=assembly(exterior,b=>{
       const intakeColor=vivid('intake',diesel?caseBlue:iron,0x2483ed)
-      b.cylinder(intakeColor,off,2.38,-1.34,.255,span+.18,'x')
+      b.cylinder(intakeColor,off,2.38,-1.34,.255+.03*part('intake'),span+.18,'x')
       for(let i=0;i<length;i++){
        const u=(i-(length-1)/2)*(narrow?step*2:1)+off
        b.hose(alloy,.12,[u,2.72,-.52],[u,2.88,-1.16],[u,2.36,-1.3])
       }
       b.ring(edge,off+span/2,2.38,-1.34,.23,.043,'x')
-      b.cylinder(vivid('filter',rubber,red),off+span/2+.24,2.38,-1.34,.275,.4,'x',19,.184)
+
     })
     intake.rotation.x=tilt
     piece(intake,'intake','Admisión',0,.4,-2.61)
+    const filter=assembly(exterior,b=>{
+       const tip=off+span/2
+       if(!part('filter')){
+          b.box(coal,tip+.26,2.38,-1.34,.49,.59,.79)
+          b.box(caseBlue,tip+.26,2.42,-1.34,.55,.048,.83)
+          for(let i=-2;i<=2;i++)b.box(iron,tip+.26,2.684,-1.34+i*.124,.35,.03,.046)
+       }else{
+          b.cylinder(vivid('filter',rubber,red),tip+.32,2.38,-1.34,.28,.52,'x',19,.184)
+          for(let n=0;n<6;n++)b.cylinder(coal,tip+.1+n*.093,2.38,-1.34,.198+n*.017,.025,'x')
+          b.cylinder(steel,tip+.607,2.38,-1.34,.248,.041,'x')
+       }
+    })
+    filter.rotation.x=tilt
+    piece(filter,'filter','Filtro de aire',1.45,.4,-2.7)
    }
    if(camInBlock){
      const cam=assembly(internals,b=>{
@@ -336,7 +391,24 @@ export function powerplant(car:Car){
     }
    })
    piece(pan,'oil','Cárter',0,-2.2,-.8)
-   piece(assembly(exterior,b=>b.box(iron,0,-.03,.095,span+.26,1.16,1.14)),'block','Bancada',0,-1.5,1.8)
+   piece(assembly(exterior,b=>{
+     b.slab(iron,0,span+.26,[[-.64,-.42],[-.37,-.61],[.16,-.61],[.16,.71],[-.37,.71],[-.64,.42]])
+     for(let j=0;j<length;j++){
+       const u=(j-(length-1)/2)*(narrow?step*2:1)
+       b.cylinder(caseBlue,u,-.142,.693,.23,.082,'z',12)
+       b.cylinder(steel,u,-.142,.753,.118,.053,'z',10)
+       b.cylinder(coal,u,-.142,.797,.064,.043,'z',6)
+     }
+   }),'block','Bancada',0,-1.5,1.8)
+   if(!opposed)piece(assembly(exterior,b=>{
+     const x=span/2-.49
+     b.cylinder(iron,x,.55,1,.26,.49,'z')
+     b.cylinder(vivid('oil',0x2454a0,red),x,.55,1.214,.229,.59,'z')
+     b.cylinder(coal,x,.55,1.503,.201,.068,'z',12)
+     b.cylinder(steel,x,.55,1.55,.098,.069,'z',6)
+     b.hose(steel,.038,[x+.26,.25,.72],[x+.32,.94,1.21],[x+.34,1.86,1.32],[x+.37,2.12,1.26])
+     b.ring(0xffbb29,x+.37,2.211,1.26,.096,.035)
+   }),'oil','Filtro y varilla',.58,.22,2.48)
    if(banks===1&&!camInBlock){
      const belt=assembly(casting,b=>{
        for (const z of [-.467,.467]) {
@@ -347,7 +419,7 @@ export function powerplant(car:Car){
      piece(belt,'cams','Distribución',1.72,.38,0)
    }
    function pulley(x:number,y:number,z:number,r:number,ratio:number,c:number){
-    const piece=assembly(casting,b=>{
+    const wheel=assembly(casting,b=>{
       b.cylinder(rubber,0,0,0,r,.23,'x',36)
       b.cylinder(steel,0,0,0,r*.91,.263,'x',32)
       b.cylinder(iron,0,0,0,r*.74,.28,'x',30)
@@ -358,9 +430,8 @@ export function powerplant(car:Car){
         b.cylinder(coal,0,r*.57*Math.cos(theta),r*.57*Math.sin(theta),r*.117,.301,'x',9)
       }
     },(g,a)=>g.rotation.x=a*ratio)
-    piece.position.set(x,y,z)
-    const d:EnginePiece={id:x<0?'flywheel':y===0?'crank':'cams',node:piece.children[0] as EnginePiece['node'],name:x<0?'Volante motor':'Polea',dir:new T.Vector3(x<0?-1.5:1.75,y===0?0:.45,0),removed:false,value:0}
-    pieces.push(d)
+    wheel.position.set(x,y,z)
+    piece(wheel,x<0?'flywheel':y===0?'crank':'cams',x<0?'Volante motor':'Polea',x<0?-1.5:1.75,y===0?0:.45,0)
    }
    pulley(-end,0,0,.82,1,vivid('flywheel',copper,red))
    const clutch=assembly(exterior,b=>{
@@ -369,7 +440,7 @@ export function powerplant(car:Car){
    },(g,a)=>g.rotation.x=a)
    piece(clutch,'clutch','Embrague',-2.27,0,0)
    pulley(end+.12,0,0,.485,1,brass)
-   if(!opposed)for(let i=0;i<banks;i++){
+   if(!opposed&&!camInBlock)for(let i=0;i<banks;i++){
      const tilt=banks===1?0:(i?-bankAngle:bankAngle)
      pulley(end+.12,3.08*Math.cos(tilt),3.08*Math.sin(tilt),narrow?.31:.46,.5,red)
    }
@@ -425,7 +496,7 @@ export function powerplant(car:Car){
  // Charge piping and turbine. Two smaller compressors on twin-turbo engines.
  if(turbo){
    for(let i=0;i<(twin?2:1);i++){
-     const size=(twin?.8:1)*(1+part('turbo')*.11)
+     const size=(twin?.8:1)*(1+(part('twin')||part('supercharger')||part('turbo'))*.11)
      const mount=new T.Group()
      mount.position.set(rotary?-.87:opposed?-1.31:-l+.35+i*1.14,rotary?.13:opposed?.97:1.75,rotary?1.95:opposed?1.23:.82)
      mount.scale.setScalar(size)
@@ -449,15 +520,33 @@ export function powerplant(car:Car){
      },(g,a,p)=>g.rotation.z=a*(2+p))
      piece(snail,'turbo',compressor?'Compresor':'Turbo '+(i+1),-.8,1,2.47)
      piece(blades,'turbo','Turbina '+(i+1),-.8,1,3.03)
+     if(part('wastegate'))piece(assembly(mount,b=>{
+       b.cylinder(steel,.39,.31,.05,.11,.44)
+       b.cylinder(red,.39,.52,.05,.156,.118)
+       b.hose(copper,.038,[.39,.51,.05],[.58,.43,-.14],[.46,-.05,-.27])
+     }),'wastegate','Wastegate',.58,1.56,2.48)
+     if(part('blowoff'))piece(assembly(mount,b=>{
+       b.cylinder(steel,-.78,.78,-.44,.107,.296)
+       b.cylinder(0x1a4db3,-.78,.96,-.44,.167,.089)
+       b.cylinder(steel,-.78,.86,-.34,.122,.18,'z',12,.064)
+     }),'blowoff','Válvula de descarga',-1.6,2.2,2.48)
    }
  }
- if(part('intercooler')||part('radiator')||car.wear?.radiator){
+ if(part('radiator')||(car.wear?.radiator||0)>=35){
   const cooler=assembly(exterior,b=>{
     for(const sign of [-1,1])b.box(steel,sign*1.41,.4,1.77,.27,1.2,.36)
     for(let i=0;i<12;i++)b.box(alloy,0,1-i*.11,1.77,2.75,.063,.33)
     b.hose(rubber,.136,[1.45,.21,1.8],[1.68,.3,1.6],[1.7,.54,.85])
   })
-  piece(cooler,'radiator',part('intercooler')?'Intercooler':'Radiador',0,-.94,3.8)
+  piece(cooler,'radiator','Radiador',0,-.94,3.8)
+ }
+ if(part('intercooler')&&turbo){
+   const intercooler=assembly(exterior,b=>{
+     for(const sign of [-1,1])b.box(0x2165b2,sign*1.14,.11,2.33,.24,.89,.34)
+     for(let i=0;i<9;i++)b.box(alloy,0,.51-i*.1,2.33,2.19,.054,.21+part('intercooler')*.032)
+     b.hose(steel,.139,[-1.2,.11,2.33],[-1.95,.11,2.33],[-2.08,.82,1.4],[-1.91,1.24,1.16])
+   })
+   piece(intercooler,'intercooler','Intercooler',0,-1.66,4.52)
  }
  if(part('exhaust')){
   const exhaust=assembly(exterior,b=>{
@@ -472,6 +561,18 @@ export function powerplant(car:Car){
    })
    piece(pump,'pump',diesel?'Bomba de inyección':'Bomba de gasolina',1.83,-.25,-1.77)
  }
+ if(part('ecu'))piece(assembly(exterior,b=>{
+   b.box(iron,l-.4,-.01,-1.21,.93,.67,.31)
+   for(let i=0;i<9;i++)b.box(steel,l-.76+.091*i,-.01,-1.36,.051,.48,.082)
+   b.box(0xec3c32,l-.41,.325,-1.21,.64,.117,.26)
+   b.hose(coal,.073,[l-.41,.38,-1.21],[l-.35,.55,-1.51],[l-.38,1.21,-.97])
+ }),'ecu','Centralita',1.24,-1.61,-2.42)
+ if(part('nitro'))piece(assembly(exterior,b=>{
+   b.cylinder(0x275cad,-l-.16,.47,1.18,.229,1.39)
+   b.cylinder(steel,-l-.16,1.224,1.18,.112,.182)
+   b.cylinder(red,-l-.16,1.338,1.18,.162,.055)
+   for(const y of [.14,.27,.39])b.cylinder(edge,-l-.16,y,1.18,.233,.056)
+ }),'nitro','Botella de nitro',-1.6,-.45,1.48)
  // Align the head assembly, identify side-covers and keep disassembly local to the bench.
  const shells=new Set(exterior.children.map(g=>g.children[0]))
  const basis=new T.Quaternion(),offset=new T.Vector3()
