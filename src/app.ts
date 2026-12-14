@@ -165,8 +165,8 @@ export function appPage(render: () => void) {
         try {
           if (!reg?.active) await register()
           if (reg && navigator.onLine) await reg.update()
-          if (navigator.onLine && !packageId && reg?.active) {
-            offline = 'Recuperando archivos…'
+          if (navigator.onLine && reg?.active) {
+            offline = 'Verificando y recuperando archivos…'
             update()
             await inspect(true)
           } else await inspect()
