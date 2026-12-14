@@ -8,7 +8,10 @@ import { stats } from './physics'
 import { drawCar } from './sprite'
 import { ui, actions, btn, hot, panel, face, title, money, field } from './ui'
 import { icon } from './icons'
-import { workshop, resetWorkshop, preview, service } from './workshop'
+import { workshop, resetWorkshop, preview, service, workshopGuide } from './workshop'
+import { ongoing, openJournal, journeySummary, journalGuide } from './journey'
+import { guides, guideInline, guideDialog, guideSeen, replayGuide, finishGuide } from './guide'
+import './guide.css'
 import { career, ranking, storyLabel,storyNumber, speaker, delivered, finish } from './career'
 import { ambient, sfx, unlock, volume } from './audio'
 import { dyno } from './dyno'
@@ -99,6 +102,39 @@ function launch(id: string, make: () => Scene) {
   if(id!=='motor')sfx('start')
   render()
 }
+let helpId=''
+let helpWasPaused=false
+function helpContext(){
+ if(page==='story'&&ongoing())return journalGuide()
+ if(page==='shop')return workshopGuide(page)
+ if(page==='history')return 'telemetry'
+ return guides[page]?page:'garage'
+}
+function openHelp(id=helpContext()){
+ if(helpId)return
+ helpId=id
+ replayGuide(id)
+ helpWasPaused=paused
+ if(scene){paused=true;clear();ambient('off')}
+ render()
+}
+function closeHelp(){
+ if(!helpId)return
+ finishGuide(helpId)
+ helpId=''
+ if(scene){paused=helpWasPaused;clear();previous=performance.now();ambient(paused?'off':page==='world'?'city':'off')}
+ render()
+ queueMicrotask(()=>ui.querySelector<HTMLButtonElement>('.help-button')?.focus())
+}
+function helpButton(id=helpContext(),cls=''){
+ return btn('?'+(!guideSeen(id)?'<i class="help-new" aria-hidden="true"></i>':''),()=>openHelp(id),'help-button '+cls,'aria-label="Ayuda de esta pantalla" title="Aprender a usar esta pantalla"')
+}
+function appendHelp(){
+ if(!helpId)return
+ ui.insertAdjacentHTML('beforeend',guideDialog(helpId,render,closeHelp))
+ for(const child of Array.from(ui.children))if(child instanceof HTMLElement&&!child.classList.contains('guide-overlay'))child.inert=true
+ queueMicrotask(()=>ui.querySelector<HTMLElement>('.guide-dialog')?.focus())
+}
 let loadingMotor=false
 let shopScroll=0
 async function viewMotor(car:Car){
@@ -117,6 +153,7 @@ async function viewMotor(car:Car){
  }finally{loadingMotor=false;btns.forEach(b=>b.disabled=false)}
 }
 function go(next: string) {
+  helpId=''
   if (['multi','versus','online'].includes(page)&&next!=='multi')leaveMultiplayer()
   const returnToShop=page==='motor'&&next==='shop'
   scene?.dispose?.()
@@ -175,6 +212,12 @@ function garage() {
     save()
     go('garage')
   }
+  const hub=ongoing()?journeySummary():null
+  const shortcuts=hub?'<div class="hub-shortcuts" aria-label="Central de Urdibai">'+[
+   ['Encargos',hub.ready?hub.ready+' por cobrar':(hub.available-hub.paid)+' pendientes','jobs',1],
+   ['Equipo','Relaciones','team',3],
+   ['Negocio',hub.business?'Trabajo disponible':'Tu taller','cash',4],
+  ].map(([label,detail,glyph,tab])=>btn(icon(String(glyph),29)+'<span><b>'+label+'</b><small>'+detail+'</small></span>',()=>{openJournal(Number(tab));go('story')},'hub-shortcut hub-'+glyph,'aria-label="'+label+'"')).join('')+'</div>':''
   return (
     '<div class="carname">' +
     title(stats(c)) +
@@ -185,9 +228,9 @@ function garage() {
         storyLabel() +
         '</div>' +
         icon('arrow', 21),
-      () => go('story'),
+      () => {openJournal(0);go('story')},
       'mission',
-    ) +
+    ) + shortcuts +
     (p.owned.length > 1
       ? btn(icon('arrow', 35), cycle(-1), 'cycle back left', 'aria-label="Coche anterior"') +
         btn(icon('arrow', 35), cycle(1), 'cycle right', 'aria-label="Coche siguiente"')
@@ -203,15 +246,15 @@ function garage() {
     '%</div>' +
     '<nav>' +
     [
-      ['garage', 'Garaje'],
-      ['shop', 'Taller'],
-      ['style', 'Estética'],
-      ['dyno', 'Banco'],
-      ['world', 'Conducir'],
-      ['race', 'Correr'],
+      ['garage', 'Garaje','Compra y colección'],
+      ['shop', 'Taller','Motor y reparación'],
+      ['style', 'Estética','Diseña tu coche'],
+      ['dyno', 'Banco','Mide potencia'],
+      ['world', 'Conducir','Explora el mapa'],
+      ['race', 'Correr','Compite y gana'],
     ]
-      .map(([i, label]) =>
-        btn(icon(i, 46) + label, () => go(i === 'garage' ? 'market' : i), i === 'race' ? 'hot' : ''),
+      .map(([i, label, detail]) =>
+        btn(icon(i, 39) + '<span>'+label+'</span><small>'+detail+'</small>', () => go(i === 'garage' ? 'market' : i), i === 'race' ? 'hot' : '', 'aria-label="'+label+'"'),
       )
       .join('') +
     '</nav>'
@@ -346,6 +389,7 @@ function options() {
   )
 }
 function back() {
+  if(helpId)return closeHelp()
   if (scene) return toggle()
   if(page==='telemetry')return go('result')
   if(page==='history')return go('profile')
@@ -356,20 +400,22 @@ function render() {
   const old = ui.querySelector('.list')?.scrollTop || 0
   actions.length = 0
   if (scene) {
+    if(helpId){ui.innerHTML='';appendHelp();return}
     ui.innerHTML = paused
       ? '<div class="shade" style="top:0"><div class="panel" style="width:500px"><h2>Pausa</h2><div class="row">' +
         hot('Continuar', toggle) +
         btn('Salir al garaje', () => go('garage')) +
+        (guides[page]?btn('Cómo jugar',()=>openHelp(page)):'')+
         '</div></div></div>'
       : btn(
           ['dyno','motor','online'].includes(page) ? icon('arrow') : '<span class="bars"></span>',
           toggle,
           'pause ' + (['dyno','motor','online'].includes(page) ? 'back' : ''),
           'aria-label="' + (['dyno','motor','online'].includes(page) ? 'Volver' : 'Pausa') + '"',
-        )
+        ) + (['motor','dyno'].includes(page)?helpButton(page,'scene-help'):'')
     return
   }
-  if(page==='photo'){ui.innerHTML=photo();return}
+  if(page==='photo'){ui.innerHTML=photo()+helpButton('photo','scene-help');appendHelp();return}
   const home = page === 'garage'
   const bar =
     '<div class="bar">' +
@@ -396,6 +442,7 @@ function render() {
       '',
       'aria-label="Sonido"',
     ) +
+    helpButton() +
     btn(icon('settings', 30), () => go('settings'), '', 'aria-label="Ajustes"') +
     '</div></div>'
   ui.innerHTML =
@@ -427,6 +474,12 @@ function render() {
               )
             : page==='multi'?multiplayer(go,render,(id,factory)=>launch(id,()=>factory(ctx))):options())
   if (page === 'race') ui.querySelector('.panel')?.classList.add('options')
+  // Context-specific first-visit guides remain inline, never block a menu or an online race.
+  if(!(page==='story'&&ongoing())&&!home&&page!=='multi'){
+    const host=ui.querySelector('.shop-panel>.list,.side>.list')||ui.querySelector('.panel')
+    if(host)host.insertAdjacentHTML('afterbegin',guideInline(helpContext(),render))
+  }
+  appendHelp()
   const list = ui.querySelector('.list')
   if (list) list.scrollTop = old
 }
@@ -600,6 +653,13 @@ window.onkeydown = (e) => {
   unlock()
   if (e.code === 'Escape') {
     if (!e.repeat) back()
+    return
+  }
+  if(helpId){
+    if(e.code==='Tab'){
+      const entries=Array.from(ui.querySelectorAll<HTMLButtonElement>('.guide-dialog button:not(:disabled)'))
+      if(entries.length){e.preventDefault();const n=entries.indexOf(document.activeElement as HTMLButtonElement);entries[(n+(e.shiftKey?-1:1)+entries.length+(n<0&&e.shiftKey?1:0))%entries.length]?.focus()}
+    }
     return
   }
   if (bind) {

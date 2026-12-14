@@ -108,7 +108,16 @@ try {
     finishGuide(id)
   }
   assert(storage.has('redline96.guide.v1')||storage.has('redline96.preview.guide.v1'))
-  console.log('100 encargos locales: IDs, filtros, desbloqueo y cobro único; guías y resumen de Urdibai OK')
+  const { mechanicalHelp, tuningHelp, mechanicExplanation }=await server.ssrLoadModule('/src/mechanicsHelp.ts')
+  const { parts }=await server.ssrLoadModule('/src/physics.ts')
+  const { ranges }=await server.ssrLoadModule('/src/state.ts')
+  for(const part of parts){
+    assert(mechanicalHelp[part.id]?.every(Boolean),part.id)
+    assert(mechanicExplanation(part.id).includes('Ten en cuenta:'),part.id)
+  }
+  for(const key of Object.keys(ranges))assert(tuningHelp[key],key)
+  assert(tuningHelp.gear)
+  console.log('100 encargos locales: IDs, filtros, desbloqueo y cobro único; guías, 30 piezas y reglajes OK')
 } finally {
   await server.close()
 }

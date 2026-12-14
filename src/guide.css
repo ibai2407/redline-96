@@ -6,3 +6,21 @@
 .guide-dialog{max-height:92%;overflow:auto;width:min(620px,96%);padding:26px;background:#17243a;border:2px solid #78c4f8;border-top:6px solid #78c4f8;box-shadow:0 12px 70px #000b}
 .guide-dialog-head{display:flex;gap:15px;align-items:center;margin-bottom:15px}.guide-dialog-head h2{margin:4px 0 0}.guide-dialog small{color:#a7dcff}.guide-dialog h3{margin:10px 0}.guide-dialog p{font-size:22px;line-height:1.4}.guide-progress{display:flex;gap:5px;margin:12px 0}.guide-progress i{height:7px;background:#3a4b64;flex:1}.guide-progress .done{background:#79cfff}
 .tall .guide-inline,.shop-panel .guide-inline,.side .guide-inline{align-items:flex-start;flex-direction:column;gap:7px}.tall .guide-copy span{font-size:21px}.tall .guide-actions{width:100%;justify-content:flex-start}.tall .guide-actions button{min-height:58px;font-size:22px}
+
+.help-button{background:#263c59;color:#e5f4ff;border:1px solid #78bdf1;font:400 25px 'Russo One';text-shadow:none;min-width:50px}
+.help-new{position:absolute;top:5px;right:5px;width:8px;height:8px;background:#a5e5ff;box-shadow:0 0 7px #79cfff}
+.scene-help{position:absolute;top:12px;right:85px;width:60px;height:60px;z-index:4}
+.hub-shortcuts{position:absolute;top:188px;right:34px;width:min(460px,45%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.hub-shortcut{min-width:0;min-height:65px;padding:8px 7px;gap:6px;justify-content:flex-start;background:#132137;box-shadow:inset 0 0 0 1px #526987;text-align:left;text-transform:none;text-shadow:none}
+.hub-shortcut span{display:grid;gap:3px;min-width:0}.hub-shortcut b{font-size:23px}.hub-shortcut small{font:700 14px/1.1 'Chakra Petch';color:#d5e5f4;white-space:normal}
+.hub-jobs{box-shadow:inset 0 2px #79cfff}.hub-team{box-shadow:inset 0 2px #c5a2ff}.hub-cash{box-shadow:inset 0 2px #7ce6a9}
+nav button small{font:700 15px/1.1 'Chakra Petch';text-transform:none;color:#cdd8ea;letter-spacing:0}nav button.hot small{color:#fff3f4}
+.mechanic-explain{margin-top:7px;padding:7px 10px;background:#16263a;border-left:3px solid #79cfff;font-size:17px;line-height:1.35}
+.mechanic-explain summary{cursor:pointer;color:#a6ddff;font-weight:700;touch-action:manipulation;min-height:34px;display:list-item;padding:4px 0}
+.mechanic-explain div{padding:4px 0 2px;line-height:1.4}.tune-hint{display:block;color:#b9c9de;line-height:1.25;font-size:17px}
+.panel>.guide-inline{margin-bottom:13px}.list>.guide-inline{margin-bottom:3px}
+.shop-panel .list .guide-inline button,.side .list .guide-inline button{min-height:44px;font-size:19px;padding:8px 12px;justify-content:center}
+.guide-actions{max-width:48%}.tall .guide-actions,.shop-panel .guide-actions,.side .guide-actions{max-width:100%}
+.tall .hub-shortcuts{top:203px;right:3%;width:94%}.tall .hub-shortcut{min-height:72px}.tall .hub-shortcut small{font-size:17px}
+.tall .help-button{min-width:48px}.tall nav button small{font-size:18px}.tall .mechanic-explain,.tall .tune-hint{font-size:20px}
+@media (prefers-reduced-motion:reduce){.guide-inline,.guide-dialog,.hub-shortcut{transition:none!important}}

@@ -5,6 +5,7 @@ import { createCar, euro, notice, p } from './state'
 import { btn, hot, pay, tabs } from './ui'
 import type { Car } from './types'
 import './stock.css'
+import { mechanicExplanation } from './mechanicsHelp'
 
 // El soporte usa el formato Car para aprovechar la misma física y el visor 3D.
 // El id del soporte solo sirve para identificar motores de origen y hacer pruebas.
@@ -201,7 +202,7 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
         ' · ' +
         partLabel(key, Math.min(3, n + 1)) +
         '</h3>' +
-        (blocker || (n === 3 ? 'Nivel máximo' : partInfo(key, n + 1)))
+        (blocker || (n === 3 ? 'Nivel máximo' : partInfo(key, n + 1))) + mechanicExplanation(key)
       actions += storePart(selected, key, render)
       if (n)
         actions += btn('Vender nivel', () => {
@@ -238,7 +239,7 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
           ),
         )
         .join('')
-      description = '<h3>' + fault.name + ' · Desgaste ' + fault.wear.toFixed(1) + ' %</h3>' + fault.symptom
+      description = '<h3>' + fault.name + ' · Desgaste ' + fault.wear.toFixed(1) + ' %</h3>' + fault.symptom + mechanicExplanation(fault.id)
       const total = faults.reduce((sum, f) => sum + f.cost, 0)
       if (fault.cost) {
         const fixed = unit(selected)
@@ -517,7 +518,7 @@ function spares(
     if (!blocked) prediction = destination ? (fit(car, next)?.result ?? next) : next
     const detail = blocked ? '<span class="gold">' + blocked + '</span>' : partInfo(id, level)
     const state = wear || used ? 'Estado ' + Math.round(100 - Math.max(wear, used)) + ' %' : 'Nueva'
-    description = '<h3>' + partLabel(id, level) + ' · ' + state + '</h3>' + detail
+    description = '<h3>' + partLabel(id, level) + ' · ' + state + '</h3>' + detail + mechanicExplanation(id)
     if (buying) {
       actions = hot('Guardar pieza · ' + euro(price(selected)), () => {
         if (p.spares.length >= 200) return notice('Almacén lleno · Vende un recambio')

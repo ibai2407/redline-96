@@ -169,3 +169,9 @@
 .tall .team-cards{grid-template-columns:1fr}.tall .team-card{grid-template-columns:100px 1fr}.tall .business-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 .tall .job-card{align-items:flex-start;flex-wrap:wrap}.tall .job-reward{flex:1;justify-items:start;text-align:left;grid-template-columns:1fr 1fr;align-items:center}.tall .job-card-copy{flex-basis:100%}
 .tall .work-list{grid-template-columns:1fr}.tall .journey small{font-size:19px}.tall .journal-hero p{font-size:22px}
+
+/* The stage is scaled to its logical resolution. Do not use viewport height
+   for the nested scroll area; it would be much too short on a phone. */
+.panel:has(>.journey){height:94%;width:min(96%,1160px);display:flex;flex-direction:column;overflow:hidden;padding:18px}
+.journey{flex:1;max-height:100%}.journey section{flex:1;max-height:none;overflow:auto;min-height:0;display:grid;align-content:start;padding:0 4px 12px}
+.tall .journal-nav{gap:6px}.tall .journal-tab{min-height:76px}

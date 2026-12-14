@@ -34,3 +34,8 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 ## UX · Bloque 1: Central de Urdibai y Academia REDLINE
 - Identidades visuales, tarjetas, estados, recompensas, confianza, contabilidad y guías breves interactivas para Historia, Encargos, Equipo, Mensajes y Negocio. Guías reutilizables para el resto de interfaces, progreso de aprendizaje local independiente del guardado de campaña.
 - Añadidas regresiones de guías y resumen de oportunidades. Pendiente integrar accesos globales y validación de CI, visual y móvil.
+
+## UX · Bloque 2: ayuda contextual, atajos y aprendizaje mecánico
+- Accesos directos a Encargos, Equipo y Negocio desde garaje tras desbloquear Urdibai. Navegación con subtítulos, oportunidades y ayudas reabribles; guías inline no bloqueantes en menús y ayuda de escena local pausada en motor/banco/conducción. No se pausa ni altera una carrera online.
+- Explicaciones de función, beneficio y riesgos para las 30 piezas, servicio y recambios; indicaciones para todos los reglajes. Contenedores del teléfono ajustados al escenario escalado, navegación táctil y controles de ayuda con teclado.
+- Pendiente validar compilación, automatización de regresión, capturas y dispositivos físicos.
