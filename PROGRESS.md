@@ -49,3 +49,6 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 
 ## UX · Revisión de capturas y pulido
 - CI 49270956736 superó física, 24 trabajos, 100 encargos, 26 guías, 30 piezas, reglajes y recorridos en Chromium escritorio/móvil y WebKit móvil. Capturas revisadas: se redujo la ocupación de ayuda en listas densas, se destacan controles sugeridos y se dibuja un fotograma antes de retirar la carga en WebKit. Ampliadas comprobaciones de primer fotograma y ayuda compacta; pendiente segunda CI y publicación.
+
+## Escuela REDLINE · recorrido práctico de seis pasos
+- Nuevo tutorial opcional de ~5 minutos, con coche y saldo de prácticas temporales, compra real de admisión, carrera de 100 m con objetivos de calentamiento/salida, cobro de encargo, confianza y trabajo de cliente. Usa sistemas reales de física, encargos y presupuesto; no registra partidas ni telemetría de prácticas. Acceso inicial y repetición desde garaje/ajustes. Pendiente CI y comprobación visual.
