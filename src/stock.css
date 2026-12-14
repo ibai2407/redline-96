@@ -28,3 +28,14 @@
 .stock .buys {
   flex-wrap: wrap;
 }
+.stock #spare-target {
+  max-width: 60%;
+  font-size: 19px;
+}
+.stock > .tabs:nth-child(2) button {
+  padding-inline: 7px;
+}
+.tall .stock .stock-section button,
+.tall .stock .buys button {
+  font-size: 23px;
+}

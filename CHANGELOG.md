@@ -14,3 +14,8 @@
 - Las salas usan el servidor WebSocket de Render de la demo. Se ha retirado la dependencia PeerJS del cliente y se ha integrado el servidor en el árbol de desarrollo.
 - Se conservan el límite de espera de fuentes en Safari y la reprogramación del gráfico al girar el móvil.
 - Se recuperan aperturas, fotografía con cuatro iluminaciones, pintura libre por capas, telemetría y pruebas de la costa.
+
+## Almacén y mantenimiento
+- Tienda con 20 motores donantes, compra independiente, intercambio con conservación del motor saliente y de sus piezas, servicio individual y recambios desmontables.
+- El visor 3D permite presupuestar y reparar con desmontaje. Las propuestas del banco se prueban sin gasto.
+- Cinco configuraciones por coche, 12 trabajos para clientes, reconexión a salas y adaptación del retardo de entrada.

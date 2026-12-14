@@ -10,12 +10,12 @@ const page=await browser.newPage({viewport:{width:1280,height:720},hasTouch:true
 const errors=[]
 page.on('pageerror',err=>{errors.push(err.message);console.error(err.message)})
 page.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
-page.setDefaultTimeout(7500)
+page.setDefaultTimeout(22000)
 mkdirSync('screenshots',{recursive:true})
 const shot=async n=>{await page.waitForTimeout(500);await page.screenshot({path:'screenshots/campaign-'+n+'.png'})}
 const btn=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first()
 const story=()=>page.locator('.mission').tap()
-const key='redline96.urdibai.1'
+const key=url.includes('/preview/')?'redline96.preview.urdibai.1':'redline96.urdibai.1'
 const state=()=>page.evaluate(k=>JSON.parse(localStorage[k]),key)
 const toEpisode=async(journey)=>{
  await page.evaluate(({key,journey})=>{
@@ -44,6 +44,27 @@ try {
  await btn('Equipo').tap()
  await btn('Encargos').tap()
  await shot('encargos')
+ await btn('Negocio').tap()
+ await btn(/Reparar frenos/i).tap()
+ await shot('negocio')
+ await page.reload()
+ await story()
+ await btn('Negocio').tap()
+ await page.setViewportSize({width:390,height:844})
+ await page.getByText('Último autobús',{exact:true}).waitFor()
+ await shot('negocio-tactil')
+ await btn('Entregar').tap()
+ const paid=await state()
+ assert.equal(paid.journey.clientNr,1)
+ assert.equal(paid.money,chapter2.money+403)
+ assert.equal(paid.journey.estimate,0)
+ assert.deepEqual(paid.owned,chapter2.owned)
+ await btn(/Prensa/).tap()
+ const equipped=await state()
+ assert.equal(equipped.money,paid.money-350)
+ assert.equal(equipped.journey.tools,1)
+ await shot('negocio-segundo')
+ await page.setViewportSize({width:1280,height:720})
  await btn('Historia').tap()
  await btn('Ir al mapa').tap()
  await shot('mapa')

@@ -7,7 +7,7 @@
 - Conservar la campaña, la economía, el mundo y todas las carreras durante el desarrollo. Revisar rendimiento con cada lote.
 
 ## P1 · Taller, conducción y narrativa
-- Integrar almacén de motores, preparación independiente, reconstrucción, compatibilidad de montaje, perfiles de reglajes y servicio por componente.
+- Validar el nuevo almacén de recambios. Ampliar preparación de motores, compatibilidad de montaje y servicio por componente.
 - Revisar curvas, relaciones y tiempos por disciplina con datos contrastados. Profundizar en componentes individuales, durabilidad y geometría de suspensión.
 - Consolidar 43 perfiles y aperturas, editor de vinilos, foto, interiores, cinemáticas y vistas adicionales. Validar proporciones contra referencias.
 - Refinar modelos 3D por código de motor, accesorios, sincronización del sonido sintetizado y opciones de rendimiento. Ampliar el diagnóstico y la reparación con desmontaje.

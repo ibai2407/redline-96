@@ -229,8 +229,10 @@ function connect(isHost: boolean, code: string) {
     revision = ''
     onlineScore = [0, 0]
     if (room?.state === 'connected' && room.host) sendSetup()
-    if (running) route('multi')
-    else refresh()
+    if (running) {
+      route('multi')
+      notice('Conexión interrumpida. Manga anulada sin registrar tiempos.')
+    } else refresh()
   }
   room = new Room(isHost, code, changed, receive)
   clearInterval(uiPing)
@@ -356,7 +358,7 @@ function launch(data: RaceData, kind: 'local' | 'online' | 'watch' | 'ghost', id
         Array.isArray(msg[3]) &&
         msg[3].length <= 6 &&
         msg[3].every((n) => Number.isInteger(n) && n >= 0 && n < 2048) &&
-        remote.length - inputs.length < 60
+        remote.length - inputs.length < 90
       ) {
         remote.push(...msg[3])
         lastPacket = performance.now()
@@ -404,7 +406,10 @@ function launch(data: RaceData, kind: 'local' | 'online' | 'watch' | 'ghost', id
         tapped |= pair & ~(31 | (31 << 11))
         clock = Math.min(0.1, clock + dt)
         const start = local.length
-        while (clock >= 1 / 60 && local.length - inputs.length < 20) {
+        // Bound unsimulated input on slow links. Permit a little more
+        // jitter above 250 ms, without increasing the steady-state delay.
+        const lead = online ? Math.max(20, Math.min(40, Math.ceil(room!.rtt * 0.06) + 5)) : 20
+        while (clock >= 1 / 60 && local.length - inputs.length < lead) {
           clock -= 1 / 60
           local.push(held | tapped)
           tapped = 0
@@ -722,19 +727,17 @@ function updateLobby() {
      </div><small>El coche activo se comparte con tu rival. Servidor REDLINE · WebSocket seguro. Juega con alguien de confianza.${JSON.stringify(nowCar()).length > 12000 ? ' Se omitirá el vinilo por su tamaño.' : ''}</small>`
     )
   }
-  if (room.state === 'lost' || room.state === 'error') {
+  if (room.state === 'error') {
     return (
       heading +
       '<p>' +
       safeStatus(room.problem) +
       '</p><div class="row">' +
       btn('Volver', leave) +
-      (room.host && room.state === 'lost'
-        ? '<span class="kicker">Sala abierta · ' + room.code + '</span>'
-        : hot('Reconectar', () => {
-            const { host, code } = room!
-            connect(host, code)
-          })) +
+      hot('Reconectar', () => {
+        const { host, code } = room!
+        connect(host, code)
+      }) +
       '</div>'
     )
   }

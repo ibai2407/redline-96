@@ -7,6 +7,8 @@ import assert from 'node:assert/strict'
 // By default this suite never contacts a matchmaking service. Opt into the
 // two-client WebSocket race with "node tests/duels.mjs online".
 const online = process.argv[2] === 'online'
+const mobile = online && process.env.MOBILE === '1'
+const reconnect = online && process.env.DROP === '1'
 const url = process.env.URL || 'http://localhost:3000/'
 const browser =
   process.env.BROWSER === 'firefox'
@@ -16,7 +18,7 @@ const browser =
       : await chromium.launch({
           executablePath: process.env.CHROME || '/usr/bin/chromium',
         })
-const usePreview = url.includes('/preview/') && !process.env.FRONT_DIR
+const usePreview = (url.includes('/preview/') && !process.env.FRONT_DIR) || process.env.PREVIEW === '1'
 const key = usePreview ? 'redline96.preview.duels.v1' : 'redline96.duels.v1'
 const failures = []
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first()
@@ -37,7 +39,7 @@ const records = (page) => page.evaluate((k) => JSON.parse(localStorage[k]), key)
 async function client() {
   const page = await browser.newPage({
     serviceWorkers: process.env.FRONT_DIR ? 'block' : 'allow',
-    viewport: online ? { width: 1280, height: 720 } : { width: 390, height: 844 },
+    viewport: online && !mobile ? { width: 1280, height: 720 } : { width: 390, height: 844 },
     hasTouch: true,
     ignoreHTTPSErrors: process.env.TEST_PROXY_CERT === '1',
   })
@@ -137,6 +139,10 @@ async function local() {
     rec.result.map((r) => r.time),
   )
 }
+async function pointOnArt(page, x, y) {
+  const rect = await page.locator('#art').boundingBox()
+  return [rect.x + (x * rect.width) / 1280, rect.y + (y * rect.height) / 720]
+}
 async function network() {
   const pages = await Promise.all([client(), client()])
   const [host, guest] = pages
@@ -145,7 +151,7 @@ async function network() {
   const launch = async (name) => {
     await both((page) => button(page, name).tap())
     await both((page) => page.locator('.mp').waitFor({ state: 'hidden' }))
-    await both((page) => page.touchscreen.tap(625, 195))
+    await both(async (page) => page.touchscreen.tap(...(await pointOnArt(page, 625, 195))))
   }
   await both((page) => button(page, 'En línea').tap())
   await button(host, 'Crear sala').tap()
@@ -159,7 +165,7 @@ async function network() {
   const code = await host.locator('.mp-key').innerText()
   assert.match(code, /^[A-HJ-NP-Z2-9]{10}$/)
   const join = async () => {
-    await guest.locator('#mp-code').fill(code)
+    await guest.locator('#mp-code').fill(mobile ? code.slice(0, 5) + '-' + code.slice(5).toLowerCase() : code)
     await button(guest, 'Unirme').tap()
     await connected()
   }
@@ -175,15 +181,40 @@ async function network() {
       .filter({ hasText: /\d+ ms/ })
       .waitFor()
     console.log('Conexión WebSocket', await host.locator('#mp-latency').innerText())
+    if (mobile) {
+      await host.setViewportSize({ width: 844, height: 390 })
+      await guest.setViewportSize({ width: 915, height: 412 })
+    }
+    const fingers = []
+    const gas = async (page, id, pressed) => {
+      if (!mobile || process.env.BROWSER === 'webkit' || process.env.BROWSER === 'firefox')
+        return page.keyboard[pressed ? 'down' : 'up'](id ? 'ArrowUp' : 'w')
+      const cdp = (fingers[id] ??= await page.context().newCDPSession(page))
+      const [x, y] = await pointOnArt(page, id ? 1190 : 76, 627)
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: pressed ? 'touchStart' : 'touchEnd',
+        touchPoints: pressed ? [{ x, y, id: 0 }] : [],
+      })
+      if (!pressed) await cdp.detach()
+    }
+    if (reconnect) {
+      await guest.context().setOffline(true)
+      await guest.getByText('Sin conexión.', { exact: false }).first().waitFor()
+      await host.locator('.mp-key').waitFor()
+      await guest.context().setOffline(false)
+      await connected()
+      await guest.locator('.mp-settings').getByText('Lluvia', { exact: true }).waitFor()
+      console.log('Sala y opciones restauradas tras interrumpir la red de J2')
+    }
     await launch('Estoy listo')
     await both(async (page, id) => {
       await green(page)
-      await page.keyboard.down(id ? 'ArrowUp' : 'w')
+      await gas(page, id, true)
     })
     await host.waitForTimeout(1300)
     await shot(host, 'race')
     await both((page) => page.getByText('Verificado por ambos', { exact: false }).waitFor({ timeout: 60000 }))
-    await both((page, id) => page.keyboard.up(id ? 'ArrowUp' : 'w'))
+    await both((page, id) => gas(page, id, false))
     const recordsByClient = await both(records)
     assert.deepEqual(recordsByClient[0], recordsByClient[1])
     const [rec] = recordsByClient[0]

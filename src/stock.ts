@@ -32,16 +32,20 @@ function unit(source: Car): Car {
   return m
 }
 function fresh(body: Car, id: string) {
-  const support = swapPlan(body, id) ? body : cars.map((c) => createCar(c.id)).find((c) => swapPlan(c, id))!
+  const support = swapPlan(body, id) ? body : createCar(cars.find((c) => swapPlan(createCar(c.id), id))!.id)
   const motor = createCar(support.id)
   motor.swap = id
   motor.tune = baseTune(support.id, id)
   return motor
 }
 function fit(body: Car, motor: Car) {
-  const code = stats(motor).engine
+  const donor = swaps.find((m) => m.id === motor.swap) ?? cars.find((m) => m.id === motor.id)!
+  // Several physically different factory trims share a short engine name.
+  // Never obtain the stronger tune simply by moving the unit to another shell.
+  const same = (m: (typeof cars)[number]) =>
+    m.engine === donor.engine && m.hp === donor.hp && m.nm === donor.nm && m.limit === donor.limit
   const original = cars.find((c) => c.id === body.id)!
-  const id = original.engine === code ? '' : motor.swap || swaps.find((s) => s.engine === code)?.id
+  const id = same(original) ? '' : motor.swap || swaps.find(same)?.id
   if (id === undefined) return null
   const { limit, boost, launch, mixture, ecuTrim } = motor.tune
   const result: Car = {
@@ -76,9 +80,10 @@ function resale(motor: Car) {
 let mode = 0,
   index = 0,
   edit = 0,
-  component = 0
+  component = 0,
+  destination = 0
 export function resetStock() {
-  mode = index = edit = component = 0
+  mode = index = edit = component = destination = 0
 }
 
 export function stock(car: Car, head: string, render: () => void, view: (car: Car) => void) {
@@ -99,6 +104,12 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
     const list = document.querySelector<HTMLElement>('.stock .list')
     if (list) list.scrollTop = list.querySelector<HTMLElement>('.active')?.offsetTop || 0
   }
+  head += tabs(
+    ['Compatibles', 'Tienda', 'Almacén ' + p.motors.length, 'Recambios ' + p.spares.length],
+    mode,
+    (i) => show(i),
+  )
+  if (mode === 3) return spares(car, head, render, view, show)
   const list =
     mode === 2
       ? p.motors
@@ -106,9 +117,7 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
           .filter((x) => mode === 1 || (x.id !== car.swap && swapPlan(car, x.id)))
           .map((x) => fresh(car, x.id))
   if (mode === 0 && car.swap) list.unshift(createCar(car.id))
-  const selected = list[index]
-  if (!selected && list.length) return stockAfterReset(car, head, render, view)
-  head += tabs(['Compatibles', 'Tienda', 'Almacén ' + p.motors.length], mode, show)
+  const selected = list[index] ?? list[0]
   function chooseMotor(i: number) {
     index = i
     render()
@@ -163,13 +172,7 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
           ),
         )
         .join('')
-      const blocker =
-        ['intercooler', 'wastegate', 'blowoff'].includes(key) && !s.boost
-          ? 'Necesitas sobrealimentación'
-          : ['turbo', 'twin', 'supercharger'].includes(key) &&
-              ['turbo', 'twin', 'supercharger'].some((other) => other !== key && selected.parts[other])
-            ? 'Desmonta el kit de presión existente'
-            : ''
+      const blocker = requirement(selected, key)
       const updated = unit(selected)
       if (n < 3 && !blocker) {
         updated.parts[key] = n + 1
@@ -195,6 +198,7 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
         partLabel(key, Math.min(3, n + 1)) +
         '</h3>' +
         (blocker || (n === 3 ? 'Nivel máximo' : partInfo(key, n + 1)))
+      actions += storePart(selected, key, render)
       if (n)
         actions += btn('Vender nivel', () => {
           const refund = Math.floor(part.price * n * (selected.used?.[key] ? 0.2 : 0.48))
@@ -260,6 +264,7 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
             'Motor reconstruido',
           ),
         )
+      actions += btn('Banco 3D', () => view(selected))
     }
   } else {
     rows = list
@@ -355,10 +360,18 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
       }
     }
   }
-  const lab = comparison(reference, prediction, label, feature, view)
+  return stockBody(
+    comparison(reference, prediction, label, feature, view).body,
+    head,
+    rows,
+    description,
+    actions,
+  )
+}
+function stockBody(analysis: string, head: string, rows: string, description: string, actions: string) {
   return (
     '<div class="tuning">' +
-    lab.body +
+    analysis +
     '<section class="shop-panel stock">' +
     head +
     '<div class="list">' +
@@ -370,7 +383,184 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
     '</div></section></div>'
   )
 }
-function stockAfterReset(...args: Parameters<typeof stock>): string {
-  resetStock()
-  return stock(...args)
+
+type Spare = (typeof p.spares)[number]
+function installed(car: Car, id: string): Spare {
+  return { id, level: car.parts[id] || 0, used: car.used?.[id] || 0, wear: car.wear?.[id] || 0 }
+}
+function replace(car: Car, part: Spare) {
+  const { id, level, wear, used } = part
+  const next = { ...car, parts: { ...car.parts }, wear: { ...car.wear }, used: { ...car.used } }
+  if (level) next.parts[id] = level
+  else delete next.parts[id]
+  if (used) next.used[id] = used
+  else delete next.used[id]
+  if (wear) next.wear[id] = wear
+  else delete next.wear[id]
+  return next
+}
+export function storePart(car: Car, id: string, render: () => void) {
+  const piece = installed(car, id)
+  if (!piece.level) return ''
+  return btn('Desmontar', () => {
+    if (p.spares.length >= 200) return notice('Almacén lleno · Vende un recambio')
+    const cost = diagnosis(car).find((f) => f.id === id)?.cost || 0
+    if (
+      cost &&
+      !confirm('¿Preparar el recambio de serie por ' + euro(cost) + ' y guardar la pieza desmontada?')
+    )
+      return
+    pay(
+      cost,
+      () => {
+        p.spares.push(piece)
+        Object.assign(car, replace(car, { id, level: 0, wear: 0, used: 0 }))
+        render()
+      },
+      'Recambio guardado en Swaps',
+    )
+  })
+}
+function requirement(target: Car, key: string) {
+  const s = stats(target)
+  if (s.sound === 'rotary' && ['pistons', 'rods', 'crank', 'cams', 'head'].includes(key))
+    return 'El rotativo no usa este componente'
+  if (['intercooler', 'wastegate', 'blowoff'].includes(key) && !s.boost) return 'Necesitas sobrealimentación'
+  const pressure = ['turbo', 'twin', 'supercharger']
+  if (pressure.includes(key) && pressure.some((other) => other !== key && target.parts[other]))
+    return 'Desmonta el kit de presión existente'
+  return ''
+}
+
+function spares(
+  car: Car,
+  head: string,
+  render: () => void,
+  view: (car: Car) => void,
+  show: (tab: number, i?: number, next?: number) => void,
+) {
+  const buying = edit === 1
+  const list = buying ? parts.map(({ id }) => ({ id, level: component + 1, wear: 0, used: 0 })) : p.spares
+  const selected = list[index]
+  if (!p.motors[destination - 1]) destination = 0
+  const target = destination === 0 ? car : p.motors[destination - 1]
+  const name = stats(target)
+  const targetNames = [
+    'Coche · ' + stats(car).name,
+    ...p.motors.map((c, i) => '#' + (i + 1) + ' · ' + stats(c).engine),
+  ]
+  const choose = btn(buying ? 'Mis recambios' : 'Comprar pieza', () => show(3, 0, buying ? 0 : 1))
+  head +=
+    '<div class="stock-section">' +
+    choose +
+    '<select id="spare-target" aria-label="Destino del recambio">' +
+    targetNames
+      .map(
+        (x, i) =>
+          '<option value="' + i + '" ' + (i === destination ? 'selected' : '') + '>' + x + '</option>',
+      )
+      .join('') +
+    '</select></div>'
+  queueMicrotask(() => {
+    const el = document.querySelector<HTMLSelectElement>('#spare-target')
+    if (el)
+      el.onchange = () => {
+        destination = +el.value
+        render()
+      }
+  })
+  if (buying)
+    head += tabs(['Nivel 1', 'Nivel 2', 'Nivel 3'], component, (i) => {
+      component = i
+      render()
+    })
+  const price = (part: Spare) =>
+    (parts.find((x) => x.id === part.id)!.price * part.level * (part.level + 1)) / 2
+  const def = (part: Spare) => parts.find((x) => x.id === part.id)!
+  const reference = destination ? (fit(car, target)?.result ?? target) : target
+  let prediction = reference,
+    heading = 'Recambios',
+    description = 'Desmonta una mejora del coche o del motor para guardarla aquí.',
+    actions = ''
+  let rows = list
+    .map((part, i) =>
+      btn(
+        '<span>' +
+          def(part).name +
+          ' · ' +
+          part.level +
+          '</span><span>' +
+          (buying ? euro(price(part)) : partLabel(part.id, part.level)) +
+          '</span>',
+        () => {
+          index = i
+          render()
+        },
+        index === i ? 'active' : '',
+      ),
+    )
+    .join('')
+  if (!selected)
+    rows =
+      '<h3>Estantería vacía</h3><p>Guarda hasta 200 recambios. Puedes montarlos en el coche activo o en un motor del almacén.</p>'
+  else {
+    const { id, level, wear, used } = selected
+    heading = def(selected).name
+    const blocked =
+      destination && !engineKeys.has(id) ? 'Esta pieza se monta en el coche' : requirement(target, id)
+    const prev = installed(target, id)
+    const next = replace(target, selected)
+    if (!blocked) prediction = destination ? (fit(car, next)?.result ?? next) : next
+    const detail = blocked ? '<span class="gold">' + blocked + '</span>' : partInfo(id, level)
+    const state = wear || used ? 'Estado ' + Math.round(100 - Math.max(wear, used)) + ' %' : 'Nueva'
+    description = '<h3>' + partLabel(id, level) + ' · ' + state + '</h3>' + detail
+    if (buying) {
+      actions = hot('Guardar pieza · ' + euro(price(selected)), () => {
+        if (p.spares.length >= 200) return notice('Almacén lleno · Vende un recambio')
+        pay(
+          price(selected),
+          () => {
+            p.spares.push(selected)
+            show(3, p.spares.length - 1)
+          },
+          'Recambio guardado',
+        )
+      })
+    } else {
+      const offer = Math.floor(price(selected) * (used ? 0.23 : 0.53) * (1 - wear * 0.008))
+      actions = btn('Vender · ' + euro(offer), () => {
+        if (confirm('¿Vender ' + partLabel(id, level) + ' por ' + euro(offer) + '?'))
+          pay(
+            -offer,
+            () => {
+              p.spares.splice(index, 1)
+              show(3)
+            },
+            'Recambio vendido',
+          )
+      })
+      if (!blocked) {
+        if (prev.level) description += '<br>Se guarda ' + partLabel(id, prev.level)
+        actions += hot((prev.level ? 'Intercambiar' : 'Montar') + ' · ' + name.engine, () => {
+          pay(
+            0,
+            () => {
+              if (prev.level) p.spares[index] = prev
+              else p.spares.splice(index, 1)
+              Object.assign(target, next)
+              show(3, Math.max(0, Math.min(index, p.spares.length - 1)))
+            },
+            'Recambio instalado en ' + name.engine,
+          )
+        })
+      }
+    }
+  }
+  return stockBody(
+    comparison(reference, prediction, heading, selected?.id || 'swap', view).body,
+    head,
+    rows,
+    description,
+    actions,
+  )
 }

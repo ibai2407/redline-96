@@ -4,14 +4,17 @@ const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const token = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(10)), (n) => alphabet[n & 31]).join('')
 export type Message = unknown[]
-type Status = 'opening' | 'waiting' | 'dialling' | 'connected' | 'lost' | 'error'
+type Status = 'opening' | 'waiting' | 'dialling' | 'connected' | 'retry' | 'error'
 export class Room {
   private socket?: WebSocket
   private deadline = 0
   private keepalive = 0
   private closed = false
   private lastSeen = 0
-  private generation = 0
+  private wakeTimer = 0
+  private failures = 0
+  private admitted = false
+  private giveUpAt = 0
   rtt = -1
   state: Status = 'opening'
   problem = ''
@@ -21,21 +24,72 @@ export class Room {
     private change: () => void,
     private receive: (data: Message) => void,
   ) {
-    this.deadline = window.setTimeout(() => this.fail('El servidor de salas no responde.'), 100000)
+    window.addEventListener('offline', this.disconnected)
+    window.addEventListener('online', this.wake)
+    this.giveUpAt = Date.now() + 100000
+    this.dial()
+  }
+  private disconnected = () => {
+    if (!this.closed && this.state !== 'retry') this.retry()
+  }
+  private wake = () => {
+    if (!this.closed && this.state === 'retry' && navigator.onLine) this.dial()
+  }
+  private dial() {
+    clearTimeout(this.wakeTimer)
+    if (this.closed) return
+    if (!this.giveUpAt) this.giveUpAt = Date.now() + 60000
+    const left = this.giveUpAt - Date.now()
+    if (left <= 0) return this.fail('El servidor de salas no responde. Comprueba tu conexión.')
+    this.deadline = window.setTimeout(() => this.fail('El servidor de salas no responde.'), left)
+    this.state = 'opening'
     void this.open().catch(() => this.fail('No se pudo acceder al servidor online.'))
+    if (this.failures) this.change()
+  }
+  // Mobile interfaces can vanish during WiFi/LTE transitions. A dropped race
+  // is never resumed from missing inputs: both drivers return to the lobby.
+  private retry() {
+    if (this.closed) return
+    this.release()
+    if (!this.giveUpAt) this.giveUpAt = Date.now() + 60000
+    const left = this.giveUpAt - Date.now()
+    if (left <= 0) return this.fail('No se pudo recuperar la sala. Reconecta o crea otra sala.')
+    this.state = 'retry'
+    this.rtt = -1
+    this.problem = navigator.onLine
+      ? 'Conexión interrumpida. Reintentando…'
+      : 'Sin conexión. Recuperaremos la sala cuando vuelva la red.'
+    const delay = Math.min(8000, 1000 * 2 ** this.failures++)
+    this.wakeTimer = window.setTimeout(
+      () => {
+        if (navigator.onLine) this.dial()
+        else this.retry()
+      },
+      Math.min(delay, left),
+    )
+    this.change()
+  }
+  private joined() {
+    clearTimeout(this.deadline)
+    clearInterval(this.keepalive)
+    this.admitted = true
+    this.giveUpAt = this.failures = 0
+    this.rtt = -1
   }
   private async open() {
-    const generation = ++this.generation
     // Set via the build environment; not a secret.
     const endpoint =
       (import.meta.env.VITE_REDLINE_RELAY_URL as string | undefined) ||
       'wss://redline96-online.onrender.com/ws'
-    if (!endpoint || !/^wss:\/\//.test(endpoint)) {
+    const devLocal = import.meta.env.DEV && /^ws:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/ws$/.test(endpoint)
+    if (!devLocal && !/^wss:\/\//.test(endpoint)) {
       this.fail('Servidor online todavía no configurado.')
       return
     }
-    if (this.closed || generation !== this.generation) return
-    this.problem = 'Conectando al servidor REDLINE… Puede estar arrancando.'
+    if (this.closed) return
+    this.problem = this.failures
+      ? 'Recuperando conexión con la sala…'
+      : 'Conectando al servidor REDLINE… Puede estar arrancando.'
     const socket = (this.socket = new WebSocket(endpoint))
     socket.onopen = () => {
       if (this.closed || this.socket !== socket) return
@@ -69,23 +123,28 @@ export class Room {
         return
       }
       if (packet?.type === 'error') {
-        this.fail(String(packet.message || 'Sala no disponible.'))
+        // A previous connection may still occupy our seat until the relay
+        // detects the close. Never retry a fresh invalid code or a deliberate exit.
+        const reason = String(packet.message || 'Sala no disponible.')
+        if (
+          this.admitted &&
+          this.failures &&
+          /^(Código ocupado|La sala está ocupada|Sala no encontrada)/.test(reason)
+        )
+          this.retry()
+        else this.fail(reason)
         return
       }
       if (packet?.type === 'waiting') {
-        clearTimeout(this.deadline)
-        clearInterval(this.keepalive)
+        this.joined()
         this.state = 'waiting'
-        this.rtt = -1
         this.problem = String(packet.message || '')
         this.change()
         return
       }
       if (packet?.type === 'paired') {
-        clearTimeout(this.deadline)
-        clearInterval(this.keepalive)
+        this.joined()
         this.state = 'connected'
-        this.rtt = -1
         this.problem = ''
         this.lastSeen = performance.now()
         this.change()
@@ -114,10 +173,10 @@ export class Room {
       }
     }
     socket.onerror = () => {
-      if (!this.closed && this.socket === socket) this.fail('No se pudo conectar al servidor WebSocket.')
+      if (!this.closed && this.socket === socket) this.retry()
     }
     socket.onclose = () => {
-      if (!this.closed && this.socket === socket) this.fail('Se perdió la conexión con el servidor.')
+      if (!this.closed && this.socket === socket) this.retry()
     }
   }
   private fail(reason: string) {
@@ -143,6 +202,12 @@ export class Room {
   close() {
     if (this.closed) return
     this.closed = true
+    window.removeEventListener('offline', this.disconnected)
+    window.removeEventListener('online', this.wake)
+    this.release()
+  }
+  private release() {
+    clearTimeout(this.wakeTimer)
     clearTimeout(this.deadline)
     clearInterval(this.keepalive)
     const socket = this.socket

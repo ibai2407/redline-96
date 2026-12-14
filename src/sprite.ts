@@ -129,6 +129,19 @@ function vinyl(key?: string) {
   return undefined
 }
 
+// Sample the profile contour where the bonnet crosses each accessory.
+// Pop-up headlights have their own hinges forward of the leading edge.
+function bonnetY(p:Shape,x:number) {
+  const edge=p.top
+  for(let i=2;i<edge.length;i+=2){
+    if(edge[i-2]<=x&&x<=edge[i]&&edge[i]>edge[i-2]){
+      return Math.round(edge[i-1]+(x-edge[i-2])*(edge[i+1]-edge[i-1])/(edge[i]-edge[i-2]))
+    }
+  }
+  return p.sill
+}
+const bonnetEnd=(id:string)=>has(id,'ae86 rx7 mx5')?194:215
+
 function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) {
   ctx.translate(8, 31)
   const { box, disc, poly, line } = brush(ctx)
@@ -163,7 +176,7 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
     wine = paint(0.58),
     dark = paint(0.78)
   const roofY = Math.min(...top.filter((_, i) => i % 2))
-  const tip = top.length - 8
+
   const body = [...top, ...profile.bottom ?? [ 222, 44, 221, 55, 218, 58, 210, 59, 25, 59, 4, 56, 1, 53, 1, 44]]
   // Shadowed chassis, exhaust, and base paint.
   box(ink, 21, 49, 185, 11)
@@ -287,22 +300,27 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
     line(sun, 61, roofY + 3, 114, roofY + 3)
     ctx.globalCompositeOperation = 'source-over'
   }
+  const hoodL=screen[4]+1,hoodR=bonnetEnd(id)
+  const contourY=(x:number)=>bonnetY(profile,x)
+  const ridge=[hoodL,hoodL+10,hoodL+23,hoodL+30,hoodR].map(x=>[x,contourY(x)])
+  const path=(dy:number)=>ridge.flatMap(([x,y])=>[x,y+dy])
+  ctx.globalCompositeOperation='source-atop'
   if (f.hood === 1) {
-    const index=top.findIndex((x,i)=>i%2===0&&x>153)
-    const start=index>=0?index:tip-2
-    poly(trim,...top.slice(start,top.length-2),211,34,top[start],s+4)
-    line(steel,top[start],top[start+1]+1,194,top[start+1]+4,210,34)
+    poly(trim,...path(1),hoodR-3,contourY(hoodR)+3,hoodL,s+5)
+    line(steel,...path(1))
+    line('#85849d',hoodL+6,contourY(hoodL+6)+1,hoodL+16,contourY(hoodL+16)+1)
+  } else {
+    line(hot,...path(1))
   }
+  line(dark,...path(3))
   if (f.hood === 2) {
-    for (let i = 0; i < 3; i++) {
-      const x = 172 + i * 8
-      line(ink, x, 30, x + 3, 28, x + 5, 29, x + 3, 30, x, 30)
-      box(hot, x, 31, 6)
+    for(let i=0;i<3;i++){
+      const x=hoodL+9+i*8,y=contourY(x)
+      line(ink,x,y+2,x+2,y+1,x+6,y+1,x+4,y+2,x,y+2)
+      line(hot,x,y+3,x+4,y+3)
     }
   }
-  line(f.hood === 1 ? steel : hot, 162, s + 3, 203, 31)
-  line(dark, 160, s + 1, 166, s + 2, 213, 32)
-  line(hot, 205, 31, 212, 32)
+  ctx.globalCompositeOperation='source-over'
   // Glass and the interior are clipped as a separate raster layer.
   const glass = slab(224, 65),
     g = glass.getContext('2d')!
@@ -589,16 +607,25 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
           box(ice, x + dx, y)
         }
     }
-    disc(ink, x, 55, 17)
+    // Only the upper arch moves with the shell. The tyre itself must never
+    // be duplicated below the contact patch by a lowered or pitching body.
+    for(let y=-17;y<0;y++){
+      const half=Math.round(Math.sqrt(289-y*y))
+      box(ink,x-half,55+y,half*2+1)
+    }
     box(ink, x - 17, 54, 35, kit ? 9 : 6)
     if (kit) box(ink, x - 15, 60, 31, 3)
   }
   // Factory lip, optional ducktail or supported track wing.
 
-  const h = id === 'escort' ? 22 : ht ? roofY + 4 : id === 'mx5' ? 27 : top[3] - 2
-  const k = id === 'escort' ? 5 : id === 'compact' ? 31 : ht ? Math.max(top[4], top[6]) : 4
+  // Wing supports must both sit behind the hatch hinge or the spoiler
+  // would split when opening a compact's tailgate.
+  const hinge=lids[id]
+  const onRoof=ht&&id!=='escort'&&id!=='kadett'
+  const h=onRoof?hinge[1]-1:hinge[hinge.length-1]-2
+  const k=onRoof?Math.max(3,hinge[0]-15):4
   if(f.wing===2){
-    const H = id === 'escort' ? 5 : ht ? Math.max(-12, h - 6) : h - (id === 'm3e30' ? 7 : 11)
+    const H = id === 'escort' ? 5 : onRoof ? h - 6 : h - (id === 'm3e30' ? 7 : 11)
     const color = f.wing === 2 ? trim : enamel
     poly(ink, k + 2, H, k + 6, H, k + 14, h + 1, k + 7, h + 1)
     poly(color, k + 3, H, k + 5, H, k + 12, h, k + 8, h)
@@ -613,6 +640,37 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
     poly(ink, k - 10, h - 6, k + 12, h - 2, k + 12, h + 2, k - 2, h + 3)
     poly(enamel, k - 8, h - 5, k + 11, h - 1, k + 10, h + 1, k - 1, h + 2)
     line(hot, k - 7, h - 5, k + 9, h - 2)
+  }
+  // Damage travels with the actual doors and glass. Quantise the damage
+  // stage in the sprite cache rather than repainting each percentage point.
+  if(car.damage>=25){
+    ctx.globalCompositeOperation='source-atop'
+    const scuff=front-55
+    line('#654757',scuff,46,scuff+12,44,scuff+9,46,scuff+18,45)
+    line('#ceb8bb',scuff+2,46,scuff+7,45,scuff+12,45)
+    line('#363047',scuff+4,49,scuff+10,47,scuff+16,47)
+    box(steel,scuff+12,48,2)
+    if(car.damage>=50){
+      box('#95544b',71,54,10,3);box('#673c3d',74,52,5,4);box('#a35c3c',79,51,2,3)
+      line(steel,77,52,78,56,89,55)
+      // No side glass on the open-top Roadster.
+      if(id!=='mx5'){
+        line('#342936',112,21,115,17,116,14,121,13)
+        line('#bacadb',113,21,116,17,117,14,122,13)
+        line('#daebf9',116,17,120,18,121,22)
+      }
+      const lampY=(profile.head?.[3]||32)+1
+      box('#443c4a',216,lampY,3,4)
+      line('#808497',215,lampY+4,218,lampY+2,219,lampY)
+    }
+    if(car.damage>=75){
+      poly(trim,205,49,214,44,222,48,218,58,208,55)
+      line(steel,206,49,213,45,220,48,212,51,218,56)
+      line('#b3b6c4',210,48,216,47,219,49)
+      line(wine,203,52,208,47,216,55)
+      line('#7a4349',20,49,24,46,26,45,32,41)
+    }
+    ctx.globalCompositeOperation='source-over'
   }
 }
 
@@ -824,8 +882,8 @@ function drawBoot(ctx:Ctx,car:Car,body:HTMLCanvasElement,t:number){
 function drawBonnet(ctx:Ctx,car:Car,p:Shape,t:number){
  const {line,poly,box,disc}=brush(ctx)
  const backwards=has(car.id,'e30 m3e30')
- const left=p.screen[4]+1,right=215
- const leftY=p.screen[5]+1,rightY=(p.head?.[3]??32)-1
+ const left=p.screen[4]+1,right=bonnetEnd(car.id)
+ const leftY=bonnetY(p,left)+1,rightY=bonnetY(p,right)+1
  const x=backwards?right:left,y=backwards?rightY:leftY
  const end=backwards?left:right,endY=backwards?leftY:rightY
  const a=t*(backwards?1.12:-1.17),c=Math.cos(a),s=Math.sin(a)
@@ -990,6 +1048,7 @@ export function drawCar(
     look.bumper,
     look.skirts,
     look.fender,
+    Math.floor(car.damage/25),
   ].join('/')
   const body = cached(shellKey, 248, 111, (c) => paintBody(c, car, profile, art))
   ctx.save()
@@ -1020,22 +1079,6 @@ export function drawCar(
     } else raised(ctx)
   } else ctx.drawImage(body,-8,-31)
   if (look.plate&&look.plate!=='BI 0096') drawPlate(ctx, look.plate, Math.min(24, profile.wheels[0] - 22))
-  if (car.damage >= 25) {
-    const { box, line } = brush(ctx)
-    line('#9a8188', 129, 46, 141, 44, 138, 46, 147, 45)
-    line('#363047', 133, 49, 139, 47, 145, 47)
-    box(steel, 141, 48, 2)
-    if (car.damage >= 50) {
-      box('#95544b', 71, 54, 10, 3)
-      box('#673c3d', 74, 52, 5, 4)
-      box('#a35c3c', 79, 51, 2, 3)
-      line(steel, 77, 52, 78, 56, 89, 55)
-      line('#342936', 112, 21, 115, 17, 116, 14, 121, 13)
-      line('#bacadb', 113, 21, 116, 17, 117, 14, 122, 13)
-      line('#daebf9', 116, 17, 120, 18, 121, 22)
-      box('#443c4a', 219, 35, 3, 5)
-    }
-  }
   if (rotation && look.finish !== 1) {
     const { box } = brush(ctx)
     const p = Math.round(235 - ((rotation * 4) % 254))
@@ -1055,13 +1098,25 @@ export function drawCar(
     36,
     (c) => rim(c, 11 + look.radius, look.rims, (phase * Math.PI) / 16, look.rimWidth, look.spacers,profile.spokes??8,has(car.id,'clio sti')),
   )
-  const camber = Math.round((car.tune.camber || 0) * -0.6)
+  const camber = Math.round((car.tune.camber || 0) * -0.4)
+  const widthEffect=Math.round(((car.tune.width??205)-205)/60)
+  const toe=Math.round((car.tune.toe??0)*2)
   for (const center of profile.wheels) {
-    ctx.drawImage(wheel, center - 18, -34, 36, 36 - camber)
-    if (camber) {
-      const { box } = brush(ctx)
-      box(ink, center - 7, -3 - camber, 15, camber + 3)
-      box('#292333', center - 4, -camber, 9)
+    const skew=center===profile.wheels[1]?toe:0
+    const {box,line}=brush(ctx)
+    // Show a strip of tread for toe-in / toe-out without moving the hub.
+    if(skew){
+      const sign=Math.sign(skew)
+      for(let j=0;j<Math.abs(skew);j++){
+        const side=center+sign*(16+j)
+        line(ink,side-3*sign,-26,side,-21,side,-11,side-3*sign,-6)
+        for(let y=-21;y<=-11;y+=3)box('#4b4754',side,y)
+      }
+    }
+    ctx.drawImage(wheel,center-18-widthEffect,-34+camber,36+widthEffect*2,36-camber)
+    if(camber){
+      line(ink,center-8,-2,center-5,0,center+5,0,center+8,-2)
+      line('#343346',center-5,-camber,center+5,-camber)
     }
   }
   if (flame) {

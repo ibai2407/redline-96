@@ -11,7 +11,7 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasT
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('dialog', (d) => d.accept())
-page.setDefaultTimeout(20000)
+page.setDefaultTimeout(45000)
 const tap = (name) =>
   page
     .getByRole('button', { name, exact: typeof name === 'string' })

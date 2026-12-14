@@ -8,7 +8,7 @@ import {profiles,setupFor,geometry} from './setups'
 import {diagnosis,repair as fixPart} from './condition'
 import {comparison} from './compare'
 import { icon } from './icons'
-import {stock,resetStock} from './stock'
+import {stock,resetStock,storePart} from './stock'
 import { vinylEditor } from './vinyl'
 
 const cosmetics: Record<string, string[]> = {
@@ -264,6 +264,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
       feature=part.id
       const level=n===3?2:n+1
       foot='<h3>'+partLabel(part.id,n)+' → '+partLabel(part.id,level)+condition+'</h3>'+partInfo(part.id,level)+'<br><small>'+part.desc+'</small>'
+      end+=storePart(car,part.id,render)
       const sell = Math.floor(part.price * n * (wear ? 0.25 : 0.6))
       if (n)
         end += btn('Vender nivel · ' + euro(sell), () =>
