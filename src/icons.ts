@@ -76,9 +76,6 @@ const shapes: Record<string, string[]> = {
     blue,
     'M2 15h1v8H2z',
   ],
-  jobs: ['#87c9ff','M4 3h16v19H4z','#243d61','M6 6h12v14H6z','#f4fbff','M9 1h6v4H9zm-1 7h3v2H8zm4 0h4v2h-4zm-4 5h3v2H8zm4 0h4v2h-4zm-4 5h8v1H8z'],
-  team: ['#ba98ff','M8 3h8v8H8zM6 12h12v3h3v7H3v-7h3z','#7457a3','M1 6h5v6H1zm17 0h5v6h-5zM0 13h3v8H0zm21 0h3v8h-3z','#f4fbff','M10 6h1v2h-1zm3 0h1v2h-1zM9 16h6v4H9z'],
-  message: ['#ffcc7b','M2 3h20v15H9l-5 5v-5H2z','#4b3849','M5 6h14v9H5z','#f4fbff','M7 8h10v2H7zm0 4h7v1H7z'],
   cash: [
     '#299e69',
     'M1 8h22v11H1z',

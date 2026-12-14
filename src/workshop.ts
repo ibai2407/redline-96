@@ -10,7 +10,6 @@ import {comparison} from './compare'
 import { icon } from './icons'
 import {stock,resetStock,storePart,requirement,wearKey} from './stock'
 import { vinylEditor } from './vinyl'
-import { mechanicExplanation, tuningHelp } from './mechanicsHelp'
 
 const cosmetics: Record<string, string[]> = {
   rims: ['Llantas', 'De serie', 'Seis radios', 'Dorada'],
@@ -39,7 +38,6 @@ let profile=0
 let editing=false
 let draft: Car
 export let preview: Car
-export function workshopGuide(page:string){return page==='shop'?['shop','stock','tuning','service'][tab]||'shop':page}
 export function resetWorkshop(page: string) {
   profile=0
   resetStock()
@@ -264,7 +262,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
       caption=part.name+' · '+(blocker?'Incompatible':n===3?'Desmontar':('Niv. '+(n+1)))
       feature=part.id
       const level=n===3?2:n+1
-      foot='<h3>'+partLabel(part.id,n)+' → '+partLabel(part.id,level)+condition+'</h3>'+partInfo(part.id,level)+'<br><small>'+part.desc+'</small>'+mechanicExplanation(part.id)
+      foot='<h3>'+partLabel(part.id,n)+' → '+partLabel(part.id,level)+condition+'</h3>'+partInfo(part.id,level)+'<br><small>'+part.desc+'</small>'
       end+=storePart(car,part.id,render)
       const sell = Math.floor(part.price * n * (wear ? 0.25 : 0.6))
       if (n)
@@ -334,7 +332,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         step: number,
         u: string,
       ) =>
-        `<label class="item" style="display:block"><div class="split">${name}<span>${v} ${u}</span></div><input type="range" aria-label="${name}" min="${min}" max="${max}" step="${step}" value="${v}" data-tune="${k}" data-unit="${u}"><small class="tune-hint">${tuningHelp[k]||tuningHelp.gear}</small></label>`
+        `<label class="item" style="display:block"><div class="split">${name}<span>${v} ${u}</span></div><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-tune="${k}" data-unit="${u}"></label>`
       main =
         Object.entries(ranges)
           .map(([k, [name, a, b, d, u]]) => slider(k, Number(t[k as keyof Tune]), name, a, b, d, u))
@@ -434,7 +432,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         ()=>{sel=i;render()},sel===i?'active':'')).join('')
       if(chosen){
         const bill=worn.reduce((total,x)=>total+x.cost,0)
-        foot='<h3>'+chosen.code+' · '+chosen.name+'</h3>'+chosen.symptom+' · '+chosen.wear.toFixed(1)+' % de desgaste'+mechanicExplanation(chosen.id)
+        foot='<h3>'+chosen.code+' · '+chosen.name+'</h3>'+chosen.symptom+' · '+chosen.wear.toFixed(1)+' % de desgaste'
         end=hot('Reparar · '+euro(chosen.cost),()=>pay(chosen.cost,()=>{fixPart(car,chosen.id);sel=0;render()},'Reparación realizada'))
         if(worn.length>1)end+=btn('Revisar todos · '+euro(bill),()=>pay(bill,()=>{for(const x of worn)fixPart(car,x.id);sel=0;render()},'Sistemas revisados'))
       }else foot='Sin desgaste en los sistemas inspeccionados. Los daños de carrocería y piezas de segunda mano se presupuestan por separado.'

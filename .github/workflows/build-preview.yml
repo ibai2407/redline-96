@@ -18,18 +18,6 @@ jobs:
           find src -type f -name '*.ts' -exec sed -i -e 's/redline96\./redline96.preview./g' -e 's/r96\.dyno\./r96.preview.dyno./g' {} +
       - run: node tests/physics.mjs
       - run: npm run build
-      - name: Install free browser test engines
-        run: npx playwright install --with-deps chromium webkit
-      - name: Verify UX in desktop and mobile browsers
-        run: node tests/ux.mjs
-      - name: Retain UX screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: redline-ux-screenshots
-          path: screenshots/ux/
-          if-no-files-found: ignore
-          retention-days: 1
       - name: Save static beta on separate branch
         run: |
           mkdir -p preview
