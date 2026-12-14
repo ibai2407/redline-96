@@ -10,6 +10,7 @@ import './journey.css'
 import { clientBay } from './clients'
 
 let phone = 0
+let jobFilter: 'all' | 'open' | 'paid' = 'all'
 export const stage = () => Math.min(orders.length, Math.max(0, Math.floor(p.journey?.stage || 0)))
 export const ongoing = () => p.mission === 5 && !!p.journey?.begin
 export const activeOrder = () => (ongoing() ? orders[stage()] : undefined)
@@ -124,7 +125,7 @@ export function finishOrder(r: Result) {
 
 // Optional jobs are independently authored. They only pay once, even after a reload.
 type Contract = [number, number, string, string, number, (c: Car) => boolean]
-const jobs: Contract[] = [
+export const jobs: Contract[] = [
   [
     2,
     0,
@@ -278,6 +279,86 @@ const jobs: Contract[] = [
     7500,
     (c) => stats(c).kg / stats(c).hp < 2 && !stats(c).nitro && stats(c).risk < 0.01,
   ],
+  [2, 0, "Primera revisión", "Entrega el coche con al menos 95 % de combustible y sin daños.", 180, (c) => c.fuel>=95 && c.damage===0],
+  [2, 1, "Un pequeño francés", "Lleva un Peugeot 106 o 205 con neumáticos nuevos mejorados.", 420, (c) => ['106','205'].includes(c.id)&&c.parts.tires>=1&&!c.used?.tires],
+  [2, 2, "La pieza del almacén", "Guarda un recambio independiente.", 250, (c) => p.spares.length>=1],
+  [2, 0, "Cambio de imagen", "Monta llantas de estilo 1 y acabado de pintura 1.", 300, (c) => c.look.rims===1&&c.look.finish===1],
+  [2, 1, "El alemán ligero", "Presenta un coche alemán de menos de 1.050 kg.", 400, (c) => stats(c).country==='DE'&&stats(c).kg<1050],
+  [2, 2, "Aire limpio", "Monta filtro y admisión mejorados sin nitro.", 420, (c) => c.parts.filter>=1&&c.parts.intake>=1&&!stats(c).nitro],
+  [2, 0, "Escuela de conducción", "Completa tres carreras.", 280, (c) => p.races>=3],
+  [2, 1, "Un hueco más", "Dispón de cuatro plazas de garaje.", 450, (c) => p.space>=4],
+  [3, 0, "El descapotable", "Presenta un MX-5 atmosférico con pintura distinta a la original.", 550, (c) => c.id==='mx5'&&c.look.color!==createCar(c.id).look.color&&!stats(c).boost],
+  [3, 1, "Aprendiz de chasis", "Lleva suspensión y frenos mejorados.", 450, (c) => c.parts.suspension>=1&&c.parts.brakes>=1],
+  [3, 2, "El motor en espera", "Compra o almacena un motor independiente.", 650, (c) => p.motors.length>=1],
+  [3, 0, "Colección de barrio", "Posee tres coches de tres marcas diferentes.", 900, (c) => new Set(p.owned.map(x=>stats(x).name.split(' ')[0])).size>=3],
+  [3, 1, "El cupé japonés", "Presenta un S13 o S14 con escape y diferencial mejorados.", 900, (c) => ['s13','s14'].includes(c.id)&&c.parts.exhaust>=1&&c.parts.diff>=1],
+  [3, 2, "La factura del mecánico", "Completa dos trabajos para clientes.", 500, (c) => (p.journey.clientNr||0)>=2],
+  [3, 0, "Cero presión", "Presenta un atmosférico de al menos 190 CV sin nitro.", 700, (c) => !stats(c).boost&&stats(c).hp>=190&&!stats(c).nitro],
+  [3, 1, "El primer podio", "Gana tres carreras.", 550, (c) => p.wins>=3],
+  [4, 0, "Puertas abiertas", "Presenta carrocería, ópticas y espejos personalizados.", 600, (c) => c.look.kit>0&&c.look.lights>0&&c.look.mirrors>0],
+  [4, 1, "Curva lenta", "Lleva un trasera con diferencial ajustado al menos al 75 %.", 550, (c) => stats(c).drive==='RWD'&&c.tune.diff>=75],
+  [4, 2, "Frenos del puerto", "Monta frenos nivel 2 con desgaste de hasta 35 %.", 750, (c) => c.parts.brakes>=2&&(c.wear?.brakes||0)<=35],
+  [4, 0, "Hermanos de los noventa", "Reúne dos modelos japoneses fabricados en los 90.", 1000, (c) => p.owned.filter(x=>stats(x).country==='JP'&&stats(x).year>=1990&&stats(x).year<2000).length>=2],
+  [4, 1, "Ligero y ágil", "Presenta un coche de menos de 950 kg con suspensión mejorada.", 700, (c) => stats(c).kg<950&&c.parts.suspension>=1],
+  [4, 2, "El banco de piezas", "Guarda tres recambios independientes.", 650, (c) => p.spares.length>=3],
+  [4, 0, "La prensa nueva", "Adquiere la primera herramienta del negocio.", 300, (c) => (p.journey.tools||0)>=1],
+  [4, 1, "La revancha", "Gana cinco carreras.", 700, (c) => p.wins>=5],
+  [5, 0, "Pequeño gran turismo", "Prepara un Ibiza o León con intercooler y escape.", 1000, (c) => ['ibiza','leon'].includes(c.id)&&c.parts.intercooler>=1&&c.parts.exhaust>=1],
+  [5, 1, "Tracción del norte", "Presenta un AWD con diferencial y neumáticos mejorados.", 1100, (c) => stats(c).drive==='AWD'&&c.parts.diff>=1&&c.parts.tires>=1],
+  [5, 2, "Reserva de taller", "Conserva dos motores en el almacén.", 1100, (c) => p.motors.length>=2],
+  [5, 0, "Ruta de diario", "Presenta un coche sin daños, con 90 % de combustible y desgaste inferior a 35 %.", 550, (c) => c.fuel>=90&&c.damage===0&&Object.values(c.wear||{}).every(n=>n<35)],
+  [5, 1, "Letras en el asfalto", "Instala jaula, alerón y vinilo en un coche japonés.", 800, (c) => stats(c).country==='JP'&&c.look.cage>0&&c.look.wing>0&&c.look.decal>0],
+  [5, 2, "La vieja Alemania", "Presenta un Opel de los 80 o 90 con aligerado.", 850, (c) => ['corsaa','corsab','astraf','calibra','kadett'].includes(c.id)&&c.parts.weight>=1],
+  [5, 0, "Gasóleo y par", "Presenta un diésel de al menos 300 Nm.", 1050, (c) => !!stats(c).diesel&&stats(c).nm>=300],
+  [5, 1, "El ocho de la costa", "Gana ocho carreras.", 950, (c) => p.wins>=8],
+  [6, 0, "El coche de la escuela", "Presenta un Civic o Integra atmosférico con frenos y suspensión mejorados.", 1100, (c) => ['civic','civic2','integra'].includes(c.id)&&!stats(c).boost&&c.parts.brakes>=1&&c.parts.suspension>=1],
+  [6, 1, "Marchas cortas", "Ajusta el grupo final a 4,4 o más y mejora el embrague.", 850, (c) => c.tune.final>=4.4&&c.parts.clutch>=1],
+  [6, 2, "Banco de reserva", "Monta bomba e inyectores nivel 2 con riesgo inferior al 1 %.", 1300, (c) => c.parts.pump>=2&&c.parts.injectors>=2&&stats(c).risk<.01],
+  [6, 0, "Azul de Ipar", "Presenta un Subaru STI con llantas y escape personalizados.", 950, (c) => c.id==='sti'&&c.look.rims>0&&c.parts.exhaust>=1],
+  [6, 1, "Dos tecnologías", "Posee un coche turbo y un atmosférico.", 1100, (c) => p.owned.some(x=>stats(x).boost>0)&&p.owned.some(x=>!stats(x).boost)],
+  [6, 2, "Sexto presupuesto", "Completa seis trabajos para clientes.", 1000, (c) => (p.journey.clientNr||0)>=6],
+  [6, 0, "Mantenimiento de flota", "Posee cinco vehículos sin daños de carrocería.", 1200, (c) => p.owned.filter(x=>x.damage===0).length>=5],
+  [6, 1, "Deslizamiento controlado", "Supera 750 puntos en drift.", 1250, (c) => p.records.drift>=750],
+  [7, 0, "El silencioso de seis", "Presenta un seis en línea atmosférico de al menos 230 CV.", 1450, (c) => stats(c).sound==='i6'&&!stats(c).boost&&stats(c).hp>=230],
+  [7, 1, "El asfalto mojado", "Monta neumáticos nivel 3, suspensión nivel 2 y frenos nivel 2.", 1800, (c) => c.parts.tires>=3&&c.parts.suspension>=2&&c.parts.brakes>=2],
+  [7, 2, "La vitrina francesa", "Posee tres coches franceses distintos.", 1500, (c) => new Set(p.owned.filter(x=>stats(x).country==='FR').map(x=>x.id)).size>=3],
+  [7, 0, "El motor prestado", "Presenta un coche con swap instalado y escape mejorado.", 1250, (c) => !!c.swap&&c.parts.exhaust>=1],
+  [7, 1, "Cambio rápido", "Baja el tiempo de cambio a 250 ms o menos.", 1200, (c) => stats(c).shift<=.25],
+  [7, 2, "El torno del maestro", "Adquiere las dos herramientas del negocio.", 850, (c) => (p.journey.tools||0)>=2],
+  [7, 0, "Meta de la costa", "Completa 20 carreras.", 1300, (c) => p.races>=20],
+  [7, 1, "El crono de Laia", "Completa Laia en 75 segundos o menos.", 1700, (c) => p.records.hill>0&&p.records.hill<=75],
+  [8, 0, "El trío bávaro", "Reúne un E30, un Compact y un E36 de seis cilindros.", 2100, (c) => p.owned.some(x=>x.id==='e30')&&p.owned.some(x=>x.id==='compact')&&p.owned.some(x=>['325i','328i','m3e36'].includes(x.id))],
+  [8, 1, "Circuito equilibrado", "Presenta 200 CV o más con aligerado y frenos nivel 2.", 1700, (c) => stats(c).hp>=200&&c.parts.weight>=1&&c.parts.brakes>=2],
+  [8, 2, "Motor refrigerado", "Monta radiador, intercooler y enfriador de aceite en un turbo.", 1600, (c) => stats(c).boost>0&&c.parts.radiator>=1&&c.parts.intercooler>=1&&c.parts.oil>=1],
+  [8, 0, "Una postal de España", "Posee Ibiza y León a la vez.", 1900, (c) => p.owned.some(x=>x.id==='ibiza')&&p.owned.some(x=>x.id==='leon')],
+  [8, 1, "La segunda gráfica", "Presenta al menos 300 CV con riesgo inferior al 1 %.", 2000, (c) => stats(c).hp>=300&&stats(c).risk<.01],
+  [8, 2, "Inventario ordenado", "Conserva seis tipos de recambio diferentes.", 1700, (c) => new Set(p.spares.map(x=>x.id)).size>=6],
+  [8, 0, "El turno de tarde", "Completa ocho trabajos del taller.", 1400, (c) => (p.journey.clientNr||0)>=8],
+  [8, 1, "La vuelta limpia", "Completa Lur en 65 segundos o menos.", 2300, (c) => p.records.circuit>0&&p.records.circuit<=65],
+  [9, 0, "Noche de los Skyline", "Posee dos generaciones entre R32, R33 y R34.", 2700, (c) => p.owned.filter(x=>['r32','r33','r34'].includes(x.id)).length>=2],
+  [9, 1, "El corte seguro", "Lleva cigüeñal y bielas nivel 2 con riesgo inferior al 1 %.", 2100, (c) => c.parts.crank>=2&&c.parts.rods>=2&&stats(c).risk<.01],
+  [9, 2, "Motor grande", "Presenta un V8 de al menos 350 CV.", 2500, (c) => stats(c).sound==='v8'&&stats(c).hp>=350],
+  [9, 0, "Vieja escuela", "Posee cuatro coches anteriores a 1990.", 2300, (c) => p.owned.filter(x=>stats(x).year<1990).length>=4],
+  [9, 1, "En busca de adherencia", "Presenta 110 % de agarre o más sin neumáticos usados.", 1800, (c) => stats(c).grip>=1.1&&!c.used?.tires],
+  [9, 2, "Diez presupuestos", "Entrega diez trabajos del taller.", 1800, (c) => (p.journey.clientNr||0)>=10],
+  [9, 0, "La colección europea", "Posee coches de cuatro países europeos diferentes.", 2800, (c) => new Set(p.owned.map(x=>stats(x).country).filter(x=>['DE','FR','GB','ES'].includes(x))).size>=4],
+  [9, 1, "Veinte victorias", "Gana veinte carreras.", 2700, (c) => p.wins>=20],
+  [10, 0, "El gran turismo", "Presenta un Supra con frenos, suspensión y diferencial nivel 2.", 3000, (c) => c.id==='supra'&&c.parts.brakes>=2&&c.parts.suspension>=2&&c.parts.diff>=2],
+  [10, 1, "Presión de respeto", "Presenta al menos 1,5 bar con riesgo inferior al 2 %.", 2900, (c) => stats(c).boost>=1.5&&stats(c).risk<.02],
+  [10, 2, "Un motor por proyecto", "Conserva cuatro motores independientes.", 2400, (c) => p.motors.length>=4],
+  [10, 0, "La jaula del campeón", "Presenta 350 CV o más con jaula y aligerado.", 2800, (c) => stats(c).hp>=350&&c.look.cage>0&&c.parts.weight>=1],
+  [10, 1, "Cuarenta mangas", "Completa 40 carreras.", 2800, (c) => p.races>=40],
+  [10, 2, "El seis diésel", "Presenta un swap M57 con al menos 400 Nm y riesgo inferior al 1 %.", 2700, (c) => c.swap==='m57'&&stats(c).nm>=400&&stats(c).risk<.01],
+  [10, 0, "Vitrina japonesa", "Posee cinco modelos japoneses distintos.", 3000, (c) => new Set(p.owned.filter(x=>stats(x).country==='JP').map(x=>x.id)).size>=5],
+  [10, 1, "Arte del derrape", "Supera 1.000 puntos de drift.", 2600, (c) => p.records.drift>=1000],
+  [11, 0, "La escuela abre", "Completa los doce encargos originales del taller.", 3200, (c) => (p.journey.clientNr||0)>=12],
+  [11, 1, "La flota del campeón", "Posee coches de tracción delantera, trasera y total.", 3000, (c) => ['FWD','RWD','AWD'].every(d=>p.owned.some(x=>stats(x).drive===d))],
+  [11, 2, "Recambios para una temporada", "Conserva diez recambios independientes.", 2900, (c) => p.spares.length>=10],
+  [11, 0, "Sin perder el origen", "Posee un E30, AE86 y Golf MK2 sin swaps.", 3500, (c) => ['e30','ae86','golf'].every(id=>p.owned.some(x=>x.id===id&&!x.swap))],
+  [11, 1, "Cincuenta victorias", "Gana cincuenta carreras.", 4200, (c) => p.wins>=50],
+  [11, 2, "La nueva temporada", "Entrega los 24 trabajos del taller.", 4300, (c) => (p.journey.clientNr||0)>=24],
+  [11, 0, "El museo de Urdibai", "Posee quince modelos diferentes.", 4800, (c) => new Set(p.owned.map(x=>x.id)).size>=15],
+  [11, 1, "La recta final", "Consigue un cuarto de milla en seco desde parado por debajo de 11 s.", 4800, (c) => Object.entries(p.records).some(([k,v])=>k.endsWith('-402.336-false-false')&&v>0&&v<11)],
 ]
 function ending() {
   const own = p.journey.pick43 === 1,
@@ -320,7 +401,7 @@ export function journal(go: (page: string) => void, render: () => void, race: ()
     render()
   }
   const tabsBar = tabs(['Historia', 'Encargos', 'Mensajes', 'Equipo', 'Negocio'], phone, set)
-  const available = jobs.map((j, i) => ({ j, i })).filter(({ j }) => j[0] <= (!o ? 11 : chapterNr()))
+  const available = jobs.map((j, i) => ({ j, i })).filter(({ j }) => j[0] <= (!o ? 11 : chapterNr())).sort((a,b)=>a.j[0]-b.j[0] || a.i-b.i)
   let body = ''
   if (phone === 4) body = clientBay(o ? chapterNr() : 11, render, adjust)
   else if (phone === 1) {
@@ -330,7 +411,8 @@ export function journal(go: (page: string) => void, render: () => void, race: ()
       ' / ' +
       available.length +
       '</div>' +
-      available
+      '<div class="row wrap">' + (['all','open','paid'] as const).map(f=>btn(f==='all'?'Todos':f==='open'?'Pendientes':'Cobrados',()=>{jobFilter=f;render()},jobFilter===f?'active':'')).join('') + '</div>' +
+      available.filter(({i})=>jobFilter==='all'||(jobFilter==='paid'?!!done(i):!done(i)))
         .map(({ j, i }) => {
           const met = j[5](c),
             paid = done(i)

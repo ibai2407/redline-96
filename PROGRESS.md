@@ -23,3 +23,6 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 ## 14 de diciembre · Bloque experimental de taller y estabilidad
 - Rama separada desde 177cc4f. 12 nuevas órdenes de taller (24 en total, poscampaña); se conservan los índices existentes. Control de pulsaciones al cambiar de escena y comprobación íntegra del paquete PWA reforzados.
 - Pendiente validar CI y pruebas físicas antes de publicar; la versión estable no se modifica.
+
+## 14 de diciembre · Encargos locales
+- 80 encargos nuevos escritos, 100 en total. Objetivos de colección, preparación, mantenimiento, competición y negocio; filtros Todos/Pendientes/Cobrados. Los 20 índices originales se conservan para no repetir cobros en partidas existentes. Validación automática añadida; falta probar la interfaz en móviles físicos.

@@ -24,3 +24,5 @@
 - 24 órdenes de taller, conservando el progreso previo.
 - Verificación de integridad PWA bajo demanda; se evita que un gesto de conducción active un botón de otro menú.
 - Pruebas de solvencia y entrega única de todos los encargos del taller integradas en la compilación.
+
+- 100 encargos locales con filtros de estado, desbloqueo por capítulo y recompensas no repetibles.

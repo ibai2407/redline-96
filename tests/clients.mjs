@@ -63,6 +63,17 @@ try {
   assert.equal(p.rep, tickets.length * 20)
   assert.equal(JSON.stringify(p.owned), garage)
   assert(draw(11).includes('Turno completo'))
+  const { jobs } = await server.ssrLoadModule('/src/journey.ts')
+  assert.equal(tickets.length, 24)
+  assert.equal(jobs.length, 100)
+  assert.equal(new Set(jobs.map(j=>j[2])).size, 100)
+  assert.equal(jobs[0][2], 'El primer sueldo')
+  assert.equal(jobs[19][2], 'Dos kilos por caballo')
+  for(const [chapter, contact, title, description, reward, check] of jobs){
+    assert(chapter>=2 && chapter<=11 && contact>=0 && contact<3 && title && description && reward>0)
+    assert.equal(typeof !!check(p.owned[0]), 'boolean')
+  }
+  console.log('100 encargos locales: IDs previos conservados y predicados evaluados')
 } finally {
   await server.close()
 }
