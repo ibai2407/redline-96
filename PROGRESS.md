@@ -46,3 +46,6 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 ## UX · Verificación automatizada
 - Añadido tests/ux.mjs: recorridos de navegador en escritorio Chromium, móvil Chromium y WebKit, comprobación de desbordamiento horizontal, tutoriales, filtros, taller, conservación de guardado y capturas. Requiere compilar con claves aisladas de beta. No equivale a pruebas físicas.
 - Ayuda de multijugador no borra códigos de invitación al cerrarse.
+
+## UX · Revisión de capturas y pulido
+- CI 49270956736 superó física, 24 trabajos, 100 encargos, 26 guías, 30 piezas, reglajes y recorridos en Chromium escritorio/móvil y WebKit móvil. Capturas revisadas: se redujo la ocupación de ayuda en listas densas, se destacan controles sugeridos y se dibuja un fotograma antes de retirar la carga en WebKit. Ampliadas comprobaciones de primer fotograma y ayuda compacta; pendiente segunda CI y publicación.

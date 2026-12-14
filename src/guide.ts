@@ -144,6 +144,15 @@ export function guideInline(id: string, render: () => void, always = false) {
  hot(n+1===g.steps.length?'Entendido':'Siguiente paso',()=>{nextGuide(id);render()})+
  btn('Omitir',()=>{finishGuide(id);render()},'guide-link','aria-label="Omitir tutorial"')+'</div></aside>'
 }
+// Dense workshop lists keep their first real controls visible; the full
+// interactive lesson is only one tap away.
+export function guidePrompt(id:string,render:()=>void,open:()=>void){
+ const g=guides[id]
+ if(!g||guideSeen(id))return ''
+ return '<aside class="guide-compact"><div><small>GUÍA RÁPIDA</small><b>'+g.title+'</b></div>'+
+ btn('Ver guía',open,'guide-link','aria-label="Abrir tutorial contextual"')+
+ btn('Omitir',()=>{finishGuide(id);render()},'guide-link','aria-label="Omitir tutorial"')+'</aside>'
+}
 export function guideDialog(id:string, render:()=>void, close:()=>void) {
  const g=guides[id] || guides.garage
  const n=guideStep(id), [title,body]=g.steps[n]
