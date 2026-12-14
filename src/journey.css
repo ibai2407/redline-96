@@ -131,3 +131,8 @@
 .tall .invoice-line {
   font-size: 21px;
 }
+
+.job-meter {display:grid;gap:6px;padding:8px 12px;background:#0f1524;border-left:3px solid #79edbf}
+.job-meter [role=progressbar] {height:7px;background:#3c4358;overflow:hidden;border-radius:4px}
+.job-meter i {display:block;height:100%;background:#79edbf}
+.job-pages {justify-content:center;align-items:center;padding:8px 0}

@@ -69,6 +69,12 @@ function fit(body: Car, motor: Car) {
   }
   return { result, plan }
 }
+function usedMotor(motor: Car) {
+  const used = unit(motor)
+  used.wear = { oil: 58, injectors: 42, crank: 72, pump: 23 }
+  if (stats(motor).boost) used.wear.turbo = 54
+  return used
+}
 function unitPrice(motor: Car) {
   const s = stats(motor)
   return swaps.find((x) => x.engine === s.engine)?.price ?? Math.max(500, Math.round(s.price * 0.18))
@@ -121,7 +127,15 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
           .filter((x) => mode === 1 || (x.id !== car.swap && swapPlan(car, x.id)))
           .map((x) => fresh(car, x.id))
   if (mode === 0 && car.swap) list.unshift(createCar(car.id))
-  const selected = list[index] ?? list[0]
+  const usedOffer = mode === 1 && component === 1
+  if (mode === 1) {
+    head += tabs(['Nuevo', 'Usado · 45 % del precio'], component, (i) => {
+      component = i
+      render()
+    })
+  }
+  const offered = list[index] ?? list[0]
+  const selected = usedOffer ? usedMotor(offered) : offered
   function chooseMotor(i: number) {
     index = i
     render()
@@ -274,12 +288,17 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
     rows = list
       .map((motor, i) => {
         const s = stats(motor),
-          fitment = fit(car, motor)
+          fitment = mode === 0 ? fit(car, motor) : null
         const name =
           swaps.find((x) => x.id === motor.swap)?.name ?? (mode === 0 ? 'Motor original' : s.engine)
         const suffix = mode === 2 ? '#' + (i + 1) + ' · ' : ''
         const price =
-          mode === 2 ? s.hp + ' CV' : euro(unitPrice(motor) + (mode === 0 ? fitment!.plan.installation : 0))
+          mode === 2
+            ? s.hp + ' CV'
+            : euro(
+                Math.ceil(unitPrice(motor) * (usedOffer ? 0.45 : 1)) +
+                  (mode === 0 ? fitment!.plan.installation : 0),
+              )
         return btn(
           '<span>' + suffix + name + '</span><span>' + price + '</span>',
           () => chooseMotor(i),
@@ -289,7 +308,7 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
       .join('')
     const fitment = fit(car, selected),
       s = stats(selected)
-    label = s.engine
+    label = s.engine + (usedOffer ? ' · usado' : '')
     if (fitment) prediction = fitment.result
     else {
       reference = createCar(selected.id)
@@ -311,23 +330,13 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
         ' con sus piezas y desgaste.</details>'
     } else description += '<br>Prueba de referencia en ' + s.name
     if (mode === 1) {
-      actions = hot('Comprar suelto · ' + euro(price), () => purchase(selected, price))
-      const used = unit(selected)
-      used.wear = { oil: 58, injectors: 42, crank: 72, pump: 23 }
-      if (s.boost) used.wear.turbo = 54
-      const usedCost = Math.ceil(price * 0.45)
-      actions += btn('Usado · ' + euro(usedCost), () => {
-        if (
-          confirm(
-            '¿Comprar el ' +
-              s.engine +
-              ' para restaurar por ' +
-              euro(usedCost) +
-              '? Cigüeñal al 72 % de desgaste.',
-          )
-        )
-          purchase(used, usedCost)
-      })
+      if (usedOffer) {
+        const bill = diagnosis(selected).reduce((sum, f) => sum + f.cost, 0)
+        const cost = Math.ceil(price * 0.45)
+        description +=
+          '<br><span class="gold">Cigüeñal al 72 % de desgaste · Reconstrucción ' + euro(bill) + '</span>'
+        actions = hot('Comprar usado · ' + euro(cost), () => purchase(selected, cost))
+      } else actions = hot('Comprar suelto · ' + euro(price), () => purchase(selected, price))
     } else {
       if (mode === 2) {
         actions = btn('Preparar', () => show(2, index, 1)) + btn('Revisar', () => show(2, index, 2))
@@ -444,7 +453,17 @@ function spares(
   show: (tab: number, i?: number, next?: number) => void,
 ) {
   const buying = edit === 1
-  const list = buying ? parts.map(({ id }) => ({ id, level: component + 1, wear: 0, used: 0 })) : p.spares
+  const secondHand = component === 3
+  // La oferta cambia tras correr. El campo used reduce el rendimiento de
+  // primer nivel igual que en el taller. wear corresponde al uso posterior.
+  const list = buying
+    ? parts.map(({ id }, i) => ({
+        id,
+        level: secondHand ? 1 : component + 1,
+        wear: 0,
+        used: secondHand ? 20 + ((p.races * 7 + i * 13) % 31) : 0,
+      }))
+    : p.spares
   const selected = list[index]
   if (!p.motors[destination - 1]) destination = 0
   const target = destination === 0 ? car : p.motors[destination - 1]
@@ -474,12 +493,14 @@ function spares(
       }
   })
   if (buying)
-    head += tabs(['Nivel 1', 'Nivel 2', 'Nivel 3'], component, (i) => {
+    head += tabs(['Nivel 1', 'Nivel 2', 'Nivel 3', 'Ocasión'], component, (i) => {
       component = i
       render()
     })
   const price = (part: Spare) =>
     (parts.find((x) => x.id === part.id)!.price * part.level * (part.level + 1)) / 2
+  const offerPrice = (part: Spare) =>
+    part.used ? Math.ceil(price(part) * (0.55 - part.used * 0.004)) : price(part)
   const def = (part: Spare) => parts.find((x) => x.id === part.id)!
   const reference = destination ? (fit(car, target)?.result ?? target) : target
   let prediction = reference,
@@ -494,7 +515,7 @@ function spares(
           ' · ' +
           part.level +
           '</span><span>' +
-          (buying ? euro(price(part)) : partLabel(part.id, part.level)) +
+          (buying ? euro(offerPrice(part)) : partLabel(part.id, part.level)) +
           '</span>',
         () => {
           index = i
@@ -515,14 +536,18 @@ function spares(
     const prev = installed(target, id)
     const next = replace(target, selected)
     if (!blocked) prediction = destination ? (fit(car, next)?.result ?? next) : next
-    const detail = blocked ? '<span class="gold">' + blocked + '</span>' : partInfo(id, level)
+    const detail = blocked
+      ? '<span class="gold">' + blocked + '</span>'
+      : used
+        ? 'Rinde al ' + (100 - used) + ' % de nivel 1. La gráfica refleja esta pérdida.'
+        : partInfo(id, level)
     const state = wear || used ? 'Estado ' + Math.round(100 - Math.max(wear, used)) + ' %' : 'Nueva'
     description = '<h3>' + partLabel(id, level) + ' · ' + state + '</h3>' + detail
     if (buying) {
-      actions = hot('Guardar pieza · ' + euro(price(selected)), () => {
+      actions = hot('Guardar pieza · ' + euro(offerPrice(selected)), () => {
         if (p.spares.length >= 200) return notice('Almacén lleno · Vende un recambio')
         pay(
-          price(selected),
+          offerPrice(selected),
           () => {
             p.spares.push(selected)
             show(3, p.spares.length - 1)
@@ -543,6 +568,22 @@ function spares(
             'Recambio vendido',
           )
       })
+      // Criterio de reparación igual que en el vehículo. Cobrar por renovar
+      // el producto de ocasión y por corregir el desgaste mecánico.
+      const quote = diagnosis(next).find((x) => x.id === wearKey(id))
+      if ((used || wear) && (!wear || quote)) {
+        const cost = (used ? Math.ceil(def(selected).price * 0.55) : 0) + (quote?.cost || 0)
+        actions += btn('Restaurar · ' + euro(cost), () =>
+          pay(
+            cost,
+            () => {
+              p.spares[index] = { ...selected, wear: 0, used: 0 }
+              render()
+            },
+            'Recambio restaurado',
+          ),
+        )
+      }
       if (!blocked) {
         if (prev.level) description += '<br>Se guarda ' + partLabel(id, prev.level)
         actions += hot((prev.level ? 'Intercambiar' : 'Montar') + ' · ' + name.engine, () => {

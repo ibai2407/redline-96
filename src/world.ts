@@ -1,7 +1,8 @@
 import { motor, sfx } from './audio'
 import { stats } from './physics'
 import { activeOrder, destination, recordVisit, stage } from './journey'
-import { fuelUse } from './condition'
+import { fuelUse, wearAfterRace } from './condition'
+import { racer, step } from './race'
 import { p, save, sandbox, notice } from './state'
 import type { Car, Input, Scene, Stats } from './types'
 
@@ -316,12 +317,12 @@ function drawDistrict(next = false) {
     for (let i = 0; i < 3; i++)
       building(802 + i * 171, 302, 135, 58, false, ['IKASTOLA', 'LUR', 'TABERNA'][i], '#276877')
     for (const x of [542, 801])
-      for (const y of x===542?[894]:[584,894]) {
+      for (const y of x === 542 ? [894] : [584, 894]) {
         building(x, y, 112, 89)
         building(x, y + 98, 114, 64)
       }
     building(198, 465, 114, 72)
-    building(570,672,102,73)
+    building(570, 672, 102, 73)
     building(808, 474, 111, 85)
     building(779, 1149, 107, 68, true, 'GAS', '#306576')
     lot(515, 1170, 230, 121)
@@ -998,6 +999,7 @@ const points: Place[] = [
   { id: 'hill', x: 2200, y: 440, name: 'Crono', color: '#b8a5ff' },
   { id: 'scrap', x: 734, y: 1016, name: 'Desguace', color: '#ecaf78' },
   { id: 'meet', x: 1448, y: 1475, name: 'Encuentro', color: '#ff91ba' },
+  { id: 'radar', x: 2020, y: 1620, name: 'Autovía', color: '#64efc5' },
   { id: 'drift', x: 365, y: 1197, name: 'Drift', color: '#ffce69' },
 ]
 const controls = {
@@ -1130,6 +1132,276 @@ function meetPanel(c: Ctx) {
   ui(c, '[M]  SEGUIR RUTA', 640, 521, 22)
 }
 
+// Autovía cerrada durante las tandas. Los dos últimos cruces de la ciudad y la
+// bajada de Laia forman 340 m útiles, a la escala del mundo de 7,5 px/m.
+const straightEntry: Box = [1074, 195, 185, 90]
+const straightExit: Box = [24, 24, 207, 72]
+const again: Box = [956, 549, 288, 135]
+const pedal: Box = [975, 536, 271, 150]
+const foot: Box = [34, 536, 271, 150]
+const camera = 200
+const runoff = 140
+const sixty = 60 / 3.6
+const straightTargets = [
+  { id: 'launch', name: '0 – 60 KM/H', target: 5.4, unit: 's', digits: 2 },
+  { id: 'radar', name: 'RADAR · 200 M', target: 96, unit: 'km/h', digits: 1 },
+  { id: 'stop', name: '60 – 0 KM/H', target: 17, unit: 'm', digits: 2 },
+]
+function trial(car: Car, wet: boolean) {
+  const r = racer(car, false)
+  let t = 0,
+    carry = 0,
+    sprint = 0,
+    radar = 0,
+    falling = 0,
+    braking = 0,
+    delay = 0,
+    signal = 0
+  let heat = 82,
+    spin = 0,
+    shifts = 0,
+    done = '',
+    receipts = 0
+  let armed = false,
+    fullStop = true
+  const fuelIdle = fuelUse(car, 1, 0),
+    fuelFull = fuelUse(car, 1)
+  const surface = wet ? 'mojado' : 'seco'
+  const keys = straightTargets.map((g) => 'autovia.' + car.id + '.' + surface + '.' + g.id)
+  const old = keys.map((k) => p.records[k] || 0)
+  const fresh = new Set<number>()
+  function finish(reason: string) {
+    done = reason
+    if (!reason) {
+      done = 'FIN DE LA TANDA'
+      if (falling && fullStop) braking = r.x - falling
+      ;[sprint, radar, braking].forEach((value, i) => {
+        if (!value) return
+        const { id, target } = straightTargets[i]
+        if (!old[i] || (i === 1 ? value > old[i] : value < old[i])) {
+          p.records[keys[i]] = value
+          fresh.add(i)
+        }
+        const prize = 'prize' + id
+        if (!p.journey[prize] && (i === 1 ? value >= target : value <= target)) {
+          receipts++
+          p.journey[prize] = 1
+          p.money += 300
+          p.rep += 10
+        }
+      })
+    }
+    if (t > 0 && r.x > 10) {
+      wearAfterRace(
+        car,
+        {
+          time: t,
+          peakHeat: heat,
+          wheelspin: spin,
+          shifts,
+          overrevs: r.overrevs,
+          damage: r.damage,
+          top: r.top * 3.6,
+          won: false,
+          falseStart: false,
+          rival: 0,
+          speed: radar,
+          t100: 0,
+          t200: 0,
+          reaction: 0,
+          splits: [],
+        },
+        r.x,
+      )
+    }
+    save()
+    motor(r.s.sound, 890, 0, 0, car.parts.exhaust || 0, car)
+    sfx(reason ? 'lose' : receipts ? 'win' : 'beep')
+  }
+  function update(dt: number, gas: boolean, brake: boolean) {
+    if (done) return
+    if (!gas) armed = true
+    if (!t && (!armed || !gas || brake)) {
+      motor(r.s.sound, 890, 0, 0, car.parts.exhaust || 0, car)
+      return
+    }
+    // Misma transmisión, curvas, adherencia, temperatura y resistencia que en drag.
+    // Al frenar se corrige también el desplazamiento del subpaso por integración trapezoidal.
+    const h = 1 / 120
+    carry += dt
+    while (carry >= h && !done) {
+      carry -= h
+      const x = r.x,
+        v = r.v,
+        damage = r.damage
+      if (step(r, h, gas && !brake, false, false, true, wet, false)) shifts++
+      if (brake) {
+        const grip = r.s.grip * (wet ? 0.77 : 1) * clamp(1 - Math.abs(r.tyre - 67) * 0.003, 0.75, 1)
+        const pedal = (r.s.brakeFactor ?? 1) * (1 + 0.12 * (car.parts.brakes || 0))
+        const bias = 1 - 0.009 * Math.abs(60 - car.tune.bias)
+        const deceleration = 9.81 * Math.min(pedal, grip * 1.14) * bias
+        r.v = Math.max(0, r.v - h * deceleration)
+        r.x = x + (v + r.v) * h * 0.5
+      }
+      t += h
+      if (r.slip > 0.2) spin += h
+      heat = Math.max(heat, r.heat)
+      car.damage = Math.min(100, car.damage + (r.damage - damage))
+      car.fuel = Math.max(0, car.fuel - (r.x - x) * (gas && !brake ? fuelFull : fuelIdle))
+      if (!sprint && v < sixty && r.v >= sixty) sprint = t - (h * (r.v - sixty)) / (r.v - v)
+      if (!signal && r.x >= camera) {
+        const alpha = (camera - x) / (r.x - x)
+        signal = t - h * (1 - alpha)
+        radar = 3.6 * (v + (r.v - v) * alpha)
+        sfx('go')
+      }
+      if (signal) {
+        if (brake && !delay) delay = t - signal
+        if (!falling && v >= sixty && r.v < sixty) falling = x + ((r.x - x) * (v - sixty)) / (v - r.v)
+        if (falling && !brake) fullStop = false
+      }
+      if (!car.fuel) finish('SIN COMBUSTIBLE')
+      else if (r.x >= camera + runoff) finish('FIN DE ESCAPATORIA')
+      else if (t > 40) finish('TIEMPO AGOTADO')
+      else if (signal && r.v < 0.02) finish('')
+      else if (!signal && r.v < 0.02 && t > 1 && !gas) finish('PARADA ANTES DEL RADAR')
+    }
+    if (!done) motor(r.s.sound, r.rpm, gas && !brake ? 1 : 0.1, r.boost, car.parts.exhaust || 0, car)
+  }
+  function render(c: Ctx, g: Ctx, road: HTMLCanvasElement, gas: boolean, brake: boolean) {
+    const green = '#64efc5',
+      red = '#ff716e',
+      gold = '#ffd77d',
+      dim = '#adc0de'
+    const trackX = 2800 - r.x * 7.5,
+      offset = Math.round(trackX - 330),
+      radarX = 2800 - camera * 7.5
+    rect(g, 0, 0, 512, 288, '#24243e')
+    g.drawImage(road, offset, 1476, 512, 288, 0, 0, 512, 288)
+    g.save()
+    g.translate(-offset, 0)
+    for (const sign of [-1, 1]) {
+      const y = 144 + sign * 25
+      for (let i = 0; i < 70; i++) {
+        const a = 2800 - i * 37.5
+        if (a < offset - 30 || a > offset + 540) continue
+        const color = i < 40 ? green : red
+        rect(g, a, y - 1, 36, 3, i % 2 ? '#f7f5eb' : color)
+        rect(g, a, y - 4, 9, 8, '#241f36')
+        rect(g, a + 1, y - 4, 6, 6, '#ff6944')
+        rect(g, a + 2, y - 3, 4, 2, '#fff6bb')
+        if (sign < 0 && i % 5 === 0) {
+          rect(g, a - 24, y - 25, 48, 17, '#17192e')
+          label(g, a, y - 16, i * 5 + ' M', 11, color)
+        }
+      }
+    }
+    rect(g, radarX - 1050, 119, 1050, 50, '#ff513c45')
+    for (let i = 0; i < 10; i++)
+      for (let j = 0; j < 2; j++)
+        rect(g, radarX - 5 + j * 5, 119 + i * 5, 5, 5, (i + j) % 2 ? '#12182b' : '#f9ebce')
+    rect(g, 2800, 119, 3, 50, '#f9ebce')
+    rect(g, radarX - 25, 174, 50, 16, '#101426')
+    label(g, radarX, 182, 'FRENA', 12, red)
+    if (wet) rect(g, offset, 0, 512, 288, '#101a4660')
+    if (brake && r.v > 1) {
+      for (const d of [-6, 6]) rect(g, trackX + 12, 143 + d, 20, 3, '#211d36a6')
+    }
+    topCar(g, trackX, 144, Math.PI, car.look.color, car, brake, 0)
+    g.restore()
+    c.save()
+    c.imageSmoothingEnabled = false
+    c.drawImage(g.canvas, 0, 0, 1280, 720)
+    panel(c, straightExit, '#98aacb')
+    ui(c, '[M]  SALIR', 127, 60, 25)
+    panel(c, [250, 24, 924, 72], '#98aacb')
+    ui(c, 'AUTOVÍA  /  ' + surface.toUpperCase(), 270, 60, 27, '#fff', 'left', true)
+    ui(c, r.s.name + '   ·   ' + r.s.hp + ' CV', 640, 60, 22)
+    ui(c, 'GAS   ' + Math.ceil(car.fuel) + ' %', 1148, 60, 21, green, 'right')
+    if (!done) {
+      const color = radar ? red : green
+      panel(c, [310, 122, 660, 82], color)
+      const advice = !armed
+        ? 'SUELTA EL GAS'
+        : !t
+          ? 'ACELERA HASTA EL RADAR'
+          : signal
+            ? '¡FRENA HASTA PARAR!'
+            : 'RADAR EN ' + Math.ceil(camera - r.x) + ' M'
+      ui(c, advice, 640, 164, 43, color, 'center', true)
+      const progress = clamp(r.x / (camera + runoff), 0, 1)
+      rect(c, 300, 222, 400, 9, '#409f94')
+      rect(c, 700, 222, 280, 9, '#df5f6c')
+      rect(c, 697, 216, 6, 21, '#ffe7ca')
+      dot(c, 300 + 680 * progress, 226, 11, '#ffffff')
+      panel(c, [328, 497, 624, 189], '#6b738b')
+      ui(c, Math.round(r.v * 3.6) + ' KM/H', 467, 557, 55, '#fff', 'center', true)
+      ui(c, 'AUTO   ' + (r.gear + 1) + '   /   ' + Math.round(r.rpm) + ' RPM', 470, 612, 21, dim)
+      ui(c, signal ? 'ESCAPATORIA' : '0 – 60 KM/H', 790, 539, 23, dim)
+      ui(
+        c,
+        signal ? Math.ceil(camera + runoff - r.x) + ' m' : (sprint || t).toFixed(2) + ' s',
+        790,
+        587,
+        42,
+        gold,
+        'center',
+        true,
+      )
+      ui(c, '200 m de aceleración   ·   140 m para detenerte', 640, 657, 21)
+      for (const [b, text, on, tint] of [
+        [foot, 'FRENO  [S]', brake, red],
+        [pedal, 'GAS  [W]', gas, green],
+      ] as const) {
+        panel(c, b, tint, on ? tint : '#11172bef')
+        ui(c, text, b[0] + b[2] / 2, 610, 43, on ? '#152032' : tint, 'center', true)
+      }
+    } else {
+      panel(c, [133, 134, 1014, 373], receipts ? green : gold)
+      ui(c, done, 640, 180, 42, receipts ? green : gold, 'center', true)
+      straightTargets.forEach(({ target, name, digits, unit }, i) => {
+        const value = [sprint, radar, braking][i]
+        const format = (n: number) => (n ? n.toFixed(digits) + ' ' + unit : '—')
+        const x = 313 + i * 328
+        ui(c, name, x, 240, 23, dim)
+        const ok = value && (i === 1 ? value >= target : value <= target)
+        ui(c, format(value), x, 293, 46, ok ? green : '#fff', 'center', true)
+        ui(c, 'Meta   ' + (i === 1 ? '≥ ' : '≤ ') + format(target), x, 346, 21, dim)
+        ui(
+          c,
+          fresh.has(i) ? 'NUEVO RÉCORD' : 'Récord   ' + format(old[i]),
+          x,
+          389,
+          21,
+          fresh.has(i) ? gold : dim,
+        )
+      })
+      const note = receipts
+        ? '+' + 300 * receipts + ' €    +' + 10 * receipts + ' REP por primeras metas'
+        : !braking
+          ? 'Entra a más de 60 km/h y mantén el freno hasta parar.'
+          : 'Cada primera meta suma 300 € y 10 REP.'
+      ui(c, note, 640, 459, 24, green)
+      panel(c, [34, 549, 895, 135], '#7987a4')
+      ui(
+        c,
+        'PUNTA   ' +
+          (r.top * 3.6).toFixed(1) +
+          ' km/h     /     REACCIÓN   ' +
+          (delay ? delay.toFixed(3) + ' s' : '—'),
+        482,
+        592,
+        23,
+      )
+      ui(c, 'Prueba con otros neumáticos, reparto de frenada o grupo final.', 482, 644, 22, dim)
+      panel(c, again, green)
+      ui(c, '[E]  REPETIR', 1100, 617, 38, green, 'center', true)
+    }
+    c.restore()
+  }
+  return { update, render, done: () => !!done }
+}
+
 export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: string) => void): Scene {
   const unlocked = sandbox || stage() >= 15
   const to = destination()
@@ -1137,9 +1409,20 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
   let district = drawDistrict(fast() && coastGoal(to))
   elapsed = p.journey.clock || 0
   let reportDue = !!(to && p.journey.handoff === stage() + 1)
-  const spec: Stats = stats(car)
+  let spec: Stats = stats(car)
+  let session: ReturnType<typeof trial> | undefined
+  function enterTrial() {
+    if (car.fuel < 1) {
+      notice('Reposta antes de entrar en la autovía')
+      return
+    }
+    session = trial(car, Math.cos(elapsed / 15 + Math.PI) > 0.62)
+    velocity = follow = steer = 0
+    expanded = false
+    hit = summaryUntil = 0
+  }
   const inlandPlaces = points.filter((pt) =>
-    delivery ? !['hill', 'meet', 'drift'].includes(pt.id) : pt.id !== 'delivery',
+    delivery ? !['hill', 'meet', 'drift', 'radar'].includes(pt.id) : pt.id !== 'delivery',
   )
   if (unlocked) inlandPlaces.push(coastGate)
   let active = coast ? coastPlaces : inlandPlaces
@@ -1287,6 +1570,26 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     const activeBtn = (b: Button) => input.pointers.some((p) => inBox(p.x, p.y, controls[b]))
     const tapped = (b: Box) => input.taps.some((p) => inBox(p.x, p.y, b))
     const key = (...codes: string[]) => codes.some((code) => input.keys.has(code))
+    if (session) {
+      if (input.pressed.has('KeyM') || tapped(straightExit)) {
+        session = undefined
+        spec = stats(car)
+        motor(spec.sound, 890, 0, 0, car.parts.exhaust || 0, car)
+        save()
+        return
+      }
+      if (session.done() && (input.pressed.has('KeyE') || tapped(again))) {
+        enterTrial()
+        return
+      }
+      const held = (box: Box) => input.pointers.some((pt) => inBox(pt.x, pt.y, box))
+      const gas = key('KeyW', 'ArrowUp') || held(pedal)
+      const brake = key('KeyS', 'ArrowDown') || held(foot)
+      session.update(dt, gas, brake)
+      session.render(ctx, g, district, gas, brake)
+      return
+    }
+    const available = !coast && !delivery && !reportDue && gate < 0 && !driftLeft
     if (meeting) {
       const choice =
         input.pressed.has('KeyA') || input.pressed.has('ArrowLeft') || tapped(meetChoices[0])
@@ -1300,7 +1603,16 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       input = { ...input, taps: [], pressed: new Set() }
     }
     if (input.pressed.has('KeyM') || tapped(expanded ? [26, 23, 163, 70] : controls.map)) expanded = !expanded
-    else if (expanded && fast() && gate < 0 && !driftLeft && (input.pressed.has('KeyT') || tapped(travel))) {
+    else if (expanded && available && (input.pressed.has('KeyE') || tapped(straightEntry))) {
+      enterTrial()
+      return
+    } else if (
+      expanded &&
+      fast() &&
+      gate < 0 &&
+      !driftLeft &&
+      (input.pressed.has('KeyT') || tapped(travel))
+    ) {
       changeRegion()
       return
     } else if (expanded && input.taps.length) {
@@ -1334,6 +1646,10 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
           ? undefined
           : near?.id
     if (!expanded && interaction && (input.pressed.has('KeyE') || tapped(controls.enter))) {
+      if (interaction === 'radar') {
+        enterTrial()
+        return
+      }
       if (interaction === 'story') return leave('story')
       if (interaction === 'coast' || interaction === 'inland') {
         changeRegion()
@@ -1776,7 +2092,12 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     rect(ctx, 667, 617, 2, 58, '#41495f')
     ui(ctx, 'AUTO', 688, 655, 18, '#99a5c4', 'left')
     ui(ctx, velocity < -0.1 ? 'R' : velocity > 0 ? String(gear) : 'N', 774, 649, 46, cyan, 'center', true)
-    if (interaction === 'drift' || interaction === 'hill' || interaction === 'circuit') {
+    if (
+      interaction === 'drift' ||
+      interaction === 'hill' ||
+      interaction === 'circuit' ||
+      interaction === 'radar'
+    ) {
       panel(ctx, [366, 517, 548, 50], '#8b90ac')
       ui(
         ctx,
@@ -1784,9 +2105,11 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
           ? activeOrder()!.goal
           : interaction === 'drift'
             ? '400 pts en 20 s · Derrapa dentro del círculo'
-            : interaction === 'circuit'
-              ? '24 pasos en 70 s · Fuera de pista +5 s'
-              : '26 pasos en 95 s · Sigue las flechas',
+            : interaction === 'radar'
+              ? '0–60 · Radar a 200 m · Frenada hasta parar'
+              : interaction === 'circuit'
+                ? '24 pasos en 70 s · Fuera de pista +5 s'
+                : '26 pasos en 95 s · Sigue las flechas',
         640,
         543,
         21,
@@ -1850,6 +2173,11 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
           yy = mapY + pt.y * k
         panel(ctx, [xx - 55, yy - 41, 110, 32], pt.color)
         ui(ctx, pt.name, xx, yy - 24, 17, pt.color)
+      }
+      if (available) {
+        panel(ctx, straightEntry, cyan)
+        ui(ctx, '[E] AUTOVÍA', 1167, 222, 23, cyan)
+        ui(ctx, 'Radar y frenos', 1167, 258, 20)
       }
       if (fast() && gate < 0 && !driftLeft) {
         panel(ctx, travel, cyan)

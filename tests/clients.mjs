@@ -63,6 +63,33 @@ try {
   assert.equal(p.rep, tickets.length * 20)
   assert.equal(JSON.stringify(p.owned), garage)
   assert(draw(11).includes('Turno completo'))
+  const { jobs, claimJob } = await server.ssrLoadModule('/src/journey.ts')
+  assert.equal(tickets.length, 24)
+  assert.equal(jobs.length, 100)
+  assert.equal(new Set(jobs.map(j=>j[2])).size, 100)
+  assert.equal(jobs[0][2], 'El primer sueldo')
+  assert.equal(jobs[19][2], 'Dos kilos por caballo')
+  for(const [chapter, contact, title, description, reward, check] of jobs){
+    assert(chapter>=2 && chapter<=11 && contact>=0 && contact<3 && title && description && reward>0)
+    assert.equal(typeof !!check(p.owned[0]), 'boolean')
+  }
+  // Claims cannot be paid before the campaign, before unlock, or twice.
+  p.mission=0
+  assert.equal(claimJob(0),false)
+  p.mission=5;p.journey.begin=1;p.journey.stage=0
+  p.wins=50
+  const late=jobs.findIndex(j=>j[2]==='Cincuenta victorias')
+  assert(late>=0)
+  assert.equal(claimJob(late),false)
+  p.journey.stage=100
+  const balance=p.money
+  assert.equal(claimJob(late),true)
+  assert.equal(p.money,balance+jobs[late][4])
+  assert.equal(claimJob(late),false)
+  assert.equal(p.money,balance+jobs[late][4])
+  assert.equal(claimJob(-1),false)
+  assert.equal(parse(JSON.stringify(p)).journey['job'+late],1)
+  console.log('100 encargos locales: IDs, filtros, desbloqueo y cobro único')
 } finally {
   await server.close()
 }

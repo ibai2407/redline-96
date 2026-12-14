@@ -86,6 +86,7 @@ function clear() {
   input.pressed.clear()
   pointers.clear()
   input.taps = []
+  input.pointers = []
 }
 function launch(id: string, make: () => Scene) {
   clear()
@@ -429,9 +430,18 @@ function render() {
   const list = ui.querySelector('.list')
   if (list) list.scrollTop = old
 }
+let menuPress: HTMLButtonElement | null = null
+window.addEventListener('pointerdown', (e) => {
+  const target = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('button') : null
+  menuPress = target && ui.contains(target) ? target : null
+}, true)
+window.addEventListener('pointercancel', () => { menuPress = null }, true)
 ui.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button')
   if (b) {
+    // A held pedal must not activate a newly rendered button under the finger.
+    if (e.detail > 0 && menuPress !== b) return
+    menuPress = null
     sfx('click')
     actions[Number(b.dataset.a)]?.()
   }

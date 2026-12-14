@@ -96,7 +96,7 @@ try {
  await toEpisode({begin:1,stage:45,pick43:2})
  await page.getByText('La furgoneta',{exact:true}).waitFor()
  await btn('Ver encargos').tap()
- await page.getByText(/Ofertas locales.*20/).waitFor()
+ await page.getByText(/Ofertas locales.*100/).waitFor()
  assert.deepEqual(errors,[])
  console.log('Campaña · transición desde Salitre, persistencia, teléfono, restauración, costa, rival final y epílogo OK')
 } catch(error) {

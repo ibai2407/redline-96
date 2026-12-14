@@ -123,3 +123,6 @@ try {
 } finally {
   await server.close()
 }
+
+// Regression tests for every customer order: no impossible target or duplicate reward.
+await import('./clients.mjs')

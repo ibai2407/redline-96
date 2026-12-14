@@ -164,12 +164,16 @@ export function appPage(render: () => void) {
       btn('Comprobar', async () => {
         try {
           if (!reg?.active) await register()
-          if (reg && navigator.onLine) await reg.update()
-          if (navigator.onLine && !packageId && reg?.active) {
-            offline = 'Recuperando archivos…'
+          if (navigator.onLine && reg?.active) {
+            offline = 'Verificando y recuperando archivos…'
             update()
             await inspect(true)
-          } else await inspect()
+          } else {
+            // Una comprobación de versión puede quedar en espera si la red cambia.
+            // La recuperación de la caché activa no depende de la actualización.
+            if(reg && navigator.onLine)void reg.update().catch(()=>{})
+            await inspect()
+          }
           notice(reg?.waiting ? 'Actualización pendiente' : offline || 'Preparando descarga…')
         } catch {
           notice('No hay conexión con el servidor de actualizaciones.')
