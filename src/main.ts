@@ -563,6 +563,11 @@ function coords(e: PointerEvent) {
     ? { x: ((e.clientY - r.top) * w) / r.height, y: ((r.right - e.clientX) * h) / r.width }
     : { x: ((e.clientX - r.left) * w) / r.width, y: ((e.clientY - r.top) * h) / r.height }
 }
+// Driving uses Pointer Events. Suppress the synthetic click that some phones
+// send to the new menu under a pedal when a held finger lifts after the finish.
+canvas.addEventListener('touchend', (e) => {
+  if (e.cancelable) e.preventDefault()
+}, { passive: false })
 canvas.onpointerdown = (e) => {
   if (scene && !paused) {
     canvas.setPointerCapture(e.pointerId)

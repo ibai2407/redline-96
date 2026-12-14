@@ -1,36 +1,50 @@
-// Generated for this release. Stay on the old version until all its clients close.
+// Cada cliente conserva su versión hasta cerrar todas las ventanas de la demo.
 const scope = self.registration.scope
 const prefix = 'redline96-' + new URL(scope).pathname + '-'
 const version = prefix + '__DIGEST__'
 const files = __FILES__
 const index = new URL('index.html', scope).href
-const urls = new Set(files.map(([path])=>new URL(path, scope).href))
+const urls = new Map(files.map(([path, hash]) => [new URL(path, scope).href, hash]))
 const hex = data => Array.from(new Uint8Array(data),n=>n.toString(16).padStart(2,'0')).join('')
 
-self.addEventListener('install', event => event.waitUntil((async()=>{
- const cache = await caches.open(version)
- const queue = files.slice()
- // Avoid caching a mixture of two releases during a CDN rollout.
- async function installAsset(){
-   while(queue.length){
-     const [path,hash]=queue.pop()
-     const url=new URL(path,scope).href
-     const existing=await caches.match(url,{cacheName:version})
-     if(existing)continue
-     const response=await fetch(url,{cache:'reload',redirect:'error'})
-     if(!response.ok||hex(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()))!==hash)throw Error('Paquete incompleto · '+path)
-     await cache.put(url,response)
+async function matches(response,hash){
+  return response?.ok && hex(await crypto.subtle.digest('SHA-256',await response.clone().arrayBuffer()))===hash
+}
+async function download(cache,url,hash){
+  const res=await fetch(url,{cache:'reload',redirect:'error'})
+  if(!await matches(res,hash))throw Error('Paquete incompleto · '+url)
+  await cache.put(url,res.clone())
+  return res
+}
+let job
+async function restore(){
+ const cache=await caches.open(version)
+ const previous=(await caches.keys()).filter(k=>k!==version&&k.startsWith(prefix)).reverse()
+ const queue=[...urls]
+ // Verificar también los ficheros reutilizados antes de activar la nueva versión.
+ async function worker(){
+  while(queue.length){
+   const [url,hash]=queue.pop()
+   if(await matches(await cache.match(url),hash))continue
+   let reused=false
+   for(const name of previous){
+    const old=await caches.match(url,{cacheName:name})
+    if(await matches(old,hash)){await cache.put(url,old);reused=true;break}
    }
+   if(!reused)await download(cache,url,hash)
+  }
  }
- await Promise.all([installAsset(),installAsset(),installAsset(),installAsset()])
-})()))
-
+ await Promise.all([worker(),worker(),worker()])
+}
+function prepare(){
+ return job??=(restore().finally(()=>{job=undefined}))
+}
+self.addEventListener('install', event => event.waitUntil(prepare()))
 self.addEventListener('activate', event => event.waitUntil((async()=>{
  const keys=await caches.keys()
  await Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==version).map(k=>caches.delete(k)))
  await self.clients.claim()
 })()))
-
 self.addEventListener('fetch',event=>{
  const req=event.request
  if(req.method!=='GET'||!req.url.startsWith(scope)||req.headers.has('range'))return
@@ -40,11 +54,22 @@ self.addEventListener('fetch',event=>{
    if(path===scope||path===index)key=index
  }
  if(!urls.has(key))return
- event.respondWith(caches.match(key,{cacheName:version}).then(hit=>hit||fetch(req)))
+ event.respondWith((async()=>{
+  const cache=await caches.open(version)
+  const hit=await cache.match(key)
+  if(hit)return hit
+  try{return await download(cache,key,urls.get(key))}catch{return fetch(req)}
+ })())
 })
 self.addEventListener('message',event=>{
- if(event.data==='check')event.waitUntil(caches.open(version).then(async cache=>{
-   const keys=new Set((await cache.keys()).map(r=>r.url))
-   event.ports[0]?.postMessage({ok:[...urls].every(url=>keys.has(url)),version:version.slice(-8)})
- }))
+ if(!['check','repair'].includes(event.data))return
+ event.waitUntil((async()=>{
+  let ok=false
+  try{
+   if(event.data==='repair')await prepare()
+   const keys=new Set((await (await caches.open(version)).keys()).map(r=>r.url))
+   ok=[...urls.keys()].every(url=>keys.has(url))
+  }catch{}
+  event.ports[0]?.postMessage({ok,version:version.slice(-8)})
+ })())
 })
