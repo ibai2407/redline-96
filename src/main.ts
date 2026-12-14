@@ -124,7 +124,8 @@ function closeHelp(){
  finishGuide(helpId)
  helpId=''
  if(scene){paused=helpWasPaused;clear();previous=performance.now();ambient(paused?'off':page==='world'?'city':'off')}
- render()
+ if(page==='multi'&&!scene){ui.querySelector('.guide-overlay')?.remove();for(const child of Array.from(ui.children))if(child instanceof HTMLElement)child.inert=false;ui.querySelector('.help-new')?.remove()}
+ else render()
  queueMicrotask(()=>ui.querySelector<HTMLButtonElement>('.help-button')?.focus())
 }
 function helpButton(id=helpContext(),cls=''){

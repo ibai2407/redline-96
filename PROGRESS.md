@@ -42,3 +42,7 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 
 ## UX · Bloque 3: aprendizaje práctico y móvil
 - Primeros pasos visibles en garaje, consejos para cumplir encargos, pistas de presupuesto calculadas desde la simulación sin modificar el trabajo y explicación de objetivos incumplidos. Conservación de scroll al cambiar operaciones, objetivos de pulsación física de 44 px y texto más legible en móvil.
+
+## UX · Verificación automatizada
+- Añadido tests/ux.mjs: recorridos de navegador en escritorio Chromium, móvil Chromium y WebKit, comprobación de desbordamiento horizontal, tutoriales, filtros, taller, conservación de guardado y capturas. Requiere compilar con claves aisladas de beta. No equivale a pruebas físicas.
+- Ayuda de multijugador no borra códigos de invitación al cerrarse.
