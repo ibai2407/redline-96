@@ -122,7 +122,19 @@ try {
   }
   for(const key of Object.keys(ranges))assert(tuningHelp[key],key)
   assert(tuningHelp.gear)
-  console.log('100 encargos locales: IDs, filtros, desbloqueo y cobro único; guías, 30 piezas y reglajes OK')
+  const state=await server.ssrLoadModule('/src/state.ts')
+  const original=JSON.stringify(state.p),previousStorage=JSON.stringify([...storage])
+  assert(state.beginTraining())
+  assert(state.trainingActive())
+  assert(!state.beginTraining())
+  assert.equal(state.p.active,'205')
+  assert(jobs[0][5](state.current()))
+  state.p.money=10;state.p.rep=100;state.save()
+  assert.equal(JSON.stringify([...storage]),previousStorage)
+  state.endTraining()
+  assert(!state.trainingActive())
+  assert.equal(JSON.stringify(state.p),original)
+  console.log('100 encargos locales: IDs, filtros, desbloqueo y cobro único; guías, 30 piezas, reglajes y aislamiento de prácticas OK')
 } finally {
   await server.close()
 }

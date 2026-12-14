@@ -4,7 +4,7 @@ import {initApp,appPage} from './app'
 import {multiplayer,leaveMultiplayer} from './multiplayer'
 import './tuning.css'
 import { toggleSandbox,sandbox,select,p, current, notice, save, parse, restore, warning, trainingActive } from './state'
-import { startTraining,stopTraining,trainingCompleted,trainingOffered,dismissTraining,trainingPage,trainingRacePhase,trainingRaceResult,trainingRaceCar,trainingRaceStarted,trainingRaceCue } from './training'
+import { startTraining,stopTraining,trainingOffered,dismissTraining,trainingPage,trainingRacePhase,trainingRaceResult,trainingRaceCar,trainingRaceStarted,trainingRaceCue } from './training'
 import { stats } from './physics'
 import { drawCar } from './sprite'
 import { ui, actions, btn, hot, panel, face, title, money, field } from './ui'
@@ -416,7 +416,7 @@ function options() {
         render()
       }) +
       '</div><div class="row wrap" style="margin:20px 0">' +
-      hot('Instalar y jugar sin conexión',()=>go('app')) +btn('Controles', () => go('controls')) +btn('Tutorial guiado · 5 min',enterTraining)+
+      hot('Instalar y jugar sin conexión',()=>go('app')) +btn('Controles', () => go('controls')) +btn('Tutorial guiado · 5 min',enterTraining,'training-entry')+
       btn('Trayectoria', () => go('profile')) +
       btn(sandbox?'Volver a campaña':'Sandbox · dinero ilimitado',()=>{toggleSandbox();sound();go('garage');notice(sandbox?'Sandbox · Partida independiente':'Campaña restaurada')})+
       '</div><h2>Partida local</h2><p>El navegador guarda tu progreso automáticamente en este dispositivo.</p><div class="row">' +
@@ -426,7 +426,7 @@ function options() {
   )
 }
 function back() {
-  if(page==='training')return exitTraining()
+  if(page==='training'){if(confirm('¿Salir de las prácticas? Tu partida habitual no ha cambiado.'))exitTraining();return}
   if(helpId)return closeHelp()
   if (scene) return toggle()
   if(page==='telemetry')return go('result')
@@ -485,7 +485,6 @@ function render() {
       '',
       'aria-label="Sonido"',
     ) +
-    (home?btn(trainingCompleted()?'Escuela ✓':'Escuela',enterTraining,'training-entry','aria-label="Tutorial guiado de cinco minutos"'):'')+
     helpButton() +
     btn(icon('settings', 30), () => go('settings'), '', 'aria-label="Ajustes"') +
     '</div></div>'

@@ -52,3 +52,5 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 
 ## Escuela REDLINE · recorrido práctico de seis pasos
 - Nuevo tutorial opcional de ~5 minutos, con coche y saldo de prácticas temporales, compra real de admisión, carrera de 100 m con objetivos de calentamiento/salida, cobro de encargo, confianza y trabajo de cliente. Usa sistemas reales de física, encargos y presupuesto; no registra partidas ni telemetría de prácticas. Acceso inicial y repetición desde garaje/ajustes. Pendiente CI y comprobación visual.
+
+- Pruebas añadidas: completar las seis etapas en escritorio y móviles emulados, comparar guardado y telemetría byte a byte, repetir y salir del tutorial. Se conserva la entrada permanente en Ajustes para evitar saturar la barra móvil.
