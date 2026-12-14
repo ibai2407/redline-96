@@ -423,7 +423,7 @@ export function comparison(car:Car,chosen:Car,name:string,id:string,view:(car:Ca
  const body=`<section class="analysis">
   <div class="engine-strip"><canvas id="compare-car" width="314" height="128"></canvas>
   <div class="flex"><h3>${current.s.name}</h3><span class="newengine"></span></div>
-  ${btn(icon('engine',24)+'Motor actual',()=>view(car),'motor-now')}${btn('Probar 3D<br>+ sonido',()=>view(candidate),'testmotor')}</div>
+  ${btn(icon('engine',24)+'Motor actual',()=>view(car),'motor-now')}${btn('Probar 3D<br>+ sonido',()=>view({...candidate}),'testmotor')}</div>
   <div class="graph-body"><div class="split"><div class="analysis-name"></div><div class="row graph-modes">
   ${modes.map((l,i)=>btn(l,()=>{graph=i;display()})).join('')}</div></div>
   <div class="legend"></div>

@@ -7,6 +7,7 @@ import { drawCar } from './sprite'
 import type { Car, Result } from './types'
 import type { Event } from './career'
 import './journey.css'
+import { clientBay } from './clients'
 
 let phone = 0
 export const stage = () => Math.min(orders.length, Math.max(0, Math.floor(p.journey?.stage || 0)))
@@ -318,10 +319,11 @@ export function journal(go: (page: string) => void, render: () => void, race: ()
     complete()
     render()
   }
-  const tabsBar = tabs(['Historia', 'Encargos', 'Mensajes', 'Equipo'], phone, set)
+  const tabsBar = tabs(['Historia', 'Encargos', 'Mensajes', 'Equipo', 'Negocio'], phone, set)
   const available = jobs.map((j, i) => ({ j, i })).filter(({ j }) => j[0] <= (!o ? 11 : chapterNr()))
   let body = ''
-  if (phone === 1) {
+  if (phone === 4) body = clientBay(o ? chapterNr() : 11, render, adjust)
+  else if (phone === 1) {
     body =
       '<div class="kicker">Ofertas locales · ' +
       available.filter(({ i }) => done(i)).length +

@@ -549,6 +549,7 @@ export function pastPasses() {
       t.samples.length >= 2 &&
       t.samples.length <= 641 &&
       t.samples.every((row) => numbers(row, 10)) &&
+      t.samples[0][0] === 0 && t.samples[t.samples.length-1][0] === Math.round(t.end*1000) &&
       Array.isArray(t.changes) &&
       t.changes.length <= 100 &&
       t.changes.every((row) => numbers(row, 4)) &&
@@ -567,7 +568,8 @@ export function pastPasses() {
           Number.isFinite(r.stamp) &&
           Number.isFinite(r.meters) &&
           valid(r.player) &&
-          valid(r.rival)
+          valid(r.rival) && r.player.splits.length===r.rival.splits.length &&
+          [r.auto,r.rolling,r.rain,r.night].every(flag=>typeof flag==='boolean')
         )
           records.push(r)
       }
@@ -917,6 +919,7 @@ export function race(
         r.turn,
         shake + sink,
         r.flame > 0 || r.nos,
+        {pitch:r.a/8},
       )
       for (const puff of smoke) {
         if (Math.round(puff.size) < 1) continue

@@ -156,6 +156,7 @@ try {
   await p.reload()
   await text('La copa del norte')
   assert.equal((await state()).races, 3)
+  const fuelBeforeDrive = (await state()).owned[0].fuel
   await p.setViewportSize({ width: 844, height: 390 })
   await p.getByRole('button', { name: 'Conducir' }).tap()
   const client = await p.context().newCDPSession(p)
@@ -165,7 +166,7 @@ try {
   await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await p.getByRole('button', { name: 'Pausa' }).tap()
   await click('Salir al garaje')
-  assert((await state()).owned[0].fuel < r.owned[0].fuel - 2)
+  assert((await state()).owned[0].fuel < fuelBeforeDrive - 0.04)
   await p.setViewportSize({ width: 390, height: 844 })
   await shot('mobile')
   assert.deepEqual(errors, [])

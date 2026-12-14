@@ -1,23 +1,165 @@
-.shade:has(.mp) .panel{width:min(96%,1180px);padding:20px 24px}
-.mp{display:flex;flex-direction:column;gap:14px}
-.mp h2{margin-bottom:0}
-.mp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
-.mp-car{background:linear-gradient(145deg,#17263b,#0d1323);padding:12px 19px 15px;box-shadow:inset 4px 0 var(--lane);clip-path:var(--cut)}
-.mp-car.mp-0{--lane:#5be6ff}
-.mp-car.mp-1{--lane:#ff637d;background:linear-gradient(145deg,#302137,#100f20)}
-.mp-car .kicker,.mp-car .split b{color:var(--lane);font-size:18px}
-.mp-car canvas{width:100%;height:138px;object-fit:contain;display:block;image-rendering:pixelated;background:linear-gradient(0deg,#06091455,transparent 35%)}
-.mp-stats{margin-top:5px;font-size:19px}
-.mp-car button{font-size:20px;min-height:42px}
-.mp-settings{display:flex;gap:14px;align-items:center;justify-content:space-between}
-.mp-settings .tabs button{padding-inline:10px;font-size:20px}
-.mp-choices{display:grid;grid-template-columns:repeat(3,1fr);height:430px;overflow:auto;gap:6px}
-.mp-choices button{text-align:left;justify-content:flex-start;font-size:22px}
-.mp-choices canvas{width:110px}
-.mp-key{background:#101627;color:#62e8ff;font:56px 'Russo One';letter-spacing:.15em;text-align:center;user-select:text;padding:22px}
-.mp-history{max-height:405px;overflow:auto}
-.mp-history .item{margin-bottom:5px}
-#mp-code{display:block;width:100%;background:#090f1c;font:28px 'Russo One';letter-spacing:.16em;margin:18px 0;text-transform:uppercase;user-select:text}
-.tall .mp-cards,.tall .mp-choices{grid-template-columns:1fr}
-.tall .mp-settings,.tall .mp>.split{flex-wrap:wrap}
-.tall .mp-car canvas{height:106px}
+.shade:has(.mp) .panel {
+  width: min(96%, 1180px);
+  padding: 20px 24px;
+}
+.mp {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mp h2 {
+  margin-bottom: 0;
+}
+.mp-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+.mp-car {
+  background: linear-gradient(145deg, #17263b, #0d1323);
+  padding: 12px 19px 15px;
+  box-shadow: inset 4px 0 var(--lane);
+  clip-path: var(--cut);
+}
+.mp-car.mp-0 {
+  --lane: #5be6ff;
+}
+.mp-car.mp-1 {
+  --lane: #ff637d;
+  background: linear-gradient(145deg, #302137, #100f20);
+}
+.mp-car .kicker,
+.mp-car .split b {
+  color: var(--lane);
+  font-size: 18px;
+}
+.mp-car canvas {
+  width: 100%;
+  height: 138px;
+  object-fit: contain;
+  display: block;
+  image-rendering: pixelated;
+  background: linear-gradient(0deg, #06091455, transparent 35%);
+}
+.mp-stats {
+  margin-top: 5px;
+  font-size: 19px;
+}
+.mp-car button {
+  font-size: 20px;
+  min-height: 42px;
+}
+.mp-settings {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+}
+.mp-settings .tabs button {
+  padding-inline: 10px;
+  font-size: 20px;
+}
+.mp-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 430px;
+  overflow: auto;
+  gap: 6px;
+}
+.mp-choices button {
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 22px;
+}
+.mp-choices canvas {
+  width: 110px;
+}
+.mp-key {
+  background: #101627;
+  color: #62e8ff;
+  font: 56px 'Russo One';
+  letter-spacing: 0.15em;
+  text-align: center;
+  user-select: text;
+  padding: 22px;
+}
+.mp-history {
+  max-height: 405px;
+  overflow: auto;
+}
+.mp-history .item {
+  margin-bottom: 5px;
+}
+#mp-code {
+  display: block;
+  width: 100%;
+  background: #090f1c;
+  font: 28px 'Russo One';
+  letter-spacing: 0.16em;
+  margin: 18px 0;
+  text-transform: uppercase;
+  user-select: text;
+}
+.tall .mp-cards,
+.tall .mp-choices {
+  grid-template-columns: 1fr;
+}
+.tall .mp-settings,
+.tall .mp > .split {
+  flex-wrap: wrap;
+}
+.tall .mp-car canvas {
+  height: 159px;
+}
+.tall .mp {
+  gap: 20px;
+}
+.tall .mp h3 {
+  font-size: 30px;
+}
+.tall .mp button,
+.tall .mp .tabs button {
+  font-size: 27px;
+  min-height: 68px;
+}
+.tall .mp small,
+.tall .mp-car .kicker,
+.tall .mp-car .split b,
+.tall .mp-stats {
+  font-size: 22px;
+}
+.tall .mp > .split > .tabs,
+.tall .mp > .split > .hot {
+  width: 100%;
+}
+.tall .mp-settings > .tabs {
+  flex: 1;
+}
+.tall .mp-settings > .tabs:first-child {
+  flex-basis: 100%;
+}
+.tall .mp-settings > .tabs:nth-child(2) {
+  flex-basis: 100%;
+}
+.tall .mp-history,
+.tall .mp-choices {
+  max-height: 800px;
+  height: auto;
+}
+.tall .mp-choices canvas {
+  width: 185px;
+}
+.tall .mp-history .item {
+  flex-wrap: wrap;
+}
+.tall #mp-code {
+  padding: 14px;
+  font-size: 34px;
+}
+.mp-car h3 {
+  margin: 4px 0;
+}
+.mp-key,
+#mp-code {
+  -webkit-user-select: text;
+}

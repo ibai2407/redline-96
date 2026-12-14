@@ -2,8 +2,8 @@ import * as T from 'three'
 import {powerplant} from './engineModel'
 import {engineRenderer} from './engineRender'
 import {stats,boostAt,partLabel} from './physics'
-import {current} from './state'
-import {diagnosis} from './condition'
+import {current,euro,p,save,sandbox} from './state'
+import {diagnosis,repair} from './condition'
 import {motor,sfx} from './audio'
 import type {Car, Scene} from './types'
 
@@ -45,6 +45,9 @@ const instructions:Record<string,string>={
 export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  const [vx,vy,vw,vh]=viewport
  const step:Rect=[445,530,134,39]
+ const quoteButton:Rect=[1095,429,142,56], cancel:Rect=[325,467,206,62],confirm:Rect=[548,467,401,62]
+ type Quote={part:ReturnType<typeof diagnosis>[number],hp:number,risk:number}
+ let quote:Quote|undefined
  const strokes=['Admisión','Compresión','Expansión','Escape']
  const renderer=engineRenderer(vw,vh),scene=new T.Scene()
  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,90)
@@ -75,14 +78,19 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  const changed=compare&&real.swap===car.swap&&real.id===car.id?
    Object.keys({...real.parts,...car.parts}).find(id=>car.parts[id]!==real.parts[id]):undefined
  let nextIssue=0
- function prepare(){
+ function refreshHealth(){
    nextIssue=0
    for(const p of model.pieces)p.value=faults.find(f=>f.id===p.id)?.wear||0
+   dirty=true
+ }
+ function prepare(){
+   refreshHealth()
    const damaged=model.pieces.findIndex(p=>p.value>=60)
    const first=model.pieces.findIndex(p=>p.id===changed||(['twin','supercharger'].includes(changed||'')&&p.id==='turbo'))
    selected=first>=0?first:damaged>=0?damaged:model.pieces.findIndex(p=>p.id==='pistons')
    if(selected<0)selected=0
    mode=0;spread=0;home()
+   if(first<0&&damaged>=0&&['pistons','rods','crank','cams'].includes(model.pieces[damaged].id))mode=2
    if(first>=0){
     if(changed==='intake'||changed==='filter'||changed==='pump'||changed==='injectors')yaw=Math.PI-.48
     if(model.pieces[first].node.parent?.parent===model.root.children[2])mode=1
@@ -127,9 +135,42 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    notify(part.name+(part.removed?' fuera del banco':' en su sitio'))
    sfx('shift');dirty=true
  }
+ // The A/B bench may include the current car, or an identical preview clone.
+ // Only the exact owned object passed to this scene may be invoiced.
+ const serviceable=()=>unit===car&&(unit===current()||p.motors.includes(unit))
+ function selectedSystem(){
+   return faults.find(f=>f.id===model.pieces[selected].id)
+ }
+ function requestQuote(){
+   const part=selectedSystem()
+   if(!part?.cost)return
+   if(!serviceable())return notify('Vista de prueba · Abre el motor propio para reparar.')
+   if(running||rpm>0)return notify('Apaga y espera a que se detenga.')
+   const estimate={...unit,wear:{...unit.wear}}
+   repair(estimate,part.id)
+   const {hp,risk}=stats(estimate)
+   quote={part,hp,risk}
+   tapped=drag=undefined;pinch=undefined;tipUntil=0
+   sfx('click')
+ }
+ function acceptQuote(){
+   const part=selectedSystem()
+   if(!quote||!part||!serviceable()||part!==quote.part||running||rpm>0){quote=undefined;return}
+   if(!model.pieces[selected].removed){remove();return}
+   if(p.money<part.cost){quote=undefined;return notify('Te faltan '+euro(part.cost-p.money))}
+   p.money-=part.cost
+   repair(unit,part.id)
+   save()
+   s=stats(unit)
+   faults=diagnosis(unit)
+   refreshHealth()
+   quote=undefined
+   notify(part.name+' · Reparación guardada. Vuelve a montar.')
+   sfx('buy')
+ }
  function restore(){
    for(const p of model.pieces)p.removed=false
-   dirty=true;sfx('click')
+   dirty=true;tipUntil=0;sfx('click')
  }
  function modeTo(m:number){mode=m;dirty=true}
  const rect=(x:number,y:number,w:number,h:number,c:string)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
@@ -151,7 +192,13 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
   if(issue){
     choose(model.pieces.findIndex(p=>p.id===issue.id))
     nextIssue=(nextIssue+1)%alerts.length
-    if(mode!==3)mode=0
+    if(mode!==3){
+      mode=['pistons','rods','crank','cams'].includes(issue.id)?2:0
+      if(issue.id==='pump'||issue.id==='injectors')yaw=Math.PI-.48
+      else if(issue.id==='clutch')yaw=-1.24
+      else if(issue.id==='oil')pitch=-.49
+      else {yaw=.38;pitch=.17}
+    }
     notify(issue.name+'  ·  Reparación '+issue.cost+' €')
   }
   else notify('Motor sin alertas de desgaste.')
@@ -198,6 +245,11 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    const key=(code:string)=>input.pressed.has(code)
    const hit=(r:Rect)=>input.taps.some(p=>inside(p,r))
    const held=(r:Rect)=>input.pointers.some(p=>inside(p,r))
+   const blocked=!!quote
+   if(blocked){
+     if(hit(cancel)||key('KeyX')){quote=undefined;tipUntil=0}
+     else if(hit(confirm)||key('Enter')||key('NumpadEnter'))acceptQuote()
+   }else{
    for(let i=0;i<4;i++)if(key('Digit'+(i+1))||hit([24+i*175,89,167,48]))modeTo(i)
    if(key('KeyQ')||hit([730,89,60,48]))adjust(1/1.17)
    if(key('KeyE')||hit([798,89,60,48]))adjust(1.17)
@@ -213,14 +265,17 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    if(key('ArrowRight')||hit([1189,157,48,54]))cycle(1)
    if(key('KeyX')||hit([908,356,197,54]))remove()
    if(removed()&&hit([1112,356,124,54]))restore()
-   if(hit([908,429,329,56]))warning()
-   if(compare){
+   if(selectedSystem()?.cost&&(key('KeyP')||hit(quoteButton)))requestQuote()
+   else if(hit([908,429,329,56]))warning()
+   if(!quote&&compare){
      if(key('KeyA')||hit([802,14,174,51]))versionTo(0)
      if(key('KeyB')||hit([984,14,182,51]))versionTo(1)
    }
-   if(key('Enter')||key('NumpadEnter')||hit(trigger))start()
-   const gas=held(pedal)||input.keys.has('Space')||input.keys.has('KeyW')
+   if(!quote&&(key('Enter')||key('NumpadEnter')||hit(trigger)))start()
+   }
+   const gas=!blocked&&!quote&&(held(pedal)||input.keys.has('Space')||input.keys.has('KeyW'))
    if((gas&&!running&&rpm===0&&(key('KeyW')||key('Space')||hit(pedal))))start()
+   if(!blocked&&!quote){
    for(const p of input.pointers.concat(input.taps))if(inside(p,slide)){
      throttle=clamp((p.x-288)/552,0,1)
      if(throttle<.025)throttle=0
@@ -240,10 +295,11 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
      if(tapped&&preview)pick(tapped)
      tapped=drag=undefined;pinch=undefined
    }
+   if(key('KeyD'))cycle(1)
+   }
    const target=mode===3?1:0
    if(spread!==target){spread+=clamp(target-spread,-dt*3,dt*3);dirty=true}
    if(spin)yaw+=dt*.47
-   if(key('KeyD'))cycle(1)
    const idle=(model.diesel?790:875)+Math.max(0,1-(elapsed-startTime)/6)*320
    const load=gas?1:throttle
    const targetRpm=running?(elapsed-startTime<.44?230:idle+(s.limit-idle)*load):0
@@ -258,7 +314,7 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    if(rpm>0)motor(s.sound,rpm,running?Math.max(.06,load):0,boost,unit.parts.exhaust||0,unit)
    view()
    const part=model.pieces[selected]
-   const health=faults.find(f=>f.id===part.id)
+   const health=selectedSystem()
    const worn=part.value,broken=worn>=60
    const alert=faults.filter(f=>f.wear>=35&&model.pieces.some(p=>p.id===f.id))
    const mark=part.removed?amber:broken?red:worn>=35?amber:blue
@@ -314,7 +370,9 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    button([908,356,197,54],part.removed?'MONTAR':'DESMONTAR',part.removed)
    if(removed())button([1112,356,124,54],'MONTAR TODO')
    else text('En banco',1173,383,18,gray,'center')
-   button([908,429,329,56],alert.length?'VER AVISO  ·  '+alert[nextIssue].code+'  ('+(nextIssue+1)+'/'+alert.length+')':'DIAGNÓSTICO  ·  SIN AVISOS',!!alert.length)
+   const advisory=alert.length?'VER AVISO  ·  '+alert[nextIssue].code+'  ('+(nextIssue+1)+'/'+alert.length+')':health?.cost?'SIN AVISOS':'DIAGNÓSTICO  ·  SIN AVISOS'
+   button([908,429,health?.cost?179:329,56],advisory,!!alert.length)
+   if(health?.cost)button(quoteButton,serviceable()?'REPARAR':'SOLO PRUEBA',serviceable(),blue)
    if(part.cylinder!==undefined&&!part.removed){
       const phase=model.cycle(part.cylinder,angle)
       const stroke=Math.floor(phase/180)%4
@@ -325,7 +383,7 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
       rect(909+stroke*83,528,79*(phase%180)/180,6,color)
    }else{
       text('Prueba de montaje temporal',1072,515,18,gray,'center')
-      text('Reparaciones en Servicio',1072,538,18,gray,'center')
+      text(health?.cost&&serviceable()?'Presupuesto · '+euro(health.cost):'Gira y explora los conjuntos',1072,538,18,gray,'center')
    }
    rect(0,575,1280,145,'#0f182a')
    text(String(Math.round(rpm)).padStart(4,'0'),20,636,76,limit?red:white,'left',true)
@@ -344,6 +402,33 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    if(tipUntil>elapsed){
      bevel([135,438,608,55],'#071021ed')
      text(tip,439,466,21,amber,'center')
+   }
+   if(quote){
+     const issue=quote.part
+     const risk=(v:number)=>format(100*v,1)+' %'
+     rect(0,0,1280,720,'#050a16c9')
+     bevel([293,157,694,406],'#19263d')
+     rect(310,157,677,4,blue)
+     text('REPARACIÓN  /  '+issue.code,326,199,24,blue,'left',true)
+     text(sandbox?'SANDBOX':'SALDO  '+euro(p.money),950,199,20,gray,'right')
+     text(issue.name.toUpperCase(),326,245,39,white,'left',true,580)
+     text(euro(issue.cost),949,245,30,amber,'right',true)
+     text('Conjunto completo   ·   '+issue.symptom,326,282,19,gray,'left',false,617)
+     const rows=[
+       ['Estado',format(100-issue.wear,1)+' %','100 %'],
+       ['Potencia',s.hp+' CV',quote.hp+' CV'],
+       ['Riesgo mecánico',risk(s.risk),risk(quote.risk)]
+     ]
+     rows.forEach(([label,before,after],index)=>{
+       const y=325+index*36
+       text(label,326,y,21,gray)
+       text(before,709,y,21,white,'right')
+       text('→',754,y,19,gray)
+       text(after,949,y,21,before===after?white:green,'right')
+     })
+     text(part.removed?'Incluye piezas y mano de obra. Vuelve a montar después.':'Desmonta '+part.name+' antes de confirmar el pago.',326,437,18,gray,'left',false,617)
+     button(cancel,'CANCELAR')
+     button(confirm,part.removed?'CONFIRMAR  ·  '+euro(issue.cost):'DESMONTAR SIN COSTE',true,part.removed?red:blue)
    }
    ctx.restore()
   },dispose(){ctx.canvas.removeEventListener('wheel',wheel);renderer.dispose();model.dispose()}

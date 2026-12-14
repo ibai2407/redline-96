@@ -11,6 +11,8 @@ try {
  const count={i4:4,boxer:4,v6:6,i6:6,v8:8,rotary:2}
  for(const spec of [...cars,...swaps]){
    const m=cars.includes(spec)?unit(spec.id):unit('e30',spec.id)
+   assert.equal(new Set(m.pieces.map(p=>p.node.material)).size,m.pieces.length,'El resaltado debe pertenecer a la pieza seleccionada')
+   if (['C1J','LS1'].includes(spec.engine))assert.equal(m.pieces.filter(p=>p.name==='Árbol de levas').length,1)
    const cylinders=count[spec.sound]
    const pistons=m.pieces.filter(p=>p.id==='pistons')
    assert.equal(pistons.length,cylinders,spec.engine)
@@ -47,7 +49,7 @@ try {
    m.dispose()
  }
  const full=unit('e30','',Object.fromEntries(parts.map(p=>[p.id,3])))
- assert.ok(full.pieces.some(p=>p.id==='exhaust'))
+ for(const id of ['exhaust','filter','wastegate','blowoff','intercooler','radiator','nitro','ecu'])assert.ok(full.pieces.some(p=>p.id===id),id)
  full.dispose()
  console.log('Cinemática, fases, despiece y válvulas correctos en '+cars.length+' vehículos y '+swaps.length+' donantes.')
 }finally{await server.close()}

@@ -316,11 +316,12 @@ function drawDistrict(next = false) {
     for (let i = 0; i < 3; i++)
       building(802 + i * 171, 302, 135, 58, false, ['IKASTOLA', 'LUR', 'TABERNA'][i], '#276877')
     for (const x of [542, 801])
-      for (const y of [584, 894]) {
+      for (const y of x===542?[894]:[584,894]) {
         building(x, y, 112, 89)
         building(x, y + 98, 114, 64)
       }
-    building(548, 465, 114, 72)
+    building(198, 465, 114, 72)
+    building(570,672,102,73)
     building(808, 474, 111, 85)
     building(779, 1149, 107, 68, true, 'GAS', '#306576')
     lot(515, 1170, 230, 121)

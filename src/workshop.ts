@@ -1,11 +1,15 @@
 import type { Car, Look, Tune } from './types'
 import { btn, hot, pay, info, field, tabs } from './ui'
 import { select,notice, current, p, save, createCar, euro, paint, ranges } from './state'
-import { cars, stats, parts, baseTune, swaps, swapCost } from './physics'
+import { cars, stats, parts, baseTune, partLabel,partInfo } from './physics'
 import { drawCar } from './sprite'
 import { auction } from './auction'
+import {profiles,setupFor,geometry} from './setups'
+import {diagnosis,repair as fixPart} from './condition'
 import {comparison} from './compare'
 import { icon } from './icons'
+import {stock,resetStock,storePart,requirement,wearKey} from './stock'
+import { vinylEditor } from './vinyl'
 
 const cosmetics: Record<string, string[]> = {
   rims: ['Llantas', 'De serie', 'Seis radios', 'Dorada'],
@@ -30,9 +34,14 @@ const cosmetics: Record<string, string[]> = {
 let tab = 0,
   sel = 0,
   group = 0
+let profile=0
+let editing=false
 let draft: Car
 export let preview: Car
 export function resetWorkshop(page: string) {
+  profile=0
+  resetStock()
+  editing=false
   tab = page === 'market' ? 1 : page === 'scrap' ? 2 : 0
   group = sel = 0
   draft = clone(current())
@@ -52,6 +61,8 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
     render()
   }
   const change = (i: number) => {
+    profile=0
+  resetStock()
     sel = group = 0
     tab = i
     draft = clone(car)
@@ -143,6 +154,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
     }
   } else if (page === 'style') {
     preview = draft
+    if(editing)return vinylEditor(draft,()=>{editing=false;render()})
     const l = draft.look
     head =
       '<h3>Pintura y carrocería</h3><div class="row wrap" style="gap:8px"><input aria-label="Color RGB" type="color" value="' +
@@ -163,7 +175,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         .join('') +
       '</div>'
     main =
-      Object.entries(cosmetics)
+      btn('Editor de vinilos',()=>{editing=true;render()})+Object.entries(cosmetics)
         .map(([k, opts]) => {
           const field = k as Exclude<keyof Look, 'color' | 'plate'|'livery'>
           return (
@@ -182,7 +194,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
       '"></label>'
     foot = '<div class="split">Pintura RGB <span id="rgb">' + l.color.toUpperCase() + '</span></div>'
     const cost = () =>
-      Object.keys(l).filter((k) => l[k as keyof Look] !== car.look[k as keyof Look]).length * 80
+      Object.keys({...car.look,...l}).filter((k) => l[k as keyof Look] !== car.look[k as keyof Look]).length * 80
     end =
       '<div class="row">' +
       btn('Restaurar', () => change(0)) +
@@ -216,7 +228,8 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         sel = 0
         render()
       })
-      const list = parts.filter((x) => x.group === grp[group])
+      const rotary=s.sound==='rotary'
+      const list = parts.filter(x=>x.group===grp[group]&&!(rotary&&['cams','pistons','rods','crank','head'].includes(x.id)))
       const part = list[sel],
         n = car.parts[part.id] || 0,
         price = part.price * (n + 1)
@@ -239,16 +252,18 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         const copy = clone(car)
         copy.parts[part.id] = v
         if (copy.used) delete copy.used[part.id]
+        if(v>n)fixPart(copy,wearKey(part.id))
         return copy
       }
       const wear=car.used?.[part.id]||0
       const condition=wear?' · Usada al '+(100-wear)+' %':''
-      const requiresBoost=!s.boost && ['wastegate','blowoff','intercooler'].includes(part.id)
-      proposed=requiresBoost?car:changeLevel(n===3?2:n+1)
-      if(n===0&&!requiresBoost)proposed=changeLevel(1)
-      caption=part.name+' · '+(requiresBoost?'Sin turbo':n===3?'Desmontar':('Niv. '+(n+1)))
+      const blocker=requirement(car,part.id)
+      proposed=blocker?car:changeLevel(n===3?2:n+1)
+      caption=part.name+' · '+(blocker?'Incompatible':n===3?'Desmontar':('Niv. '+(n+1)))
       feature=part.id
-      foot='<h3>'+part.name+' · '+n+'/3'+condition+'</h3>'+part.desc
+      const level=n===3?2:n+1
+      foot='<h3>'+partLabel(part.id,n)+' → '+partLabel(part.id,level)+condition+'</h3>'+partInfo(part.id,level)+'<br><small>'+part.desc+'</small>'
+      end+=storePart(car,part.id,render)
       const sell = Math.floor(part.price * n * (wear ? 0.25 : 0.6))
       if (n)
         end += btn('Vender nivel · ' + euro(sell), () =>
@@ -259,8 +274,8 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         )
       if (n < 3)
         end +=
-          !s.boost && ['wastegate', 'blowoff', 'intercooler'].includes(part.id)
-            ? 'Instala sobrealimentación primero'
+          blocker
+            ? blocker
             : hot('Instalar · ' + euro(price), () =>
                 pay(
                   price,
@@ -291,6 +306,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
           pay(
             cost,
             () => {
+              fixPart(car,part.id)
               car.parts[part.id] = 1
               car.used = { ...car.used, [part.id]: 25 }
               render()
@@ -300,44 +316,13 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         )
       }
     } else if (tab === 1) {
-      const list = [
-        { ...cars.find((m) => m.id === car.id)!, name: 'Motor original', id: '' },
-        ...swaps,
-      ].filter((x) => isFinite(swapCost(car, x.id)) && x.id !== car.swap)
-      const m = list[sel],
-        cost = swapCost(car, m.id),
-        next = { ...car, swap: m.id, tune: baseTune(car.id, m.id) }
-      proposed=next;caption=m.name;feature='swap'
-      head +=
-        '<small>Compatibles · Incluye adaptación y montaje. Sustituye el motor y reinicia los ajustes.</small>'
-      main = list
-        .map((x, i) =>
-          btn(
-            x.name + '<span>' + euro(swapCost(car, x.id)) + '</span>',
-            () => {
-              sel = i
-              render()
-            },
-            sel === i ? 'active' : '',
-          ),
-        )
-        .join('')
-      foot='<h3>'+m.name+' · '+m.cc+' cc</h3>'+m.engine+' · '+m.hp+' CV de serie · '+m.nm+' Nm'
-      end = hot('Montar · ' + euro(cost), () =>
-        pay(
-          cost,
-          () => {
-            Object.assign(car, next)
-            change(1)
-            view(car)
-          },
-          'Motor montado',
-        ),
-      )
+      return stock(car,head,render,view)
     } else if (tab === 2) {
       preview = draft
       proposed=draft;caption='Ajustes';feature='limit'
       const t = draft.tune
+      const slot=profiles[profile]
+      head+='<div class="split setup-row"><select id="setup" aria-label="Configuración">'+profiles.map((label,i)=>'<option value="'+i+'" '+(profile===i?'selected':'')+'>'+label+(car.setups?.[label]?' · guardado':'')+'</option>').join('')+'</select><span id="geometry"></span></div>'
       const slider = (
         k: string,
         v: number,
@@ -354,7 +339,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
           .join('') +
         t.gears.map((n, i) => slider(String(i), n, 'Marcha ' + (i + 1), 0.4, 5, 0.01, '')).join('')
       foot =
-        '<div id="risk"></div><small>Turbo a 0 = automático. Presión y nitro requieren el equipo instalado.</small>'
+        '<div id="risk"></div><small>'+(profile?'Guardar aplica el reglaje y lo conserva en '+slot+'.':'Elige un perfil para probarlo. Turbo a 0 = automático.')+'</small>'
       end =
         '<div class="row">' +
         btn('De serie', () => {
@@ -363,12 +348,20 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         }) +
         hot('Guardar ajustes', () => {
           car.tune = clone(draft).tune
+          if(profile)(car.setups??={})[slot]=clone(draft).tune
           refresh()
           notice('Ajustes guardados')
         }) +
         '</div>'
       queueMicrotask(() => {
+        const selector=document.querySelector<HTMLSelectElement>('#setup')!
+        selector.onchange=()=>{
+          profile=+selector.value
+          draft.tune=setupFor(car,profile)
+          render()
+        }
         const update = () => {
+          document.querySelector('#geometry')!.innerHTML=geometry(t)
           const a = stats(draft)
           document.querySelector('#risk')!.textContent =
             a.hp + ' CV · ' + a.boost.toFixed(2) + ' bar · Riesgo ' + Math.round(a.risk * 100) + ' %'
@@ -387,7 +380,16 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         )
       })
     } else {
-      proposed={...car,damage:0,used:{}};caption='Revisión completa';feature='repair'
+      const inspections=diagnosis(car)
+      const worn=inspections.filter(x=>x.cost>0)
+      const chosen=worn[sel]
+      proposed=clone(car)
+      if(chosen){
+        fixPart(proposed,chosen.id)
+        caption=chosen.name;feature=chosen.id
+      }else{
+        proposed.damage=0;proposed.used={};caption='Revisión completa';feature='repair'
+      }
       const repair = Math.ceil(car.damage * s.price * 0.004),
         fuel = Math.ceil(100 - car.fuel)
       main =
@@ -425,8 +427,15 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
             render()
           }),
         )
-      foot =
-        'El daño reduce la potencia. Refuerza el bloque y mejora la alimentación antes de subir la presión.'
+      main+='<h3>Diagnóstico · '+inspections.length+' sistemas</h3>'+worn.map((x,i)=>btn(
+        '<span>'+x.code+' · '+x.name+'</span><span class="'+(x.wear>=60?'red':x.wear>=35?'gold':'')+'">'+x.wear.toFixed(1)+' %</span>',
+        ()=>{sel=i;render()},sel===i?'active':'')).join('')
+      if(chosen){
+        const bill=worn.reduce((total,x)=>total+x.cost,0)
+        foot='<h3>'+chosen.code+' · '+chosen.name+'</h3>'+chosen.symptom+' · '+chosen.wear.toFixed(1)+' % de desgaste'
+        end=hot('Reparar · '+euro(chosen.cost),()=>pay(chosen.cost,()=>{fixPart(car,chosen.id);sel=0;render()},'Reparación realizada'))
+        if(worn.length>1)end+=btn('Revisar todos · '+euro(bill),()=>pay(bill,()=>{for(const x of worn)fixPart(car,x.id);sel=0;render()},'Sistemas revisados'))
+      }else foot='Sin desgaste en los sistemas inspeccionados. Los daños de carrocería y piezas de segunda mano se presupuestan por separado.'
     }
   }
   if(page==='shop'){
