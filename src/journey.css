@@ -175,3 +175,9 @@
 .panel:has(>.journey){height:94%;width:min(96%,1160px);display:flex;flex-direction:column;overflow:hidden;padding:18px}
 .journey{flex:1;max-height:100%}.journey section{flex:1;max-height:none;overflow:auto;min-height:0;display:grid;align-content:start;padding:0 4px 12px}
 .tall .journal-nav{gap:6px}.tall .journal-tab{min-height:76px}
+
+.job-hint,.business-hint{background:#152438;border:1px solid #395775;padding:10px 14px;color:#d4e5f7;min-width:0}
+.job-hint summary,.business-hint summary{color:#a7dcff;cursor:pointer;font-size:20px;font-weight:700;touch-action:manipulation;min-height:36px}
+.job-hint small,.business-hint small{line-height:1.4;margin:8px 0}.business-hint p{font-size:19px;margin:6px 0}
+.tall .journey small{font-size:23px}.tall .journal-tab small{font-size:20px}.tall .journal-tab b{font-size:29px}.tall .journal-hero p{font-size:25px}.tall .job-status{font-size:17px}.tall .job-hint summary,.tall .business-hint summary{font-size:25px}
+@media(pointer:coarse){.job-hint summary,.business-hint summary{min-height:var(--touch-target,76px);display:flex;align-items:center}}

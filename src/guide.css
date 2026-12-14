@@ -24,3 +24,16 @@ nav button small{font:700 15px/1.1 'Chakra Petch';text-transform:none;color:#cdd
 .tall .hub-shortcuts{top:203px;right:3%;width:94%}.tall .hub-shortcut{min-height:72px}.tall .hub-shortcut small{font-size:17px}
 .tall .help-button{min-width:48px}.tall nav button small{font-size:18px}.tall .mechanic-explain,.tall .tune-hint{font-size:20px}
 @media (prefers-reduced-motion:reduce){.guide-inline,.guide-dialog,.hub-shortcut{transition:none!important}}
+
+.garage-first{position:absolute;top:188px;right:34px;width:min(460px,45%);display:flex;align-items:center;gap:12px;padding:12px;background:#142238ed;border-left:4px solid #79cfff}
+.garage-first>div{flex:1;display:grid;gap:4px}.garage-first small{color:#a7dcff;font:400 14px 'Silkscreen'}.garage-first b{font-size:20px;line-height:1.2}
+.tall .garage-first{top:203px;right:3%;width:94%}.tall .garage-first b{font-size:25px}.tall .garage-first small{font-size:18px}
+.tall .guide-copy span{font-size:25px}.tall .guide-copy strong{font-size:29px}.tall .guide-copy small{font-size:17px}
+@media (pointer:coarse){
+ .journal-tab,.hub-shortcut,.guide-actions button,.guide-replay button,.guide-dialog button,.business-next button,.journey .job-reward button,.journey .work-list button,.journey .job-pages button,.garage-first button{min-height:var(--touch-target,76px)}
+ .journey .row.wrap button{min-height:var(--touch-target,76px)}
+ .mechanic-explain summary{min-height:var(--touch-target,76px);display:flex;align-items:center}
+ .guide-dialog button{font-size:24px}
+}
+
+@media (pointer:coarse){.touch .journey .journal-tab,.touch .journey .guide-actions button,.touch .journey .job-reward button,.touch .journey .work-list button,.touch .journey .job-pages button,.touch .journey .guide-replay button,.touch .hub-shortcut{min-height:var(--touch-target,76px)}}

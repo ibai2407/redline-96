@@ -23,6 +23,21 @@ const metrics = {
   rpm: ['Corte seguro', 'rpm'],
 }
 type Metric = keyof typeof metrics
+const metricTips:Record<Metric,string>={
+ hp:'Revisa admisión, escape, ECU o desgaste del motor. Respeta también el límite máximo del cliente.',
+ nm:'Busca par útil y revisa la alimentación; un motor desgastado puede perder fuerza.',
+ kg:'El aligerado reduce masa. No hace falta aumentar potencia para cumplir un pesaje.',
+ delta:'Embrague, volante motor y caja influyen en el tiempo de cambio.',
+ braking:'Revisa o mejora los frenos para recuperar la eficacia.',
+ loss:'El desgaste de embrague, caja y diferencial aumenta las pérdidas.',
+ cooling:'Repara refrigeración y aceite; un intercooler ayuda si existe presión.',
+ risk:'Comprueba temperatura, alimentación y margen de los internos antes de aumentar potencia.',
+ grip:'Neumáticos, diferencial y suspensión modifican el agarre.',
+ boost:'Revisa el turbo y el control de presión; no instales otro sistema si el cliente exige el original.',
+ fuel:'Inyectores y bomba aportan margen de combustible.',
+ internal:'Bloque, pistones y bielas permiten soportar más carga.',
+ rpm:'Revisa cigüeñal, distribución y margen mecánico.',
+}
 type Target = [Metric, number, number?]
 type Ticket = {
   chapter: number
@@ -306,12 +321,32 @@ export function estimate(ticket: Ticket, mask: number, tools = 0) {
     const value = round(values[k])
     const [label, unit] = metrics[k]
     const goal = min === max ? min : !isFinite(max) ? '≥ ' + min : min === 0 ? '≤ ' + max : min + '–' + max
-    return { value, label, unit, goal, met: value >= min && value <= max }
+    const difference=round(Math.max(0,min-value,value-max))
+    const gap=difference/Math.max(1,Math.abs(min),Number.isFinite(max)?Math.abs(max):0)
+    return { value, label, unit, goal, met: value >= min && value <= max,gap,
+      status:value<min?'Falta '+difference+' '+unit:value>max?'Exceso de '+difference+' '+unit:'✓ Cumplido',
+      hint:metricTips[k] }
   })
   const ready = cost <= ticket.invoice && lines.every((l) => l.met)
   return { c, s, cost, lines, options, ready, net: ticket.invoice - cost }
 }
 
+// Compare individual proposed operations, not a prewritten answer. Hints never
+// spend money, change the mask, or reveal a complete solution automatically.
+export function budgetHint(ticket:Ticket,mask:number,tools=0){
+ const plan=estimate(ticket,mask,tools)
+ if(plan.ready)return null
+ const score=(v:ReturnType<typeof estimate>)=>v.lines.filter(l=>!l.met).length
+ const distance=(v:ReturnType<typeof estimate>)=>v.lines.reduce((a,l)=>a+l.gap,0)
+ const options=plan.options.map((o,i)=>({o,i,after:estimate(ticket,mask^(1<<i),tools)}))
+ const useful=options.filter(({after})=>plan.net<0?after.net>plan.net:
+   after.net>=0&&(score(after)<score(plan)||score(after)===score(plan)&&distance(after)<distance(plan)-.00001))
+ useful.sort((a,b)=>Number(b.after.ready)-Number(a.after.ready)|| (plan.net<0?b.after.net-a.after.net:0)||
+   score(a.after)-score(b.after)||distance(a.after)-distance(b.after)||a.after.cost-b.after.cost)
+ const first=useful[0]
+ if(!first)return {text:plan.net<0?'Quita operaciones no necesarias para reducir el coste.':'Prueba otra combinación y revisa los objetivos que todavía no cumplen.',index:-1}
+ return {text:(first.o.active?'Prueba a quitar: ':'Prueba: ')+first.o.label+'. Revisa la columna Previsto antes de entregar.',index:first.i}
+}
 export function clientBay(chapter: number, render: () => void, trust: (i: number, v: number) => void) {
   const book = p.journey
   const index = Math.max(0, Math.floor(book.clientNr || 0))
@@ -369,6 +404,7 @@ export function clientBay(chapter: number, render: () => void, trust: (i: number
   const plan = estimate(ticket, mask, tools)
   const before = estimate(ticket, 0, tools)
   const approved = plan.ready
+  const hint = budgetHint(ticket,mask,tools)
   queueMicrotask(() => {
     const canvas = document.querySelector<HTMLCanvasElement>('#client-car')
     if (canvas) drawCar(canvas.getContext('2d')!, plan.c, 173, 118, 302)
@@ -410,7 +446,7 @@ export function clientBay(chapter: number, render: () => void, trust: (i: number
         l.value +
         '</b><b>' +
         l.goal +
-        '</b><small class="invoice-status '+(l.met?'green':'gold')+'">'+(l.met?'✓ Cumplido':'Pendiente')+'</small></div>',
+        '</b><small class="invoice-status '+(l.met?'green':'gold')+'">'+(l.met?'✓ Cumplido':'Pendiente · '+l.status)+'</small></div>',
     )
     .join('')
   const choices = plan.options
@@ -441,7 +477,7 @@ export function clientBay(chapter: number, render: () => void, trust: (i: number
     '</p><div class="invoice-line"><small>Control</small><small>Entrada</small><small>Previsto</small><small>Objetivo</small></div>' +
     compare +
     '</article></div>' +
-    '<div class="business-next"><b>'+ (approved?'✓ Presupuesto listo para entregar':'Siguiente paso: completa los objetivos')+'</b><small>'+plan.lines.filter(l=>l.met).length+' / '+plan.lines.length+' objetivos cumplidos · '+(plan.net<0?'Reduce el coste de las operaciones.':'Marca las operaciones necesarias; no pagarás hasta entregar.')+'</small></div><div class="work-list">' +
+    '<div class="business-next"><b>'+ (approved?'✓ Presupuesto listo para entregar':'Siguiente paso: completa los objetivos')+'</b><small>'+plan.lines.filter(l=>l.met).length+' / '+plan.lines.length+' objetivos cumplidos · '+(plan.net<0?'Reduce el coste de las operaciones.':'Marca las operaciones necesarias; no pagarás hasta entregar.')+'</small></div>' + (hint?'<details class="business-hint"><summary>¿Necesitas una pista?</summary><p>'+hint.text+'</p>'+plan.lines.filter(l=>!l.met).map(l=>'<small><b>'+l.label+':</b> '+l.hint+'</small>').join('')+'</details>':'')+'<div class="work-list">' +
     choices +
     '</div><div class="item"><div>Factura ' +
     euro(ticket.invoice) +

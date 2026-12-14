@@ -14,7 +14,7 @@ globalThis.localStorage = {
 }
 globalThis.window = { setTimeout: () => {} }
 try {
-  const { tickets, estimate, clientBay } = await server.ssrLoadModule('/src/clients.ts')
+  const { tickets, estimate, clientBay, budgetHint } = await server.ssrLoadModule('/src/clients.ts')
   const { actions } = await server.ssrLoadModule('/src/ui.ts')
   const { p, parse } = await server.ssrLoadModule('/src/state.ts')
   const blocked = [],
@@ -31,6 +31,9 @@ try {
   }
   for (const [index, t] of tickets.entries()) {
     assert(!estimate(t, 0).ready, t.title)
+    const hint=budgetHint(t,0)
+    assert(hint?.text,t.title)
+    assert(hint.index>=-1&&hint.index<t.choices.length,t.title)
     const all = Array.from({ length: 1 << t.choices.length }, (_, i) => estimate(t, i))
     const pass = all.filter((q) => q.ready).sort((a, b) => a.cost - b.cost)
     if (!pass.length) {
@@ -39,6 +42,8 @@ try {
       continue
     }
     const chosen = all.indexOf(pass[0])
+    assert.equal(budgetHint(t,chosen),null,t.title)
+    assert(all.every(q=>q.lines.every(l=>typeof l.status==='string'&&l.hint&&Number.isFinite(l.gap))),t.title)
     console.log(t.title, chosen, pass[0].net + ' €', pass.length, 'opciones')
     if (blocked.length) continue
     assert(draw(t.chapter - 1).includes('Próxima cita'))

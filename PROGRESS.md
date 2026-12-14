@@ -39,3 +39,10 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 - Accesos directos a Encargos, Equipo y Negocio desde garaje tras desbloquear Urdibai. Navegación con subtítulos, oportunidades y ayudas reabribles; guías inline no bloqueantes en menús y ayuda de escena local pausada en motor/banco/conducción. No se pausa ni altera una carrera online.
 - Explicaciones de función, beneficio y riesgos para las 30 piezas, servicio y recambios; indicaciones para todos los reglajes. Contenedores del teléfono ajustados al escenario escalado, navegación táctil y controles de ayuda con teclado.
 - Pendiente validar compilación, automatización de regresión, capturas y dispositivos físicos.
+
+## UX · Bloque 3: aprendizaje práctico y móvil
+- Primeros pasos visibles en garaje, consejos para cumplir encargos, pistas de presupuesto calculadas desde la simulación sin modificar el trabajo y explicación de objetivos incumplidos. Conservación de scroll al cambiar operaciones, objetivos de pulsación física de 44 px y texto más legible en móvil.
+
+## UX · Verificación automatizada
+- Añadido tests/ux.mjs: recorridos de navegador en escritorio Chromium, móvil Chromium y WebKit, comprobación de desbordamiento horizontal, tutoriales, filtros, taller, conservación de guardado y capturas. Requiere compilar con claves aisladas de beta. No equivale a pruebas físicas.
+- Ayuda de multijugador no borra códigos de invitación al cerrarse.
