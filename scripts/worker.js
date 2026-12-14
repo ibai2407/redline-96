@@ -34,7 +34,9 @@ async function restore(){
    if(!reused)await download(cache,url,hash)
   }
  }
- await Promise.all([worker(),worker(),worker()])
+ const outcomes=await Promise.allSettled([worker(),worker(),worker()])
+ const failure=outcomes.find(r=>r.status==='rejected')
+ if(failure)throw failure.reason
 }
 function prepare(){
  return job??=(restore().finally(()=>{job=undefined}))

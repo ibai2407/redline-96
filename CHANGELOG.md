@@ -19,3 +19,8 @@
 - Tienda con 20 motores donantes, compra independiente, intercambio con conservación del motor saliente y de sus piezas, servicio individual y recambios desmontables.
 - El visor 3D permite presupuestar y reparar con desmontaje. Las propuestas del banco se prueban sin gasto.
 - Cinco configuraciones por coche, 12 trabajos para clientes, reconexión a salas y adaptación del retardo de entrada.
+
+## Beta de taller y estabilidad · en validación
+- 24 órdenes de taller, conservando el progreso previo.
+- Verificación de integridad PWA bajo demanda; se evita que un gesto de conducción active un botón de otro menú.
+- Pruebas de solvencia y entrega única de todos los encargos del taller integradas en la compilación.

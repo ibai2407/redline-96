@@ -19,3 +19,7 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 - El commit remoto 03c1f55 ya incluía el taller de clientes, motores independientes y cinco reglajes por coche. Se recuperaron los trabajos locales siguientes sobre reconexión, reparación en 3D, capas de carrocería y almacén de piezas.
 - En la ronda anterior pasaron las pruebas del juego completo, la recuperación de partidas, las gráficas y el garaje táctil en Chromium y WebKit. Dos clientes Chromium completaron 100 m en lluvia vía Render con resultados iguales, revancha y reingreso.
 - Se está verificando la demo con guardados de preview aislados. Pendientes publicación en preview/, verificación de instalación en la URL publicada, pruebas de conexiones heterogéneas y de operadores físicos. Estable protegida en c1dd1d1 fuera de preview/.
+
+## 14 de diciembre · Bloque experimental de taller y estabilidad
+- Rama separada desde 177cc4f. 12 nuevas órdenes de taller (24 en total, poscampaña); se conservan los índices existentes. Control de pulsaciones al cambiar de escena y comprobación íntegra del paquete PWA reforzados.
+- Pendiente validar CI y pruebas físicas antes de publicar; la versión estable no se modifica.
