@@ -654,3 +654,14 @@ p {
 .touch .panel button,.touch nav button{min-height:64px}
 #network{color:#acbad6}
 #new-release:not(:empty){margin-top:14px}
+#decal{cursor:crosshair;touch-action:none;width:100%;margin:12px auto;background:linear-gradient(#172139,#39405a);image-rendering:pixelated}
+.panel:has(#decal){width:min(980px,95%);padding:21px}
+#words{max-width:209px}
+#brush,#words{padding:10px 14px}
+#ink{width:63px;height:53px}
+.hatches{position:absolute;bottom:144px;left:2.7%;gap:5px}
+.hatches button{min-height:39px;font-size:19px;padding:8px 14px;background-color:#131b2f;box-shadow:inset 0 2px #8094b6}
+.hatches button[aria-pressed=true]{background:#e42646}
+.tall .hatches{bottom:269px}
+.tall .hatches button{min-height:50px}
+.photobar{position:absolute;bottom:5%;left:5%;right:5%;justify-content:center}

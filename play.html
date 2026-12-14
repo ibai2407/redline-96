@@ -69,7 +69,9 @@
       window.addEventListener(
         'error',
         (e) => {
-          if (e.message || e.target.tagName === 'SCRIPT') fault(e.message || 'Comprueba tu conexión')
+          // ResizeObserver notifications are recoverable layout warnings, not fatal startup errors.
+          if (/^ResizeObserver loop (?:completed with undelivered notifications|limit exceeded)\.?$/i.test(e.message || '')) return
+          if (e.message || e.target?.tagName === 'SCRIPT') fault(e.message || 'Comprueba tu conexión')
         },
         true,
       )

@@ -160,6 +160,13 @@ function toggle() {
   ambient(paused ? 'off' : page === 'world' ? 'city' : 'off')
   render()
 }
+const open={hood:0,door:0,boot:0},target={...open}
+let light=0
+function photo(){
+ return '<div class="row wrap photobar">'+btn('Volver',()=>go('garage'))+
+ btn(['Atardecer','Azul noche','Neón','Ámbar'][light],()=>{light=(light+1)%4;render()})+
+ hot('Guardar foto',()=>{const link=document.createElement('a');link.download='redline-'+current().id+'.png';link.href=canvas.toDataURL();link.click()})+'</div>'
+}
 function garage() {
   const c = current()
   const cycle = (dir: number) => () => {
@@ -184,6 +191,7 @@ function garage() {
       ? btn(icon('arrow', 35), cycle(-1), 'cycle back left', 'aria-label="Coche anterior"') +
         btn(icon('arrow', 35), cycle(1), 'cycle right', 'aria-label="Coche siguiente"')
       : '') +
+    '<div class="row hatches">'+(['hood','door','boot'] as const).map((k,i)=>btn(['Capó','Puerta','Maletero'][i],()=>{target[k]=1-target[k];render()},'','aria-pressed="'+Boolean(target[k])+'"')).join('')+btn('Foto',()=>go('photo'))+'</div>'+
     '<div class="status row">' +
     icon('fuel', 19) +
     '<span>' +
@@ -360,6 +368,7 @@ function render() {
         )
     return
   }
+  if(page==='photo'){ui.innerHTML=photo();return}
   const home = page === 'garage'
   const bar =
     '<div class="bar">' +
@@ -431,7 +440,7 @@ function draw(now: number) {
   const side = split(),
     car = side ? preview : current()
   const floor = tall ? (side ? h * 0.47 - 155 : h * 0.7) : h * 0.742
-  const width = tall ? Math.min(w * 0.88, 810) : Math.min(w * (side ? 0.47 : 0.56), h * 1.08)
+  const width = page==='photo'?Math.min(w*.92,h*1.35):tall ? Math.min(w * 0.88, 810) : Math.min(w * (side ? 0.47 : 0.56), h * 1.08)
   const x = side && !tall ? w * 0.29 : w / 2
   ctx.fillStyle = '#101321'
   ctx.fillRect(0, 0, w, h)
@@ -458,13 +467,23 @@ function draw(now: number) {
     }
   }
   const pos = x - Math.max(0, 1 - (now - enter) / 380) ** 3 * 115
+  for(const key of ['hood','door','boot'] as const){
+    if(!['garage','photo'].includes(page))open[key]=target[key]=0
+    open[key]+=Math.sign(target[key]-open[key])*Math.min(Math.abs(target[key]-open[key]),.068)
+  }
   ctx.save()
   ctx.translate(0, floor * 2 + 4)
   ctx.scale(1, -1)
   ctx.globalAlpha = 0.135
-  drawCar(ctx, car, pos, floor, width)
+  drawCar(ctx, car, pos, floor, width,0,0,false,open)
   ctx.restore()
-  drawCar(ctx, car, pos, floor, width)
+  drawCar(ctx, car, pos, floor, width,0,0,false,open)
+  if(page==='photo'&&light){
+    ctx.save()
+    ctx.globalCompositeOperation='overlay'
+    ctx.fillStyle=['','#2e5bbaaa','#ee33a977','#ff932b99'][light]
+    ctx.fillRect(0,0,w,h);ctx.restore()
+  }
 }
 function tick(now: number) {
   const dt = Math.min(0.05, (now - previous) / 1000)
@@ -612,16 +631,20 @@ async function boot() {
   await Promise.all([
     load(bg),
     load(faces),
-    Promise.all(
-      [
-        '400 24px "Russo One"',
-        'italic 800 24px "Barlow Condensed"',
-        '700 21px "Chakra Petch"',
-        '400 16px Silkscreen',
-        '700 20px "Barlow Condensed"',
-        '800 20px "Barlow Condensed"',
-      ].map((f) => document.fonts.load(f)),
-    ),
+    // Font loading is optional: Safari can leave font promises pending indefinitely.
+    Promise.race([
+      Promise.resolve().then(() => document.fonts
+        ? Promise.allSettled([
+            '400 24px "Russo One"',
+            'italic 800 24px "Barlow Condensed"',
+            '700 21px "Chakra Petch"',
+            '400 16px Silkscreen',
+            '700 20px "Barlow Condensed"',
+            '800 20px "Barlow Condensed"',
+          ].map((font) => Promise.resolve().then(() => document.fonts.load(font))))
+        : undefined).catch(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+    ]),
   ])
   progress.value = 4
   sound()

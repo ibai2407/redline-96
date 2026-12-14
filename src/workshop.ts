@@ -6,6 +6,7 @@ import { drawCar } from './sprite'
 import { auction } from './auction'
 import {comparison} from './compare'
 import { icon } from './icons'
+import { vinylEditor } from './vinyl'
 
 const cosmetics: Record<string, string[]> = {
   rims: ['Llantas', 'De serie', 'Seis radios', 'Dorada'],
@@ -30,9 +31,11 @@ const cosmetics: Record<string, string[]> = {
 let tab = 0,
   sel = 0,
   group = 0
+let editing=false
 let draft: Car
 export let preview: Car
 export function resetWorkshop(page: string) {
+  editing=false
   tab = page === 'market' ? 1 : page === 'scrap' ? 2 : 0
   group = sel = 0
   draft = clone(current())
@@ -143,6 +146,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
     }
   } else if (page === 'style') {
     preview = draft
+    if(editing)return vinylEditor(draft,()=>{editing=false;render()})
     const l = draft.look
     head =
       '<h3>Pintura y carrocería</h3><div class="row wrap" style="gap:8px"><input aria-label="Color RGB" type="color" value="' +
@@ -163,7 +167,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         .join('') +
       '</div>'
     main =
-      Object.entries(cosmetics)
+      btn('Editor de vinilos',()=>{editing=true;render()})+Object.entries(cosmetics)
         .map(([k, opts]) => {
           const field = k as Exclude<keyof Look, 'color' | 'plate'|'livery'>
           return (
@@ -182,7 +186,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
       '"></label>'
     foot = '<div class="split">Pintura RGB <span id="rgb">' + l.color.toUpperCase() + '</span></div>'
     const cost = () =>
-      Object.keys(l).filter((k) => l[k as keyof Look] !== car.look[k as keyof Look]).length * 80
+      Object.keys({...car.look,...l}).filter((k) => l[k as keyof Look] !== car.look[k as keyof Look]).length * 80
     end =
       '<div class="row">' +
       btn('Restaurar', () => change(0)) +

@@ -77,28 +77,36 @@ type Lane = ReturnType<typeof lane>
 
 // Compact input format. Each peer may only control its own lane.
 // Five held bits, five new presses, plus one ready bit.
-export function readPedals(car:Car,i:number,auto:boolean,padNumber:number){
- const l=lane(car,i,auto)
- return (input:Input)=>{
-   const ready=controls(l,input,false,padNumber)
-   let mask=Number(ready||input.pressed.has('Enter')||input.pressed.has('NumpadEnter')||input.taps.some(pt=>hit(pt,499,162,282,75)))<<10
-   Object.keys(keys[i]).forEach((key,j)=>{
-     if(l.held.has(key as Pedal))mask|=1<<j
-     if(l.tapped.has(key as Pedal))mask|=32<<j
-   })
-   return mask
- }
+export function readPedals(car: Car, i: number, auto: boolean, padNumber: number) {
+  const l = lane(car, i, auto)
+  return (input: Input) => {
+    const ready = controls(l, input, false, padNumber)
+    let mask =
+      Number(
+        ready ||
+          input.pressed.has('Enter') ||
+          input.pressed.has('NumpadEnter') ||
+          input.taps.some((pt) => hit(pt, 499, 162, 282, 75)),
+      ) << 10
+    Object.keys(keys[i]).forEach((key, j) => {
+      if (l.held.has(key as Pedal)) mask |= 1 << j
+      if (l.tapped.has(key as Pedal)) mask |= 32 << j
+    })
+    return mask
+  }
 }
-export function unpack(a:number,b:number):Input {
-  const held=new Set<string>(),pressed=new Set<string>()
-  for(const [i,n] of [a,b].entries())Object.values(keys[i]).forEach((code,j)=>{
-    if(n&(1<<j))held.add(code)
-    if(n&(32<<j))pressed.add(code)
-  })
-  if((a|b)&1024)pressed.add('Enter')
-  return {keys:held,pressed,taps:[],pointers:[]}
+export function unpack(a: number, b: number): Input {
+  const held = new Set<string>(),
+    pressed = new Set<string>()
+  for (const [i, n] of [a, b].entries())
+    Object.values(keys[i]).forEach((code, j) => {
+      if (n & (1 << j)) held.add(code)
+      if (n & (32 << j)) pressed.add(code)
+    })
+  if ((a | b) & 1024) pressed.add('Enter')
+  return { keys: held, pressed, taps: [], pointers: [] }
 }
-function controls(l: Lane, input: Input, network: boolean,padNumber=l.i) {
+function controls(l: Lane, input: Input, network: boolean, padNumber = l.i) {
   let gamepad: Gamepad | null = null
   try {
     if (!network) gamepad = Array.from(navigator.getGamepads?.() || []).filter(Boolean)[padNumber]
@@ -273,7 +281,14 @@ export function versus(
     const score = (l: Lane) => (l.r.end ? -1 : l.held.has('gas') ? meters + l.r.x : l.r.x)
     const lead = lanes[owner] ?? (score(lanes[0]) >= score(lanes[1]) ? lanes[0] : lanes[1])
     const r = lead.r
-    motor(r.s.sound, r.rpm, lead.held.has('gas') && !r.shift ? 1 : 0.06, r.boost, r.car.parts.exhaust || 0, r.car)
+    motor(
+      r.s.sound,
+      r.rpm,
+      lead.held.has('gas') && !r.shift ? 1 : 0.06,
+      r.boost,
+      r.car.parts.exhaust || 0,
+      r.car,
+    )
     smokeClock -= dt
     for (const l of lanes) {
       const r = l.r,
@@ -393,7 +408,7 @@ export function versus(
       const x = l.i ? 770 : 24,
         r = l.r
       rect(x, 16, 5, 50, l.accent)
-      text(owner===l.i?'TÚ':'J' + (l.i + 1), x + 38, 33, 33, l.accent, true)
+      text(owner === l.i ? 'TÚ' : 'J' + (l.i + 1), x + 38, 33, 33, l.accent, true)
       text(r.s.name, x + 72, 32, 26, white, true, 'left', 244)
       text(Math.min(Math.round(r.x), Math.round(meters)) + ' m', x + 393, 33, 21, grey, false, 'right')
       rect(x + 18, 59, 372, 5, '#2d384e')
@@ -401,15 +416,24 @@ export function versus(
       rect(x + 18, 59, width, 5, l.accent)
       rect(x + 15 + width, 56, 8, 11, l.accent)
     }
-    text((kind==='watch'?'REPETICIÓN':kind==='ghost'?'FANTASMA':'1 VS 1')+'   /   ' + Math.round(meters) + ' M', 590, 20, 19, grey)
+    text(
+      (kind === 'watch' ? 'REPETICIÓN' : kind === 'ghost' ? 'FANTASMA' : '1 VS 1') +
+        '   /   ' +
+        Math.round(meters) +
+        ' M',
+      590,
+      20,
+      19,
+      grey,
+    )
     text(time(phase === 'race' ? clock : 0), 590, 54, 39, white, true)
   }
   function center() {
     if (phase === 'grid') {
       rect(431, 100, 418, 154, '#0b101ef2')
-      if(kind==='watch'||kind==='ghost'){
-        text(kind==='watch'?'REPETICIÓN':'J2 · FANTASMA',640,146,34,cyan,true)
-        text('SEMÁFORO AUTOMÁTICO',640,202,25,white,true)
+      if (kind === 'watch' || kind === 'ghost') {
+        text(kind === 'watch' ? 'REPETICIÓN' : 'J2 · FANTASMA', 640, 146, 34, cyan, true)
+        text('SEMÁFORO AUTOMÁTICO', 640, 202, 25, white, true)
         return
       }
       text('CALIENTA CON GAS HASTA 65 °C', 640, 132, 27, white, true)
@@ -482,11 +506,25 @@ export function versus(
     if (name === 'nitro') rect(x + 5, y + h - 8, ((w - 10) * l.r.bottle) / 3.5, 4, cyan)
   }
   function dash(l: Lane) {
-    if(kind!=='watch'&&(owner===-1||l.i===owner))for (const pad of l.pads) pedal(l, pad)
+    if (kind !== 'watch' && (owner === -1 || l.i === owner)) for (const pad of l.pads) pedal(l, pad)
     else {
-      const px=l.i?1110:170
-      text((kind==='watch'?'GRABACIÓN':kind==='ghost'?'FANTASMA':'RIVAL')+'   /   J'+(l.i+1),px,600,26,l.accent,true)
-      text(l.held.has('clutch')?'EMBRAGUE':l.held.has('gas')?'ACELERANDO':'SIN GAS',px,651,29,white,true)
+      const px = l.i ? 1110 : 170
+      text(
+        (kind === 'watch' ? 'GRABACIÓN' : kind === 'ghost' ? 'FANTASMA' : 'RIVAL') + '   /   J' + (l.i + 1),
+        px,
+        600,
+        26,
+        l.accent,
+        true,
+      )
+      text(
+        l.held.has('clutch') ? 'EMBRAGUE' : l.held.has('gas') ? 'ACELERANDO' : 'SIN GAS',
+        px,
+        651,
+        29,
+        white,
+        true,
+      )
     }
     const { r, accent } = l
     const ratio = r.rpm / r.s.limit,
@@ -526,17 +564,17 @@ export function versus(
     const tyre = phase === 'race' ? 'MOTOR ' + Math.round(r.heat) + '°' : 'GOMA ' + Math.round(r.tyre) + '°'
     text(tyre, x + 5, 692, 17, phase !== 'race' && r.tyre >= 52 && r.tyre < 85 ? green : grey, false, 'left')
     text(r.boost.toFixed(2) + ' BAR', x + 242, 692, 17, grey, false, 'right')
-    if (auto && kind!=='watch'&&(owner===-1||l.i===owner)) {
+    if (auto && kind !== 'watch' && (owner === -1 || l.i === owner)) {
       const j = l.i ? 962 : 314
       text('AUTO', j, 601, 23, accent, true)
       text('J' + (l.i + 1), j, 651, 43, white, true)
     }
   }
   return {
-    frame(dt:number, input:Input, paint=true) {
+    frame(dt: number, input: Input, paint = true) {
       if (dispatched) return
-      if(dt>0)update(clamp(dt, 0, 0.1), input)
-      if (dispatched||!paint) return
+      if (dt > 0) update(clamp(dt, 0, 0.1), input)
+      if (dispatched || !paint) return
       ctx.save()
       ctx.imageSmoothingEnabled = false
       track()

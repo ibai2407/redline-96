@@ -33,7 +33,6 @@
     "@fontsource/chakra-petch": "^5.3.1",
     "@fontsource/russo-one": "^5.3.1",
     "@fontsource/silkscreen": "^5.3.1",
-    "peerjs": "^1.5.5",
     "three": "^0.187.0"
   }
 }

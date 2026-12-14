@@ -749,6 +749,202 @@ function rim(ctx: Ctx, r: number, design: number, angle: number, width: number, 
   }
 }
 
+export type Panels = { hood?:number; door?:number; boot?:number; pitch?:number }
+const fraction = (v?:number) => Math.min(1,Math.max(0,v||0))
+
+// Coordinates follow each real panel break from hinge to lock. Hatchbacks
+// rotate the screen and spoiler as a unit. Saloons keep the C-pillar fixed.
+const lids:Record<string,number[]> = {
+ e30:[33,25,5,27],m3e30:[26,22,6,24],compact:[36,1,16,24,7,24],
+ '325i':[29,24,6,26],'328i':[30,24,7,26],m3e36:[30,24,6,26],
+ '330i':[26,23,7,26],m3e46:[25,23,7,25],m5:[33,24,6,26],
+ corsaa:[19,-11,15,-9,8,17],corsab:[29,-9,22,-5,16,2,9,19],
+ astraf:[32,-3,26,0,9,25],astrag:[35,-3,26,0,8,21],
+ kadett:[46,-4,40,-2,7,21],calibra:[76,8,24,25,6,26],
+ golf:[23,-5,20,-4,7,25],golf3:[21,-4,8,25],golf4:[20,-3,15,0,7,23],
+ ibiza:[24,-5,20,-2,7,21],leon:[41,-1,35,2,8,23],
+ civic:[28,1,24,3,14,24],civic2:[23,0,19,2,8,23],
+ integra:[77,7,61,11,22,25,7,27],s13:[37,24,6,27],s14:[30,24,7,27],
+ s15:[30,25,6,28],r32:[33,23,7,25],r33:[31,23,7,26],r34:[36,21,5,23],
+ supra:[90,11,53,20,25,26,8,28],ae86:[66,3,24,25,8,27],
+ mx5:[51,28,21,30,7,32],rx7:[87,10,49,23,22,29,6,31],
+ evo:[35,21,6,23],sti:[37,20,6,24],
+ r5:[20,-10,15,-8,6,15],clio:[24,-6,19,-4,7,23],
+ '106':[29,-10,23,-6,8,23],'205':[27,-7,22,-5,8,23],
+ escort:[47,1,20,24,6,26],s3:[31,-1,22,5,8,23],
+ rs4:[29,6,24,9,8,23],'190e':[31,22,5,24],
+}
+function contour(ctx:Ctx,p:number[]){
+ ctx.moveTo(p[0],p[1])
+ for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1])
+ ctx.closePath()
+}
+function drawBoot(ctx:Ctx,car:Car,body:HTMLCanvasElement,t:number){
+ const lip=lids[car.id],x=lip[0],y=lip[1],u=lip[lip.length-2],v=lip[lip.length-1]
+ const cut=[...lip,-12,v,-12,-32,x,-32]
+ const a=t*(Math.atan2(v-y,x-u)+Math.min(.86,38/(x-u)))
+ const {line,poly,box}=brush(ctx)
+ // The artwork itself is hinged. A replacement wing travels with the boot.
+ ctx.save()
+ ctx.beginPath()
+ ctx.rect(-12,-34,256,118)
+ contour(ctx,cut)
+ ctx.clip('evenodd')
+ ctx.drawImage(body,-8,-31)
+ ctx.restore()
+ line(ink,...lip)
+ line(steel,...lip.map(n=>n+1))
+ const c=Math.cos(a),s=Math.sin(a)
+ const px=(i:number)=>x+(lip[i]-x)*c-(lip[i+1]-y)*s
+ const py=(i:number)=>y+(lip[i]-x)*s+(lip[i+1]-y)*c
+ const end=lip.length-2,tx=px(end),ty=py(end)
+ const strutX=(tx+x)/2,strutY=(ty+y)/2
+ if(t>.12){
+  line(ink,u+1,v,strutX,strutY)
+  line('#c4cce1',u+2,v,strutX+1,strutY)
+  line(ink,u,v,(u+strutX)/2,(v+strutY)/2)
+  line(steel,u+1,v,(u+strutX)/2+1,(v+strutY)/2)
+ }
+ const rotated=lip.map((_,i)=>i%2?py(i-1):px(i))
+ for(let i=0;i<end;i+=2){
+  poly(trim,px(i),py(i),px(i+2),py(i+2),px(i+2)+1,py(i+2)+2,px(i)+1,py(i)+2)
+ }
+ ctx.save()
+ ctx.translate(x,y)
+ ctx.rotate(a)
+ ctx.translate(-x,-y)
+ ctx.beginPath()
+ contour(ctx,cut)
+ ctx.clip()
+ ctx.drawImage(body,-8,-31)
+ ctx.restore()
+ line(ink,...rotated)
+ box(steel,Math.round(tx),Math.round(ty),3,2)
+}
+function drawBonnet(ctx:Ctx,car:Car,p:Shape,t:number){
+ const {line,poly,box,disc}=brush(ctx)
+ const backwards=has(car.id,'e30 m3e30')
+ const left=p.screen[4]+1,right=215
+ const leftY=p.screen[5]+1,rightY=(p.head?.[3]??32)-1
+ const x=backwards?right:left,y=backwards?rightY:leftY
+ const end=backwards?left:right,endY=backwards?leftY:rightY
+ const a=t*(backwards?1.12:-1.17),c=Math.cos(a),s=Math.sin(a)
+ const px=(f:number,z=0)=>x+f*(end-x)*c-(f*(endY-y)+z)*s
+ const py=(f:number,z=0)=>y+f*(end-x)*s+(f*(endY-y)+z)*c
+ const color=car.look.hood===1?steel:car.look.color
+ const edge=mix(color,ice,.56)
+ const motor=car.swap||car.id
+ const longBlock=has(motor,'ls1 m5 m50 m52 m54 n54 s50 s54 m57 1jz 2jz rb26 e30 m3e36 m3e46 325i 328i 330i supra r32 r33 r34')
+ const turbo=car.parts.turbo||car.parts.twin||has(motor,'tdi m57 n54 1jz 2jz rb26 sr20 c20let 18t supra r32 r33 r34 s13 s14 s15 rx7 evo sti calibra astrag ibiza leon s3 rs4 escort r5')
+ if(t>.04){
+  ctx.save()
+  ctx.beginPath()
+  contour(ctx,[x,y,end,endY,px(1),py(1)])
+  ctx.clip()
+  // The cutaway reveals the high points visible above the wing line.
+  poly(ink,left,leftY+2,left+4,leftY-3,right-7,rightY-7,right,rightY)
+  const h=leftY-6
+  const w=longBlock?27:18,cap=has(motor,'k20 k24 civic civic2 integra rb26 r34 evo c20xe astraf')?'#c32931':'#46546b'
+  box(ink,167,h,w+2,11)
+  box(cap,168,h+1,w,6)
+  box(ice,170,h+1,w-4)
+  box('#9aa8bf',171,h+3,w-7)
+  box(ink,169,h-1,4,2)
+  for(let i=0;i<(longBlock?6:4);i++)box(steel,168+i*4,h+5,3,5)
+  if(car.parts.supercharger){
+    box(ink,171,h-4,17,5)
+    box(steel,172,h-3,15,3)
+    for(let i=0;i<5;i++)box('#b0bfc9',174+i*2,h-3,1,3)
+    disc(steel,188,h,4)
+    disc(ink,188,h,2)
+  } else if(turbo){
+   disc(ink,196,h+5,6);disc('#a7b3bd',196,h+5,5)
+   disc(steel,196,h+5,3);disc(ink,196,h+5,2)
+   box('#a2acba',195,h,10,2);box('#ed344d',200,h,2,2)
+  }
+  box(ink,206,rightY-7,5,9);box(steel,207,rightY-6,3,9)
+  box('#ffe29b',207,rightY-8,3,2)
+  ctx.restore()
+  line(ink,left,leftY,right,rightY)
+  line(steel,left,leftY+1,right,rightY+1)
+ }
+ if(t>.08){
+  line(ink,end,endY,px(.64),py(.64))
+  line('#b3bace',end-1,endY,px(.64)-1,py(.64))
+ }
+ poly(ink,x,y,px(.55,-3),py(.55,-3),px(.94,-2),py(.94,-2),px(1),py(1),px(1,2),py(1,2),px(.5,2),py(.5,2))
+ line(color,x,y,px(.55,-2),py(.55,-2),px(.95,-1),py(.95,-1),px(1),py(1))
+ line(edge,px(.11,-1),py(.11,-1),px(.55,-3),py(.55,-3),px(.91,-2),py(.91,-2))
+ line(steel,px(.2,1),py(.2,1),px(.92,1),py(.92,1))
+ if(car.look.hood===2)for(const f of [.33,.45,.57])line(ink,px(f,-2),py(f,-2),px(f+.07,-4),py(f+.07,-4))
+}
+function drawFrontDoor(ctx:Ctx,car:Car,p:Shape,body:HTMLCanvasElement,t:number){
+ const {line,poly,box}=brush(ctx)
+ const {door:d,sill:s}=p
+ const x=d[0]-1,h=p.wheels[1]-24,u=d[d.length-2]
+ const panel=[...d,h-4,s+1,h,31,h,49,h-2,52,x+2,52,x-1,49,x-1,33,x,s]
+ const color=car.look.color
+ const angle=t*1.22,n=Math.sin(angle)
+ ctx.save()
+ ctx.beginPath()
+ contour(ctx,panel)
+ ctx.clip()
+ if(car.id!=='mx5'){
+  box('#383d58',x,-17,h-x+3,s+17)
+  poly('#71657d',x+2,11,x+31,8,h,16,h,s,x+5,s)
+  line('#c58b8a',x+1,s-5,h,s-8)
+  box(trim,x+5,16,8,7)
+  line('#858999',x+6,17,x+11,17)
+  box(ink,x+7,22,4,4)
+  line(trim,x+5,s-2,h,s-2)
+ }
+ box(ink,x-1,s-1,h-x+3,57-s)
+ poly(trim,x,s+3,h,28,h,45,x+5,48)
+ box('#272b43',x+2,s+8,h-x-3,3)
+ line('#535877',x+4,s+7,h-8,s+7)
+ if(car.look.cage)line(car.look.cage===1?ice:'#ef343c',x+3,14,x+4,49,h-2,49)
+ // Bolstered seat, harness, handbrake and steering wheel.
+ const r=x+10
+ poly(ink,r-5,24,r+4,24,r+10,38,r+26,37,r+27,43,r+19,48,r+5,48)
+ line('#737b95',r-5,24,r,40,r+4,47,r+19,47)
+ poly('#43485f',r-3,23,r+2,23,r+8,40,r+23,39,r+24,42,r+4,43)
+ line('#929bbb',r-3,23,r+2,23,r+8,40,r+23,39)
+ line('#ce3144',r,29,r+6,42,r+20,41)
+ box('#ff986b',r+9,41,3,2)
+ box(ink,r+20,35,2,6)
+ box('#adb4c6',r+19,34,4,2)
+ const hub=x+(h-x)*.59
+ line(ink,hub-2,20,hub+2,31,hub+4,31,hub,20,hub-2,20)
+ line('#8991aa',hub-1,21,hub+2,30)
+ line(steel,hub+2,25,h-10,27)
+ box('#dbbd60',hub,25,2,2)
+ box('#101629',h-13,24,15,9)
+ line('#71738c',h-12,24,h,24)
+ box('#82879a',h-15,46,3,2)
+ box('#82879a',h-10,46,3,2)
+ box(steel,x,50,h-x,2)
+ box('#8389a1',x+4,50,h-x-9)
+ ctx.restore()
+ line(ink,...panel,d[0],d[1])
+ const k=Math.cos(angle)
+ const latch=(i:number)=>h+(i-h)*k
+ const rise=(i:number)=>.13*(h-i)*n
+ const inner=panel.map((v,i)=>i%2?v+rise(panel[i-1]):latch(v))
+ poly(ink,latch(x)-n*3,s+rise(x),latch(x)+2,s+rise(x),latch(x)+4,52+rise(x),latch(x)-n*2,50+rise(x))
+ line(steel,latch(x)-n*2,s+rise(x),latch(x)-n*2,49+rise(x))
+ box('#e73645',latch(x)-n*2,44+rise(x),3,3)
+ ctx.save()
+ ctx.translate(h,0)
+ ctx.transform(k,-.13*n,0,1,-h*k,h*.13*n)
+ ctx.beginPath()
+ contour(ctx,panel)
+ ctx.clip()
+ ctx.drawImage(body,-8,-31)
+ ctx.restore()
+ line(ink,...inner,inner[0],inner[1])
+ line(mix(color,ice,.6),latch(x)+1,s+rise(x)+2,latch(u),s+rise(u)+2)
+}
+
 export function drawCar(
   ctx: Ctx,
   car: Car,
@@ -758,6 +954,7 @@ export function drawCar(
   rotation = 0,
   bounce = 0,
   flame = false,
+  open?:Panels,
 ) {
   const scale = width / 224
   const profile = shapes[car.id] || shapes.e30
@@ -795,9 +992,33 @@ export function drawCar(
     look.fender,
   ].join('/')
   const body = cached(shellKey, 248, 111, (c) => paintBody(c, car, profile, art))
-  ctx.drawImage(body, -8, up - 101)
   ctx.save()
   ctx.translate(0, up - 70)
+  if (open?.pitch) {
+    ctx.translate(112,42)
+    ctx.rotate(-Math.min(1,Math.max(-1,open.pitch))*.024)
+    ctx.translate(-112,-42)
+  }
+  if (open && (open.boot || open.door || open.hood)) {
+    const boot = fraction(open.boot), hood = fraction(open.hood), door = fraction(open.door)
+    function raised(c:Ctx) {
+      if(boot && lids[car.id]) drawBoot(c,car,body,boot)
+      else c.drawImage(body,-8,-31)
+      if(hood) drawBonnet(c,car,profile,hood)
+      if(door) drawFrontDoor(c,car,profile,body,door)
+    }
+    // Rasterise the settled pose once for both the car and its reflection.
+    // Moving panels stay uncached to prevent evicting other garage sprites.
+    if ([boot,hood,door].every(v=>v===0 || v===1)) {
+      const pose = [shellKey,car.swap,car.parts.turbo,car.parts.twin,car.parts.supercharger,boot,hood,door].join(':')
+      const frame = cached(pose,296,156,c=>{
+        c.translate(56,76)
+        c.imageSmoothingEnabled=false
+        raised(c)
+      })
+      ctx.drawImage(frame,-56,-76)
+    } else raised(ctx)
+  } else ctx.drawImage(body,-8,-31)
   if (look.plate&&look.plate!=='BI 0096') drawPlate(ctx, look.plate, Math.min(24, profile.wheels[0] - 22))
   if (car.damage >= 25) {
     const { box, line } = brush(ctx)

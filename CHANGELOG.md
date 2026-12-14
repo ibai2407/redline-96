@@ -9,3 +9,8 @@
 - Iconos originales, manifiesto, arranque animado y generación del paquete sin conexión. El worker separa la caché por versión y ruta, sin tocar las partidas.
 - El desgaste del turbo reduce también la presión cuando la consigna está por debajo del tope del sistema.
 - Recuperados los perfiles, duelos y el visor. La partida de campaña y el sandbox utilizan claves distintas.
+
+## 14 de diciembre · Integración en desarrollo
+- Las salas usan el servidor WebSocket de Render de la demo. Se ha retirado la dependencia PeerJS del cliente y se ha integrado el servidor en el árbol de desarrollo.
+- Se conservan el límite de espera de fuentes en Safari y la reprogramación del gráfico al girar el móvil.
+- Se recuperan aperturas, fotografía con cuatro iluminaciones, pintura libre por capas, telemetría y pruebas de la costa.

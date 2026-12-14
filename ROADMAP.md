@@ -16,5 +16,5 @@
 - Progresión económica del taller propio, almacén de piezas sueltas, negociación y trabajo para clientes. Incorporar vehículos económicos documentados tras las revisiones artísticas.
 
 ## P2 · Red
-- Validar salas entre operadores y dispositivos. Investigar servidores gratuitos con validación autoritativa, autenticación, retransmisión TURN y clasificación global. Mantener el modo individual sin dependencias de conexión.
+- Validar salas entre operadores y dispositivos. Ampliar el servidor WebSocket actual con validación autoritativa, autenticación y clasificación global. Mantener el modo individual sin dependencias de conexión.
 - Planificar clubes, torneos, comercio, reuniones y sincronización de partidas únicamente cuando exista infraestructura fiable. Sin publicidad, pagos ni servicios contratados.

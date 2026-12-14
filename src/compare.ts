@@ -242,11 +242,18 @@ function chart(el:HTMLCanvasElement,set:Setup[]){
  observer?.disconnect()
  const mode=graph
  const width=el.clientWidth,height=el.clientHeight
- observer=new ResizeObserver(()=>{
-  if(!el.isConnected||graph!==mode)return observer?.disconnect()
-  if(el.clientWidth!==width||el.clientHeight!==height)chart(el,set)
+ let pending=0
+ const current=new ResizeObserver(()=>{
+  if(!el.isConnected||graph!==mode)return current.disconnect()
+  if(!pending&&(el.clientWidth!==width||el.clientHeight!==height)){
+   pending=requestAnimationFrame(()=>{
+    pending=0
+    if(observer===current&&el.isConnected&&graph===mode&&(el.clientWidth!==width||el.clientHeight!==height))chart(el,set)
+   })
+  }
  })
- observer.observe(el)
+ observer=current
+ current.observe(el)
  const {traces:all,max,divs,d,unit,step}=traces(set)
  const ctx=el.getContext('2d')!
  const W=690,H=Math.max(138,Math.round(el.clientHeight*W/el.clientWidth)||223),X=52,Y=14,R=W-20,B=H-30
