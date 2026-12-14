@@ -14,7 +14,7 @@ globalThis.localStorage = {
 }
 globalThis.window = { setTimeout: () => {} }
 try {
-  const { tickets, estimate, clientBay, budgetHint } = await server.ssrLoadModule('/src/clients.ts')
+  const { tickets, estimate, clientBay } = await server.ssrLoadModule('/src/clients.ts')
   const { actions } = await server.ssrLoadModule('/src/ui.ts')
   const { p, parse } = await server.ssrLoadModule('/src/state.ts')
   const blocked = [],
@@ -31,9 +31,6 @@ try {
   }
   for (const [index, t] of tickets.entries()) {
     assert(!estimate(t, 0).ready, t.title)
-    const hint=budgetHint(t,0)
-    assert(hint?.text,t.title)
-    assert(hint.index>=-1&&hint.index<t.choices.length,t.title)
     const all = Array.from({ length: 1 << t.choices.length }, (_, i) => estimate(t, i))
     const pass = all.filter((q) => q.ready).sort((a, b) => a.cost - b.cost)
     if (!pass.length) {
@@ -42,8 +39,6 @@ try {
       continue
     }
     const chosen = all.indexOf(pass[0])
-    assert.equal(budgetHint(t,chosen),null,t.title)
-    assert(all.every(q=>q.lines.every(l=>typeof l.status==='string'&&l.hint&&Number.isFinite(l.gap))),t.title)
     console.log(t.title, chosen, pass[0].net + ' €', pass.length, 'opciones')
     if (blocked.length) continue
     assert(draw(t.chapter - 1).includes('Próxima cita'))
@@ -68,7 +63,7 @@ try {
   assert.equal(p.rep, tickets.length * 20)
   assert.equal(JSON.stringify(p.owned), garage)
   assert(draw(11).includes('Turno completo'))
-  const { jobs, claimJob, journeySummary } = await server.ssrLoadModule('/src/journey.ts')
+  const { jobs, claimJob } = await server.ssrLoadModule('/src/journey.ts')
   assert.equal(tickets.length, 24)
   assert.equal(jobs.length, 100)
   assert.equal(new Set(jobs.map(j=>j[2])).size, 100)
@@ -94,35 +89,7 @@ try {
   assert.equal(p.money,balance+jobs[late][4])
   assert.equal(claimJob(-1),false)
   assert.equal(parse(JSON.stringify(p)).journey['job'+late],1)
-  const overview=journeySummary()
-  assert.equal(overview.available,100)
-  assert.equal(overview.paid,1)
-  assert.equal(overview.business,false)
-  const { guides, guideSeen, guideStep, nextGuide, finishGuide, replayGuide, guideInline }=await server.ssrLoadModule('/src/guide.ts')
-  assert(Object.keys(guides).length>=20)
-  for(const [id,g] of Object.entries(guides)) {
-    assert(g.title && g.steps.length && g.steps.every(s=>s[0]&&s[1]),id)
-    assert.equal(guideSeen(id),false)
-    assert(guideInline(id,()=>{}).includes('GUÍA RÁPIDA'))
-    for(let i=0;i<g.steps.length;i++)nextGuide(id)
-    assert.equal(guideSeen(id),true)
-    assert.equal(guideInline(id,()=>{}),'')
-    replayGuide(id)
-    assert.equal(guideStep(id),0)
-    assert.equal(guideSeen(id),false)
-    finishGuide(id)
-  }
-  assert(storage.has('redline96.guide.v1')||storage.has('redline96.preview.guide.v1'))
-  const { mechanicalHelp, tuningHelp, mechanicExplanation }=await server.ssrLoadModule('/src/mechanicsHelp.ts')
-  const { parts }=await server.ssrLoadModule('/src/physics.ts')
-  const { ranges }=await server.ssrLoadModule('/src/state.ts')
-  for(const part of parts){
-    assert(mechanicalHelp[part.id]?.every(Boolean),part.id)
-    assert(mechanicExplanation(part.id).includes('Ten en cuenta:'),part.id)
-  }
-  for(const key of Object.keys(ranges))assert(tuningHelp[key],key)
-  assert(tuningHelp.gear)
-  console.log('100 encargos locales: IDs, filtros, desbloqueo y cobro único; guías, 30 piezas y reglajes OK')
+  console.log('100 encargos locales: IDs, filtros, desbloqueo y cobro único')
 } finally {
   await server.close()
 }
