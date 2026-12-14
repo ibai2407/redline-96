@@ -70,7 +70,6 @@ const careerKey='redline96.urdibai.1'
 export let sandbox=false
 let key=careerKey
 export function toggleSandbox(){
- if(trainingActive())return
  save()
  sandbox=!sandbox
  key=careerKey+(sandbox?'.sandbox':'')
@@ -198,22 +197,8 @@ function read() {
   return start()
 }
 export let p = read()
-// Training uses a disposable profile, never a campaign/sandbox save key.
-let originalProfile:Profile|null=null
-export function beginTraining(){
- if(originalProfile)return false
- originalProfile=p
- p=start()
- p.owned=[createCar('205')];p.active='205';p.slot=0
- p.mission=5;p.journey={begin:1,stage:0};p.money=2000
- p.muted=originalProfile.muted;p.fx=originalProfile.fx;p.music=originalProfile.music;p.particles=originalProfile.particles
- return true
-}
-export function trainingActive(){return originalProfile!==null}
-export function endTraining(){if(originalProfile){p=originalProfile;originalProfile=null}}
 export const current = () => p.owned[p.slot]?.id===p.active?p.owned[p.slot]:p.owned.find((c) => c.id === p.active)!
 export function save() {
-  if(trainingActive())return
   if(sandbox)p.money=99999999
   try {
     const t = JSON.stringify(p)

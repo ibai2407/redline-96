@@ -674,8 +674,6 @@ export function race(
   finish: (r: Result) => void,
   night = false,
   rain = false,
-  practice = false,
-  onPhase?: (phase: string) => void,
 ): Scene {
   const drawStrip = estuary(night)
   const me = racer(car, rolling),
@@ -697,8 +695,6 @@ export function race(
   const smoke: { x: number; y: number; age: number; drift: number; size: number }[] = []
   let smokeTimer = 0,
     delivered = false
-  let lastPhase=''
-  let warmed=false
 
   function announce(message: string, duration = 0.75) {
     cue = message
@@ -792,9 +788,7 @@ export function race(
       }
       return
     }
-    if (practice && phase==='grid' && me.tyre>=65) warmed=true
     if (phase === 'grid' && active(input, 'ready', true)) {
-      if(practice&&!warmed){announce('CALIENTA NEUMÁTICOS',1);return}
       phase = 'tree'
       clock = -lightDelay
       ignoreGas = gas && !clutch
@@ -1130,14 +1124,12 @@ export function race(
     frame(dt, input) {
       if (delivered) return
       tick(clamp(dt, 0, 0.1), input)
-      const hint=phase==='grid'?(warmed?'ready':'warm'):phase
-      if(hint!==lastPhase){lastPhase=hint;onPhase?.(hint)}
       if (phase === 'done') {
         delivered = true
         if (me.end) {
           const report = result(false)
           finish(report)
-          if(!practice)archive({
+          archive({
             stamp: Date.now(),
             meters,
             auto,
