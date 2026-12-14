@@ -1,6 +1,6 @@
 {
   "channel": "experimental",
-  "release": "escuela-redline-5-min-20261214",
-  "sourceCommit": "121aaaf95c9f20c84d88195eb2be3b0d7e872b1c",
-  "buildCommit": "f9be6db986c9af5970dd33a7b5690bdb517afacb"
+  "release": "academia-redline-ux-20261214",
+  "sourceCommit": "e82da7b6fa6cfafb59ebd47dee054eeb650c898d",
+  "buildCommit": "ffab16d71a4090bc7e826d48f00bc2e33634db04"
 }
