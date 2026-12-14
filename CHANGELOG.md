@@ -37,3 +37,5 @@
 - Primeros pasos, pistas de negocio basadas en resultados de simulación, consejos de encargos, conservación de desplazamiento y mejoras táctiles.
 
 - Pruebas UX en navegador con capturas; ayuda de multijugador conserva el código introducido.
+
+- Pulido visual tras revisar capturas: ayuda compacta en taller/mercado, controles sugeridos destacados, primer fotograma del garaje antes de ocultar la carga y capturas estabilizadas.

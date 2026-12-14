@@ -37,7 +37,7 @@ try{
   const button=(name)=>page.getByRole('button',{name,exact:typeof name==='string'}).first()
   const hit=async(name)=>button(name).click()
   const save=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),saveKey)
-  const shot=async label=>{await page.screenshot({path:'screenshots/ux/'+name+'-'+label+'.png'})}
+  const shot=async label=>{await page.waitForTimeout(420);await page.screenshot({path:'screenshots/ux/'+name+'-'+label+'.png'})}
   const fits=async selector=>{
     const loc=page.locator(selector).first()
     await loc.waitFor({state:'visible'})
@@ -64,6 +64,12 @@ try{
     await page.evaluate(({k,state})=>localStorage.setItem(k,JSON.stringify({...state,mission:5,journey:{begin:1,stage:0}})),{k:saveKey,state:beforeHelp})
     await page.reload()
     await page.locator('.hub-shortcuts').waitFor()
+    await page.waitForFunction(()=>{
+      const c=document.querySelector('#art'),g=c?.getContext('2d')
+      if(!g||!c.width||!c.height)return false
+      const samples=[.2,.35,.5,.65,.8].map(x=>Array.from(g.getImageData(Math.floor(c.width*x),Math.floor(c.height*.52),1,1).data))
+      return samples.every(p=>p[3]===255)&&new Set(samples.map(p=>p.slice(0,3).join(','))).size>=3
+    })
     await shot('garaje')
     await hit('Encargos')
     await page.getByRole('heading',{name:'Encargos secundarios'}).waitFor()
@@ -90,6 +96,7 @@ try{
     await page.getByRole('heading',{name:'Tu taller y negocio'}).waitFor()
     assert.equal(await page.locator('.business-metrics article').count(),4)
     await fits('.business-metrics')
+    await shot('negocio-inicio')
     await page.locator('.business-hint summary').click()
     await page.getByText(/Prueba: Reparar frenos/i).waitFor()
     const before=await save()
@@ -104,6 +111,10 @@ try{
     await hit('Volver')
     await button('Taller').waitFor()
     await hit('Taller')
+    assert.equal(await page.locator('.guide-compact').count(),1)
+    assert.equal(await page.locator('.shop-panel .list>button.guide-focus').count(),1)
+    await page.locator('.guide-compact').getByRole('button',{name:'Abrir tutorial contextual'}).click()
+    await page.getByRole('dialog').getByRole('button',{name:'Cerrar ayuda'}).click()
     await page.locator('.mechanic-explain summary').click()
     await page.locator('.mechanic-explain').getByText('Ten en cuenta:',{exact:false}).waitFor()
     await shot('pieza')

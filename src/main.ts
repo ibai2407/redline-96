@@ -10,7 +10,7 @@ import { ui, actions, btn, hot, panel, face, title, money, field } from './ui'
 import { icon } from './icons'
 import { workshop, resetWorkshop, preview, service, workshopGuide } from './workshop'
 import { ongoing, openJournal, journeySummary, journalGuide } from './journey'
-import { guides, guideInline, guideDialog, guideSeen, replayGuide, finishGuide } from './guide'
+import { guides, guideInline, guidePrompt, guideDialog, guideSeen, guideStep, replayGuide, finishGuide } from './guide'
 import './guide.css'
 import { career, ranking, storyLabel,storyNumber, speaker, delivered, finish } from './career'
 import { ambient, sfx, unlock, volume } from './audio'
@@ -130,6 +130,29 @@ function closeHelp(){
 }
 function helpButton(id=helpContext(),cls=''){
  return btn('?'+(!guideSeen(id)?'<i class="help-new" aria-hidden="true"></i>':''),()=>openHelp(id),'help-button '+cls,'aria-label="Ayuda de esta pantalla" title="Aprender a usar esta pantalla"')
+}
+function markGuideTarget(){
+ const id=helpContext()
+ if(helpId||guideSeen(id))return
+ const n=guideStep(id)
+ const targets:Record<string,string[]>={
+  garage:['.mission','nav button','.status'],
+  jobs:['.job-card','.job-hint summary','.job-ready button'],
+  team:['.team-card','.team-next button','.team-meter'],
+  business:['.bay article','.work-list button','.business-next'],
+  story:['.mission-body .hot,.panel .hot:not(.guide-inline button)'],
+  market:['.side .list>button'],
+  shop:['.shop-panel .list>button'],
+  stock:['.stock .list>button,.shop-panel .list>button'],
+  tuning:['#setup'],
+  service:['.shop-panel .list>button'],
+  style:['.side .list>button'],
+  race:['.panel .hot:not(.guide-inline button)'],
+ }
+ const selectors=targets[id]
+ if(!selectors)return
+ const target=ui.querySelector(selectors[Math.min(n,selectors.length-1)])
+ if(target)target.classList.add('guide-focus')
 }
 function appendHelp(){
  if(!helpId)return
@@ -483,9 +506,12 @@ function render() {
   if (page === 'race') ui.querySelector('.panel')?.classList.add('options')
   // Context-specific first-visit guides remain inline, never block a menu or an online race.
   if(!(page==='story'&&ongoing())&&!home&&page!=='multi'){
-    const host=ui.querySelector('.shop-panel>.list,.side>.list')||ui.querySelector('.panel')
-    if(host)host.insertAdjacentHTML('afterbegin',guideInline(helpContext(),render))
+    const dense=ui.querySelector('.shop-panel>.list,.side>.list')
+    const host=dense||ui.querySelector('.panel')
+    const context=helpContext()
+    if(host)host.insertAdjacentHTML('afterbegin',dense?guidePrompt(context,render,()=>openHelp(context)):guideInline(context,render))
   }
+  markGuideTarget()
   appendHelp()
   const list = ui.querySelector('.list')
   if (list) list.scrollTop = old
@@ -734,6 +760,8 @@ async function boot() {
   sound()
   go('garage')
   ready = true
+  // Show a completed first frame, including on WebKit after a reload.
+  draw(performance.now())
   document.getElementById('boot')!.style.display = 'none'
   if (warning) notice(warning)
   requestAnimationFrame(tick)
