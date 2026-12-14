@@ -69,6 +69,7 @@ function resize() {
     : tall
       ? Math.min(width / 760, height / 1010)
       : Math.min(height / 720, width / 1220)
+  stage.style.setProperty('--touch-target',Math.max(52,Math.ceil(44/scale))+'px')
   w = scene ? 1280 : Math.round(width / scale)
   h = scene ? 720 : Math.round(height / scale)
   stage.classList.toggle('tall', tall)
@@ -116,7 +117,7 @@ function openHelp(id=helpContext()){
  replayGuide(id)
  helpWasPaused=paused
  if(scene){paused=true;clear();ambient('off')}
- render()
+ if(scene)render();else appendHelp()
 }
 function closeHelp(){
  if(!helpId)return
@@ -131,7 +132,8 @@ function helpButton(id=helpContext(),cls=''){
 }
 function appendHelp(){
  if(!helpId)return
- ui.insertAdjacentHTML('beforeend',guideDialog(helpId,render,closeHelp))
+ ui.querySelector('.guide-overlay')?.remove()
+ ui.insertAdjacentHTML('beforeend',guideDialog(helpId,appendHelp,closeHelp))
  for(const child of Array.from(ui.children))if(child instanceof HTMLElement&&!child.classList.contains('guide-overlay'))child.inert=true
  queueMicrotask(()=>ui.querySelector<HTMLElement>('.guide-dialog')?.focus())
 }
@@ -218,6 +220,7 @@ function garage() {
    ['Equipo','Relaciones','team',3],
    ['Negocio',hub.business?'Trabajo disponible':'Tu taller','cash',4],
   ].map(([label,detail,glyph,tab])=>btn(icon(String(glyph),29)+'<span><b>'+label+'</b><small>'+detail+'</small></span>',()=>{openJournal(Number(tab));go('story')},'hub-shortcut hub-'+glyph,'aria-label="'+label+'"')).join('')+'</div>':''
+  const newcomer=!hub&&!guideSeen('garage')?'<aside class="garage-first"><div><small>PRIMEROS PASOS</small><b>Tu primera misión te enseña a jugar.</b></div>'+btn('Aprender',()=>openHelp('garage'),'guide-link','aria-label="Abrir tutorial inicial"')+'</aside>':''
   return (
     '<div class="carname">' +
     title(stats(c)) +
@@ -230,7 +233,7 @@ function garage() {
         icon('arrow', 21),
       () => {openJournal(0);go('story')},
       'mission',
-    ) + shortcuts +
+    ) + shortcuts + newcomer +
     (p.owned.length > 1
       ? btn(icon('arrow', 35), cycle(-1), 'cycle back left', 'aria-label="Coche anterior"') +
         btn(icon('arrow', 35), cycle(1), 'cycle right', 'aria-label="Coche siguiente"')
@@ -398,6 +401,9 @@ function back() {
 }
 function render() {
   const old = ui.querySelector('.list')?.scrollTop || 0
+  const oldJournal=ui.querySelector<HTMLElement>('.journey')
+  const oldJournalState=oldJournal?.dataset.view
+  const oldJournalScroll=oldJournal?.querySelector('section')?.scrollTop||0
   actions.length = 0
   if (scene) {
     if(helpId){ui.innerHTML='';appendHelp();return}
@@ -482,6 +488,8 @@ function render() {
   appendHelp()
   const list = ui.querySelector('.list')
   if (list) list.scrollTop = old
+  const journal=ui.querySelector<HTMLElement>('.journey')
+  if(journal&&oldJournalState===journal.dataset.view){const section=journal.querySelector('section');if(section)section.scrollTop=oldJournalScroll}
 }
 let menuPress: HTMLButtonElement | null = null
 window.addEventListener('pointerdown', (e) => {

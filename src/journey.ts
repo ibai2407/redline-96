@@ -448,7 +448,7 @@ export function journal(go: (page: string) => void, render: () => void, race: ()
   const hero='<header class="journal-hero journal-'+meta[0]+'">'+icon(sections[phone][2],48)+'<div><small>URDIBAI / '+sections[phone][0].toUpperCase()+'</small><h2>'+meta[1]+'</h2><p>'+meta[2]+'</p></div></header>'
   const teaching=guideInline(meta[0],render,true)
   let body = ''
-  if (phone === 4) body = clientBay(o ? chapterNr() : 11, render, adjust)
+  if (phone === 4) body = clientBay(o ? chapterNr() : 11, render, adjust)+(summary.business?'':activeOrder()?'<div class="business-next"><small>Avanza en la campaña para desbloquear más clientes.</small>'+btn('Avanzar historia',()=>set(0))+'</div>':'')
   else if (phone === 1) {
     const rows = jobs.map((j,i)=> {
       const locked = j[0] > unlocked
@@ -470,6 +470,7 @@ export function journal(go: (page: string) => void, render: () => void, race: ()
     const turn = (n:number)=>{jobPage=n;render()}
     body = '<div class="kicker">Ofertas locales · '+paidCount+' / '+available.length+' · '+jobs.length+' totales</div>'+
       '<div class="job-meter"><div role="progressbar" aria-label="Encargos cobrados" aria-valuemin="0" aria-valuemax="'+jobs.length+'" aria-valuenow="'+paidCount+'"><i style="width:'+100*paidCount/jobs.length+'%"></i></div><small>'+readyCount+' listos para cobrar · '+(rows.length-available.length)+' por desbloquear</small></div>'+
+      '<details class="job-hint"><summary>¿Cómo completo un encargo?</summary><small>Lee el requisito de cada tarjeta. Elige el vehículo adecuado, prepara sus piezas o consigue la marca indicada. Cuando cumpla el objetivo aparecerá Cobrar.</small><div class="row wrap">'+btn('Ver colección',()=>go('market'))+btn('Preparar coche',()=>go('shop'))+btn('Ir a carreras',()=>go('race'))+'</div></details>'+
       '<div class="row wrap">'+filters.map(([f,label,n])=>btn(label+' ('+n+')',()=>{jobFilter=f;jobPage=0;render()},jobFilter===f?'active':'','aria-pressed="'+(jobFilter===f)+'"')).join('')+'</div>'+
       (shown.length?shown.slice(jobPage*jobPageSize,(jobPage+1)*jobPageSize).map(({j,i,locked,paid,ready})=>
         '<article class="job-card '+(paid?'job-paid':locked?'job-locked':ready?'job-ready':'job-open')+'"><div class="job-card-copy"><div class="job-status">'+(paid?'✓ COBRADO':locked?'BLOQUEADO · CAP. '+j[0]:ready?'✓ LISTO PARA COBRAR':'OBJETIVO PENDIENTE')+'</div><h3>'+j[2]+'</h3><small>'+contacts[j[1]].split(' · ')[0]+' · '+j[3]+'</small></div><div class="job-reward"><b>'+euro(j[4])+'</b><small>+15 REP · +1 confianza</small>'+
@@ -587,5 +588,5 @@ export function journal(go: (page: string) => void, render: () => void, race: ()
       action +
       '</div></div></div>'
   }
-  return panel('<div class="journey journal-'+meta[0]+'">' + tabsBar + '<section>' + hero + teaching + body + '</section></div>')
+  return panel('<div class="journey journal-'+meta[0]+'" data-view="'+meta[0]+(phone===1?'-'+jobFilter+'-'+jobPage:phone===4?'-'+(p.journey.clientNr||0):'')+'">' + tabsBar + '<section>' + hero + teaching + body + '</section></div>')
 }

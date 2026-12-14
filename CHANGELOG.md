@@ -33,3 +33,5 @@
 - Nueva central de Urdibai con navegación diferenciada, recompensas y estados explícitos, tarjetas de relaciones y contabilidad de negocio, tutoriales por pasos omitibles y repetibles.
 
 - Accesos de Urdibai en garaje, subtítulos de navegación, Academia desde la barra y ayuda contextual por pantalla. Explicaciones de 30 piezas, diagnóstico, recambios y reglajes; navegación táctil adaptada.
+
+- Primeros pasos, pistas de negocio basadas en resultados de simulación, consejos de encargos, conservación de desplazamiento y mejoras táctiles.
