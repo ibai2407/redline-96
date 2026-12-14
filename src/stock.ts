@@ -10,6 +10,10 @@ import './stock.css'
 // El id del soporte solo sirve para identificar motores de origen y hacer pruebas.
 const kit = parts.filter((x) => x.group !== 'Transmisión' && x.group !== 'Chasis' && x.id !== 'nitro')
 const engineKeys = new Set(kit.map((x) => x.id))
+// Todos los kits de sobrealimentación comparten el sistema de diagnóstico R02.
+export function wearKey(id: string) {
+  return id === 'twin' || id === 'supercharger' ? 'turbo' : id
+}
 type Entries = Record<string, number>
 function choose(entries: Entries = {}, motor = true): Entries {
   return Object.fromEntries(Object.entries(entries).filter(([id]) => engineKeys.has(id) === motor))
@@ -177,7 +181,7 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
       if (n < 3 && !blocker) {
         updated.parts[key] = n + 1
         delete updated.used![key]
-        repair(updated, key)
+        repair(updated, wearKey(key))
         prediction = fit(car, updated)?.result ?? updated
         const cost = part.price * (n + 1)
         actions = hot('Mejorar · ' + euro(cost), () =>
@@ -386,7 +390,7 @@ function stockBody(analysis: string, head: string, rows: string, description: st
 
 type Spare = (typeof p.spares)[number]
 function installed(car: Car, id: string): Spare {
-  return { id, level: car.parts[id] || 0, used: car.used?.[id] || 0, wear: car.wear?.[id] || 0 }
+  return { id, level: car.parts[id] || 0, used: car.used?.[id] || 0, wear: car.wear?.[wearKey(id)] || 0 }
 }
 function replace(car: Car, part: Spare) {
   const { id, level, wear, used } = part
@@ -395,8 +399,8 @@ function replace(car: Car, part: Spare) {
   else delete next.parts[id]
   if (used) next.used[id] = used
   else delete next.used[id]
-  if (wear) next.wear[id] = wear
-  else delete next.wear[id]
+  if (wear) next.wear[wearKey(id)] = wear
+  else delete next.wear[wearKey(id)]
   return next
 }
 export function storePart(car: Car, id: string, render: () => void) {
@@ -404,7 +408,7 @@ export function storePart(car: Car, id: string, render: () => void) {
   if (!piece.level) return ''
   return btn('Desmontar', () => {
     if (p.spares.length >= 200) return notice('Almacén lleno · Vende un recambio')
-    const cost = diagnosis(car).find((f) => f.id === id)?.cost || 0
+    const cost = diagnosis(car).find((f) => f.id === wearKey(id))?.cost || 0
     if (
       cost &&
       !confirm('¿Preparar el recambio de serie por ' + euro(cost) + ' y guardar la pieza desmontada?')
@@ -421,7 +425,7 @@ export function storePart(car: Car, id: string, render: () => void) {
     )
   })
 }
-function requirement(target: Car, key: string) {
+export function requirement(target: Car, key: string) {
   const s = stats(target)
   if (s.sound === 'rotary' && ['pistons', 'rods', 'crank', 'cams', 'head'].includes(key))
     return 'El rotativo no usa este componente'

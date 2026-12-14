@@ -8,7 +8,7 @@ import {profiles,setupFor,geometry} from './setups'
 import {diagnosis,repair as fixPart} from './condition'
 import {comparison} from './compare'
 import { icon } from './icons'
-import {stock,resetStock,storePart} from './stock'
+import {stock,resetStock,storePart,requirement,wearKey} from './stock'
 import { vinylEditor } from './vinyl'
 
 const cosmetics: Record<string, string[]> = {
@@ -252,15 +252,14 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         const copy = clone(car)
         copy.parts[part.id] = v
         if (copy.used) delete copy.used[part.id]
-        if(v>n)fixPart(copy,part.id)
+        if(v>n)fixPart(copy,wearKey(part.id))
         return copy
       }
       const wear=car.used?.[part.id]||0
       const condition=wear?' · Usada al '+(100-wear)+' %':''
-      const requiresBoost=!s.boost && ['wastegate','blowoff','intercooler'].includes(part.id)
-      proposed=requiresBoost?car:changeLevel(n===3?2:n+1)
-      if(n===0&&!requiresBoost)proposed=changeLevel(1)
-      caption=part.name+' · '+(requiresBoost?'Sin turbo':n===3?'Desmontar':('Niv. '+(n+1)))
+      const blocker=requirement(car,part.id)
+      proposed=blocker?car:changeLevel(n===3?2:n+1)
+      caption=part.name+' · '+(blocker?'Incompatible':n===3?'Desmontar':('Niv. '+(n+1)))
       feature=part.id
       const level=n===3?2:n+1
       foot='<h3>'+partLabel(part.id,n)+' → '+partLabel(part.id,level)+condition+'</h3>'+partInfo(part.id,level)+'<br><small>'+part.desc+'</small>'
@@ -275,8 +274,8 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         )
       if (n < 3)
         end +=
-          !s.boost && ['wastegate', 'blowoff', 'intercooler'].includes(part.id)
-            ? 'Instala sobrealimentación primero'
+          blocker
+            ? blocker
             : hot('Instalar · ' + euro(price), () =>
                 pay(
                   price,

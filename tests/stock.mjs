@@ -7,6 +7,8 @@ const browser = await { chromium, webkit }[kind].launch({
     process.env.BROWSER_PATH || (kind === 'chromium' ? process.env.CHROME || '/usr/bin/chromium' : undefined),
 })
 const url = process.env.URL || 'http://localhost:5194/'
+const key =
+  process.env.SAVE_KEY || (url.includes('/preview/') ? 'redline96.preview.urdibai.1' : 'redline96.urdibai.1')
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
@@ -20,7 +22,7 @@ const tap = (name) =>
 const read = (sandbox = false) =>
   page.evaluate(
     ([k, isSandbox]) => JSON.parse(localStorage[k + (isSandbox ? '.sandbox' : '')]),
-    [process.env.SAVE_KEY || 'redline96.urdibai.1', sandbox],
+    [key, sandbox],
   )
 const shot = async (label) => {
   await page.waitForTimeout(300)
@@ -67,6 +69,46 @@ try {
   assert.equal(state.owned[0].used.intake, 25)
   assert.equal(state.motors[0].parts.intake, 1)
   await tap('Volver')
+  await tap(/^Recambios/)
+  await tap('Comprar pieza')
+  await tap('Nivel 2')
+  await tap(/^Admisión/)
+  const before = await read()
+  await tap(/^Guardar pieza/)
+  assert.equal((await read()).money, before.money - 960)
+  assert.deepEqual((await read()).spares, [{ id: 'intake', level: 2, used: 0, wear: 0 }])
+  await page.selectOption('#spare-target', '1')
+  await tap(/^Intercambiar/)
+  state = await read()
+  assert.equal(state.motors[0].parts.intake, 2)
+  assert.equal(state.owned[0].used.intake, 25)
+  assert.deepEqual(state.spares, [{ id: 'intake', level: 1, used: 0, wear: 0 }])
+  await page.selectOption('#spare-target', '0')
+  await tap(/^Intercambiar/)
+  state = await read()
+  assert.equal(state.owned[0].used.intake, undefined)
+  assert.equal(state.spares[0].used, 25)
+  assert.equal(state.money, before.money - 960)
+  await page.reload()
+  await tap('Taller')
+  await tap('Swaps')
+  await tap(/^Recambios/)
+  assert.deepEqual(await read(), state)
+  await shot('recambios')
+  await tap(/^Vender ·/)
+  assert.equal((await read()).money, state.money + 73)
+  await tap('Piezas')
+  await tap('Desmontar')
+  state = await read()
+  assert.equal(state.owned[0].parts.intake, undefined)
+  assert.equal(state.spares.length, 1)
+  await tap('Swaps')
+  await tap(/^Recambios/)
+  await tap(/^Montar/)
+  state = await read()
+  assert.equal(state.spares.length, 0)
+  assert.equal(state.owned[0].parts.intake, 1)
+  assert.equal(state.motors[0].parts.intake, 2)
   await tap('Volver')
   await tap('Ajustes')
   await tap(/^Sandbox/)
@@ -88,10 +130,44 @@ try {
   await tap('Vender')
   assert.equal((await read(true)).motors.length, 0)
   assert.deepEqual(await read(), state)
+  await tap('Piezas')
+  await tap('Presión')
+  await tap(/^Biturbo/)
+  await tap(/^Instalar/)
+  const beforeBlock = await read(true)
+  await tap(/^Turbo/)
+  await page.getByText('Desmonta el kit de presión existente').waitFor()
+  assert.equal(await page.getByRole('button', { name: /^Instalar/ }).count(), 0)
+  assert.deepEqual(await read(true), beforeBlock)
+  // Seed a recorded R02 fault in an isolated sandbox. Reinstalling the same
+  // used kit must restore that exact fault, including on a twin turbo.
+  await page.evaluate((k) => {
+    const slot = k + '.sandbox'
+    const sample = JSON.parse(localStorage[slot])
+    sample.owned[0].wear = { turbo: 77 }
+    localStorage[slot] = JSON.stringify(sample)
+  }, key)
+  await page.reload()
+  await tap('Ajustes')
+  await tap(/^Sandbox/)
+  await tap('Taller')
+  await tap('Presión')
+  await tap(/^Biturbo/)
+  await tap('Desmontar')
+  const stored = await read(true)
+  assert.equal(stored.owned[0].wear.turbo, undefined)
+  assert.deepEqual(stored.spares, [{ id: 'twin', level: 1, used: 0, wear: 77 }])
+  await tap('Swaps')
+  await tap(/^Recambios/)
+  await tap(/^Montar/)
+  await tap('Servicio')
+  await page.getByRole('heading', { name: 'R02 · Turbo' }).waitFor()
+  assert.equal((await read(true)).owned[0].wear.turbo, 77)
+  assert.deepEqual(await read(), state)
   assert.deepEqual(errors, [])
   console.log(
     kind,
-    '20 motores, compra, preparación, intercambio reversible, cobros, desgaste, compatibilidad, revisión individual y reconstrucción OK',
+    '20 motores, compra, preparación, intercambio reversible, cobros, desgaste, compatibilidad, revisión individual y reconstrucción, recambios, reventa y avería de biturbo OK',
   )
 } catch (e) {
   console.error(e, errors, await page.locator('#ui').innerText())
