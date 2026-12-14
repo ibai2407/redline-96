@@ -1,5 +1,6 @@
 {
   "channel": "experimental",
-  "release": "safari-and-online-fixes",
-  "sourceCommit": "f2aaadc2165e3319b3b6144d56f8a1a8dd285b14"
+  "release": "urdibai-mechanics-online-beta",
+  "sourceCommit": "177cc4fe1d739ed4e0c426169d99b2acb0d2361e",
+  "buildCommit": "08eff242f4c90cd2d65900f9415f6a9d9c492343"
 }
