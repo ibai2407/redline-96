@@ -3,8 +3,7 @@ import {telemetry} from './telemetry'
 import {initApp,appPage} from './app'
 import {multiplayer,leaveMultiplayer} from './multiplayer'
 import './tuning.css'
-import { toggleSandbox,sandbox,select,p, current, notice, save, parse, restore, warning, trainingActive } from './state'
-import { startTraining,stopTraining,trainingOffered,dismissTraining,trainingPage,trainingRacePhase,trainingRaceResult,trainingRaceCar,trainingRaceStarted,trainingRaceCue } from './training'
+import { toggleSandbox,sandbox,select,p, current, notice, save, parse, restore, warning } from './state'
 import { stats } from './physics'
 import { drawCar } from './sprite'
 import { ui, actions, btn, hot, panel, face, title, money, field } from './ui'
@@ -53,7 +52,6 @@ const labels: Record<string, string> = {
   controls: 'Controles',
   profile: 'Trayectoria',
 }
-labels.training='Escuela REDLINE'
 const split = () => ['market', 'shop', 'style'].includes(page)
 const sound = () => volume(p.muted ? 0 : p.fx, p.muted ? 0 : p.music)
 function resize() {
@@ -180,15 +178,8 @@ async function viewMotor(car:Car){
    notice('No se pudo cargar el motor 3D. Vuelve a intentarlo.')
  }finally{loadingMotor=false;btns.forEach(b=>b.disabled=false)}
 }
-function enterTraining(){if(startTraining())go('training')}
-function exitTraining(done=false){stopTraining(done);go('garage');sound()}
-function practiceRace(){
- trainingRaceStarted()
- launch('training-race',()=>race(ctx,current(),trainingRaceCar(),100,true,false,r=>{trainingRaceResult(r);go('training')},false,false,true,phase=>{trainingRacePhase(phase);const el=ui.querySelector('.training-race-cue');if(el)el.textContent=trainingRaceCue()}))
-}
 function go(next: string) {
   helpId=''
-  if(trainingActive()&&!['training','training-race'].includes(next))stopTraining()
   if (['multi','versus','online'].includes(page)&&next!=='multi')leaveMultiplayer()
   const returnToShop=page==='motor'&&next==='shop'
   scene?.dispose?.()
@@ -225,7 +216,6 @@ function go(next: string) {
   if(returnToShop)ui.querySelector('.list')?.scrollTo(0,shopScroll)
 }
 function toggle() {
-  if(page==='training-race')return go('training')
   if(page==='online')return go('race')
   if(page==='motor')return go('shop')
   if (page === 'dyno') return go('garage')
@@ -254,7 +244,7 @@ function garage() {
    ['Equipo','Relaciones','team',3],
    ['Negocio',hub.business?'Trabajo disponible':'Tu taller','cash',4],
   ].map(([label,detail,glyph,tab])=>btn(icon(String(glyph),29)+'<span><b>'+label+'</b><small>'+detail+'</small></span>',()=>{openJournal(Number(tab));go('story')},'hub-shortcut hub-'+glyph,'aria-label="'+label+'"')).join('')+'</div>':''
-  const newcomer=!hub&&!trainingOffered()?'<aside class="garage-first"><div><small>ESCUELA REDLINE · ~5 MIN</small><b>Aprende jugando sin arriesgar tu partida.</b></div>'+btn('Empezar',enterTraining,'hot','aria-label="Empezar tutorial guiado"')+btn('Omitir',()=>{dismissTraining();render()},'guide-link','aria-label="Omitir escuela REDLINE"')+'</aside>':''
+  const newcomer=!hub&&!guideSeen('garage')?'<aside class="garage-first"><div><small>PRIMEROS PASOS</small><b>Tu primera misión te enseña a jugar.</b></div>'+btn('Aprender',()=>openHelp('garage'),'guide-link','aria-label="Abrir tutorial inicial"')+'</aside>':''
   return (
     '<div class="carname">' +
     title(stats(c)) +
@@ -416,7 +406,7 @@ function options() {
         render()
       }) +
       '</div><div class="row wrap" style="margin:20px 0">' +
-      hot('Instalar y jugar sin conexión',()=>go('app')) +btn('Controles', () => go('controls')) +btn('Tutorial guiado · 5 min',enterTraining,'training-entry')+
+      hot('Instalar y jugar sin conexión',()=>go('app')) +btn('Controles', () => go('controls')) +
       btn('Trayectoria', () => go('profile')) +
       btn(sandbox?'Volver a campaña':'Sandbox · dinero ilimitado',()=>{toggleSandbox();sound();go('garage');notice(sandbox?'Sandbox · Partida independiente':'Campaña restaurada')})+
       '</div><h2>Partida local</h2><p>El navegador guarda tu progreso automáticamente en este dispositivo.</p><div class="row">' +
@@ -426,7 +416,6 @@ function options() {
   )
 }
 function back() {
-  if(page==='training'){if(confirm('¿Salir de las prácticas? Tu partida habitual no ha cambiado.'))exitTraining();return}
   if(helpId)return closeHelp()
   if (scene) return toggle()
   if(page==='telemetry')return go('result')
@@ -441,7 +430,6 @@ function render() {
   const oldJournalScroll=oldJournal?.querySelector('section')?.scrollTop||0
   actions.length = 0
   if (scene) {
-    if(page==='training-race'){ui.innerHTML=btn('Volver',()=>go('training'),'pause','aria-label="Volver a prácticas"')+'<div class="training-race-cue" role="status">'+trainingRaceCue()+'</div>';return}
     if(helpId){ui.innerHTML='';appendHelp();return}
     ui.innerHTML = paused
       ? '<div class="shade" style="top:0"><div class="panel" style="width:500px"><h2>Pausa</h2><div class="row">' +
@@ -457,7 +445,6 @@ function render() {
         ) + (['motor','dyno'].includes(page)?helpButton(page,'scene-help'):'')
     return
   }
-  if(page==='training'){ui.innerHTML='<div class="bar"><div class="logo">REDLINE<i></i><b>96</b></div><div class="flex"></div><strong>ESCUELA</strong></div>'+trainingPage(render,practiceRace,exitTraining);return}
   if(page==='photo'){ui.innerHTML=photo()+helpButton('photo','scene-help');appendHelp();return}
   const home = page === 'garage'
   const bar =
@@ -730,12 +717,12 @@ window.onkeydown = (e) => {
 window.onkeyup = (e) => input.keys.delete(['versus','online'].includes(page)?e.code:p.keys[e.code] || e.code)
 window.onblur = () => {
   clear()
-  if (scene && !paused && !['motor','dyno','online','training-race'].includes(page)) toggle()
+  if (scene && !paused && !['motor','dyno','online'].includes(page)) toggle()
 }
 window.onresize = resize
 window.visualViewport?.addEventListener('resize',resize)
 window.addEventListener('orientationchange',()=>setTimeout(resize,300))
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();if(scene&&!paused&&!['motor','dyno','online','training-race'].includes(page))toggle()}else{previous=performance.now();resize()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();if(scene&&!paused&&!['motor','dyno','online'].includes(page))toggle()}else{previous=performance.now();resize()}})
 window.onpagehide = () => {
   if (ready) save()
 }

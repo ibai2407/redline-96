@@ -19,5 +19,3 @@
 ## P2 · Red
 - Validar salas entre operadores y dispositivos. Ampliar el servidor WebSocket actual con validación autoritativa, autenticación y clasificación global. Mantener el modo individual sin dependencias de conexión.
 - Planificar clubes, torneos, comercio, reuniones y sincronización de partidas únicamente cuando exista infraestructura fiable. Sin publicidad, pagos ni servicios contratados.
-
-- Escuela REDLINE: validar recorrido guiado completo, salida/repetición y conservación de guardados; probar duración con jugadores nuevos y dispositivos físicos.

@@ -39,6 +39,3 @@
 - Pruebas UX en navegador con capturas; ayuda de multijugador conserva el código introducido.
 
 - Pulido visual tras revisar capturas: ayuda compacta en taller/mercado, controles sugeridos destacados, primer fotograma del garaje antes de ocultar la carga y capturas estabilizadas.
-
-## Escuela REDLINE · tutorial guiado
-- Seis etapas prácticas con ayuda contextual, objetivos cumplidos mediante acciones, reintentos sin penalización, salida opcional y perfil temporal independiente.
