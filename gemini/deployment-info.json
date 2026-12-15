@@ -3,5 +3,6 @@
   "release": "assets/play-Gemini-c3d6951cff.js",
   "sourceCommit": "513448669cb98ad6cb8b0fb4b5f6d80d5a691c58",
   "saveNamespace": "redline96.gemini",
-  "review": "archive build with isolated save keys and rehashed package"
+  "review": "archive build with isolated save keys and rehashed package; fix 3D module bridge and cache",
+  "hotfixCommit": "dc0099b91cc0011b21d77887919e6a636545bfcd"
 }
