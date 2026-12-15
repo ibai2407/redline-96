@@ -30,3 +30,9 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 ## 14 de diciembre · Navegación de encargos y presupuestos
 - Encargos paginados (12), contador de progreso, filtros de listos y bloqueados; los listos se muestran primero. Validación de capítulo y cobro único desde el estado actual. No cambian los índices de guardado.
 - Los presupuestos de clientes se recalculan al entregar; callbacks antiguos no pueden duplicar compras de equipo ni modificar un encargo distinto. Regresión de desbloqueo y cobro añadida. Pendiente ejecución CI y validación visual antes de publicar.
+
+## 15 de diciembre · Actualizaciones PWA, estabilidad 3D y recuperación en carrera
+- Corregido el botón **Comprobar** en `src/app.ts` para buscar nuevas versiones de `sw.js` sin bloquear la reparación de la caché activa.
+- Reforzado `scripts/worker.js` para verificar SHA-256 en cada comprobación de integridad y limpiar cachés parciales cuando falla una actualización dañada.
+- Corregido el corte por pérdida de sincronía en carrera online (`src/multiplayer.ts` y `src/network.ts`): el anfitrión conserva la sala abierta y los 45 s de espera cubren el barrido del servidor WebSocket.
+- Ampliado `tests/update.mjs`, corregida la condición de carrera en `tests/engine-browser.mjs` y preparado `npm run build:preview` para generar `preview/` aislado sin tocar `src/`.

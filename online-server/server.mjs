@@ -35,6 +35,6 @@ const timer=setInterval(()=>{
     if(!ws.alive){ws.terminate();continue}
     ws.alive=false;ws.ping()
   }
-},20000)
+},10000)
 timer.unref()
 server.listen(Number(process.env.PORT)||8080,'0.0.0.0')

@@ -1,10 +1,10 @@
 import { chromium, webkit } from 'playwright'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const kind = process.argv[2] || 'chromium'
 const browser = await { chromium, webkit }[kind].launch({
   executablePath:
-    process.env.BROWSER_PATH || (kind === 'chromium' ? process.env.CHROME || '/usr/bin/chromium' : undefined),
+    process.env.BROWSER_PATH || (kind === 'chromium' ? process.env.CHROME || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined) : undefined),
 })
 const url = process.env.URL || 'http://localhost:5194/'
 const key =

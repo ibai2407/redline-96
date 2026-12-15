@@ -1,11 +1,11 @@
 import { chromium, webkit, firefox } from 'playwright'
 import assert from 'node:assert/strict'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, existsSync } from 'node:fs'
 
 const mode = process.argv[2] || 'software'
 const headless = { chromium, webkit, firefox }[mode] || chromium
 const browser = await headless.launch(headless===chromium?{
-  executablePath:process.env.CHROME || '/usr/bin/chromium',
+  executablePath:process.env.CHROME || (existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
   args:[mode==='software'?'--disable-webgl':'--enable-unsafe-swiftshader']
 }:{executablePath:process.env.BROWSER_PATH})
 const page=await browser.newPage({ viewport:{width:844,height:390},hasTouch:true, isMobile:headless!==firefox })
@@ -38,8 +38,8 @@ try{
       if(this.canvas.id==='art')window.words[x+'-'+y]=String(t)
       return fill.call(this,t,x,y,...a)
    }
-   const wave=OscillatorNode.prototype.setPeriodicWave
-   OscillatorNode.prototype.setPeriodicWave=function(w){
+   const wave=typeof OscillatorNode!=='undefined'&&OscillatorNode.prototype.setPeriodicWave
+   if(wave)OscillatorNode.prototype.setPeriodicWave=function(w){
      window.exhaust=this
      return wave.call(this,w)
    }
@@ -72,9 +72,11 @@ try{
  await page.waitForFunction(()=>Number(window.words['20-636'])>=850)
  await tap(781,680)
  await page.waitForFunction(()=>Number(window.words['20-636'])>5300)
- const sound=await page.evaluate(()=>[window.exhaust?.context.state,window.exhaust?.frequency.value])
- assert.equal(sound[0],'running')
- await page.waitForFunction(()=>window.exhaust.frequency.value>40)
+ const sound=await page.evaluate(()=>typeof OscillatorNode==='undefined'?null:[window.exhaust?.context.state,window.exhaust?.frequency.value])
+ if(sound){
+   assert.equal(sound[0],'running')
+   await page.waitForFunction(()=>window.exhaust.frequency.value>40)
+ }
  await shot('gas')
  await tap(997,380)
  await expectText('Apaga y espera')
@@ -151,7 +153,9 @@ try{
  await expectText('Vista de prueba')
  assert.deepEqual(await read(),after,'Comparar A y B no permite facturar')
  await page.getByRole('button',{name:'Volver'}).first().tap()
+ await page.evaluate(()=>{window.words={}})
  await page.locator('.motor-now').tap()
+ await expectText('LABORATORIO 3D')
  await expectText('R04  ·  Crítico')
  await page.keyboard.press('p')
  await expectText('REPARACIÓN  /  R04')

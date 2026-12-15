@@ -1,8 +1,8 @@
 # Hoja de ruta de REDLINE / 96
 
 ## P0 · Versión instalable y estabilidad
-- Validar instalación y actualización sin pérdida de partidas en una subruta HTTPS de Pages. Verificar los recursos de carga diferida sin conexión y los duelos con conexiones reales.
-- Probar en iPhone, Android y PC físicos, incluida gestión de espacio, audio tras bloqueo, gestos, mandos, rotación y coste térmico. Las pruebas emuladas no cubren estos riesgos.
+- Validación emulada de instalación, actualización, integridad SHA-256, recuperación de archivos dañados y subruta completada (`tests/update.mjs`, `tests/pwa.mjs`). Pendiente validar en iPhone, Android y PC físicos (gestión de espacio, audio tras bloqueo, gestos, mandos, rotación y coste térmico).
+- Validada la recuperación de sala tras corte en carrera en pruebas automatizadas contra el servidor WebSocket (`DROP=1`, `DROP_DURING_RACE=1`, `GUEST_DELAY_MS=60..80`). Pendiente validar en conexiones reales entre operadores independientes.
 - Comprobar migración de partidas de Salitre, diagnóstico de fallos y recuperación de copias.
 - Conservar la campaña, la economía, el mundo y todas las carreras durante el desarrollo. Revisar rendimiento con cada lote.
 

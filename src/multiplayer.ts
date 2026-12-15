@@ -392,7 +392,13 @@ function launch(data: RaceData, kind: 'local' | 'online' | 'watch' | 'ghost', id
       frame(dt, input) {
         if (!watching) return
         if (online && performance.now() - lastPacket > 13000) {
-          leaveMultiplayer()
+          watching = false
+          reset()
+          result = undefined
+          if (room?.state === 'connected' && room.host) {
+            guestCar = undefined
+            sendSetup()
+          }
           route('multi')
           notice('Se perdió la sincronía. Manga anulada.')
           return

@@ -28,3 +28,8 @@
 - 100 encargos locales con filtros de estado, desbloqueo por capítulo y recompensas no repetibles.
 
 - Panel de encargos con progreso, páginas, listos para cobrar y próximos desbloqueos; validación del cobro en el estado vigente. Protección de presupuestos y compras de equipo del taller.
+
+## 15 de diciembre · Recuperación PWA y duelos en línea
+- **Comprobar** verifica actualizaciones reales de `sw.js` en paralelo a la reparación de la caché, valida SHA-256 al comprobar el paquete y descarta cachés incompletas si falla una descarga.
+- Al perder la sincronía durante un duelo online, la sala permanece abierta para que el invitado pueda reconectar con el mismo código tras recuperarse la red.
+- Añadido `npm run build:preview` con aislamiento de claves en tiempo de compilación y compatibilidad multiplataforma en los lanzadores de pruebas Playwright.

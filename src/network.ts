@@ -156,7 +156,7 @@ export class Room {
           20000,
         )
         this.keepalive = window.setInterval(() => {
-          if (performance.now() - this.lastSeen > 20000)
+          if (performance.now() - this.lastSeen > 45000)
             this.fail('No hay respuesta del rival. Vuelve a conectar.')
           else this.send(['ping', performance.now()])
         }, 1600)

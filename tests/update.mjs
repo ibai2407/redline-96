@@ -59,27 +59,54 @@ try {
   await page.locator('#package').filter({ hasText: 'Faltan archivos' }).waitFor()
   await page.getByRole('button', { name: 'Comprobar' }).click()
   await page.locator('#package.green').waitFor()
+  // Corrupt a cached asset and verify integrity check + repair via Comprobar.
+  await page.evaluate(async () => {
+    const c = await caches.open((await caches.keys())[0])
+    const target = (await c.keys()).find((r) => r.url.endsWith('/manifest.json'))
+    await c.put(target, new Response('{"broken":true}', { headers: { 'content-type': 'application/json' } }))
+  })
+  await page.getByRole('button', { name: 'Volver' }).first().click()
+  await page.getByRole('button', { name: /Instalar y jugar/ }).click()
+  await page.locator('#package').filter({ hasText: 'Faltan archivos' }).waitFor()
+  await page.getByRole('button', { name: 'Comprobar' }).click()
+  await page.locator('#package.green').waitFor()
   const loads = sceneDownloads
-  const upgrade = () =>
+  const watchUpdate = () =>
     page.evaluate(async () => {
       const reg = await navigator.serviceWorker.ready
       return new Promise((resolve, reject) => {
-        reg.onupdatefound = () => {
-          const worker = reg.installing
+        const track = (worker) => {
+          if (!worker) return
+          if (['installed', 'redundant'].includes(worker.state)) return resolve(worker.state)
           worker.onstatechange = () => {
             if (['installed', 'redundant'].includes(worker.state)) resolve(worker.state)
           }
         }
-        reg.update().catch(reject)
+        if (reg.installing) return track(reg.installing)
+        reg.onupdatefound = () => track(reg.installing)
         setTimeout(() => reject(Error('Tiempo agotado al actualizar')), 18000)
       })
     })
+  // Broken rollout triggered via the UI button "Comprobar" must fail and clean up its partial cache.
   deploy = 2
-  assert.equal(await upgrade(), 'redundant')
+  const failWait = watchUpdate()
+  await page.getByRole('button', { name: 'Comprobar' }).click()
+  assert.equal(await failWait, 'redundant')
+  assert.deepEqual(
+    await page.evaluate(async () => await caches.keys()),
+    await page.evaluate(async () => (await caches.keys()).filter((k) => k.includes('-1-'))),
+  )
   assert((await page.reload()).fromServiceWorker())
   assert.equal(await page.evaluate((k) => localStorage[k], key), saved)
+  await page.getByRole('button', { name: 'Ajustes', exact: true }).first().click()
+  await page.getByRole('button', { name: /Instalar y jugar/ }).click()
+  await page.locator('#package.green').waitFor()
+  // Clean rollout triggered via "Comprobar" must stage the waiting worker and notify the UI.
   deploy = 3
-  assert.equal(await upgrade(), 'installed')
+  const cleanWait = watchUpdate()
+  await page.getByRole('button', { name: 'Comprobar' }).click()
+  assert.equal(await cleanWait, 'installed')
+  await page.locator('#new-release').filter({ hasText: 'Nueva versión lista' }).waitFor()
   await page.close()
   const next = await ctx.newPage()
   await next.goto(url)
@@ -91,6 +118,8 @@ try {
   assert.equal(sceneDownloads, loads, 'Un fondo sin cambios no requiere volver a descargarse')
   await ctx.setOffline(true)
   assert((await next.reload()).fromServiceWorker())
+  await next.locator('nav').waitFor()
+  assert((await next.goto(url + '?source=pwa')).fromServiceWorker())
   await next.locator('nav').waitFor()
   assert.equal(await next.evaluate((k) => localStorage[k], key), saved)
   console.log(

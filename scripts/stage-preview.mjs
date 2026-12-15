@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import assert from 'node:assert/strict'
-const [source, target, revision] = process.argv.slice(2)
+const [source, target, revision, sourceRef] = process.argv.slice(2)
 if(!source||!target||!revision)throw Error('Indica la compilación, el árbol de main y la revisión de la beta')
 const git=(...args)=>execFileSync('git',args,{cwd:target,encoding:'utf8'}).trim()
 assert.equal(git('rev-parse','--show-toplevel'),resolve(target))
@@ -12,8 +12,9 @@ assert.equal(git('status','--porcelain'),'','El árbol de publicación debe esta
 const dest=join(target,'preview')
 assert(existsSync(join(dest,'deployment-info.json')))
 assert.notEqual(resolve(dest),resolve(source))
-const sha=git('rev-parse','--verify',revision+'^{commit}')
-assert.equal(sha,git('rev-parse','origin/preview-urdibai'))
+const localStage=revision==='local'
+const sha=localStage?git('rev-parse','--verify',(sourceRef||'HEAD')+'^{commit}'):git('rev-parse','--verify',revision+'^{commit}')
+if(!localStage)assert.equal(sha,git('rev-parse','origin/preview-urdibai'))
 const worker=readFileSync(join(source,'sw.js'),'utf8')
 const manifest=JSON.parse(worker.match(/^const files = (.*)$/m)[1])
 const bundle=manifest.find(([name])=>/^assets\/play-.*\.js$/.test(name))[0]
@@ -26,10 +27,12 @@ for(const [path,digest] of manifest){
  assert.equal(createHash('sha256').update(readFileSync(join(source,path))).digest('hex'),digest,path)
  paths.add(path)
 }
-for(const file of paths){
- const data=readFileSync(join(source,file))
- const hash=execFileSync('git',['hash-object','--stdin'],{input:data,encoding:'utf8'}).trim()
- assert.equal(hash,git('rev-parse',sha+':preview/'+file),'Diferencia entre compilación y GitHub en '+file)
+if(!localStage){
+ for(const file of paths){
+  const data=readFileSync(join(source,file))
+  const hash=execFileSync('git',['hash-object','--stdin'],{input:data,encoding:'utf8'}).trim()
+  assert.equal(hash,git('rev-parse',sha+':preview/'+file),'Diferencia entre compilación y GitHub en '+file)
+ }
 }
 for(const file of paths){
  const name=join(dest,file)

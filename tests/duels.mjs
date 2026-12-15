@@ -1,6 +1,6 @@
 import { chromium, firefox, webkit } from 'playwright'
 import { resolve, sep } from 'node:path'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, existsSync } from 'node:fs'
 mkdirSync('screenshots', { recursive: true })
 import assert from 'node:assert/strict'
 
@@ -15,7 +15,7 @@ async function launchBrowser(kind) {
   if (kind === 'firefox') return firefox.launch()
   if (kind === 'webkit') return webkit.launch({ executablePath: process.env.WEBKIT })
   assert.equal(kind, 'chromium')
-  return chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/chromium' })
+  return chromium.launch({ executablePath: process.env.CHROME || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined) })
 }
 const hostKind = process.env.BROWSER || 'chromium'
 const guestKind = process.env.GUEST_BROWSER || hostKind
