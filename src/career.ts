@@ -22,13 +22,40 @@ export type Event = { rival: Car; meters: number; rolling: boolean; night: boole
 const distances = [100, 201.168, 402.336, 804.672, 1609.344]
 const lengths = ['100 m', '1/8 mi', '1/4 mi', '1/2 mi', '1 mi']
 const league = ['compact', 'golf', 'civic', '325i', 'r34', 'supra']
+const classPrizes: Record<string, [number, number]> = {
+  D: [1100, 3200],
+  C: [1400, 4000],
+  B: [1700, 4800],
+  A: [2200, 6200],
+  S: [2900, 8200],
+}
 let mode = 0,
   distance = 2,
   rolling = 0,
   night = 0,
   rain = 0,
   opponent = 1,
+  cupMode = 0,
   round = 0
+function adaptiveRival(playerCar: Car, step = 0) {
+  const cls = category(stats(playerCar))
+  const bands = ['D', 'C', 'B', 'A', 'S']
+  const idx = bands.indexOf(cls)
+  const pool = cars.filter((m) => {
+    const k = bands.indexOf(category(stats(createCar(m.id))))
+    return m.id !== playerCar.id && k >= Math.max(0, idx - 1) && k <= Math.min(4, idx + (step > 0 ? 1 : 0))
+  })
+  const chosen = pool[(p.races + step * 7) % (pool.length || 1)] || cars[0]
+  const rival = createCar(chosen.id)
+  const stockCls = bands.indexOf(category(stats(rival)))
+  const gap = Math.max(0, idx - stockCls) + (step > 1 ? 1 : 0)
+  if (gap >= 1) Object.assign(rival.parts, { filter: 1, exhaust: 1, intake: 1, ecu: 1, tires: 1 })
+  if (gap >= 2) Object.assign(rival.parts, { turbo: 1, intercooler: 1, pump: 1, injectors: 1, pistons: 1 })
+  if (gap >= 3) Object.assign(rival.parts, { turbo: 2, head: 2, cams: 2, gearbox: 2, clutch: 2, weight: 2 })
+  rival.look.color = ['#48afff', '#ff8c3a', '#f24b5d', '#34c9a3'][step % 4]
+  rival.look.rims = 1
+  return rival
+}
 let report = { result: {} as Result, reward: 0, rep: 0, best: 0, record: false }
 let stageResult: ReturnType<typeof finishOrder> | undefined
 let event: Event
@@ -48,11 +75,16 @@ export function ranking(go: (page: string) => void, render: () => void) {
       render()
     })
   const groups = ['D', 'C', 'B', 'A', 'S']
+  const crowns = groups
+    .map((g) => (p.journey['cup_' + g] ? '<span class="green">Copa ' + g + '</span>' : '<span class="dim">' + g + '</span>'))
+    .join(' · ')
   return panel(
     '<h2>Clasificación local · Clase ' +
       rank +
       '</h2><p>Mejor tiempo de cada coche por categoría, distancia y condiciones. Tu coche está en clase ' +
       category(stats(current())) +
+      ' · Coronas: ' +
+      crowns +
       '.</p><div class="item">' +
       opts(groups, groups.indexOf(rank), (i) => (rank = groups[i])) +
       opts(lengths, distance, (i) => (distance = i)) +
@@ -83,17 +115,22 @@ export function finish(r: Result) {
   if (!r.falseStart && c.used)
     for (const part of Object.keys(c.used)) c.used[part] = Math.min(65, c.used[part] + 1)
   const chapter = mode === 2
+  const cls = category(stats(c))
+  const [cupStep, cupFinal] = cupMode ? classPrizes[cls] : [1100, 3900]
+  const cupFresh = mode === 1 && !!cupMode && round === 2 && r.won && !r.falseStart && !p.journey['cup_' + cls]
   const reward =
     r.falseStart || mode === 3
       ? 0
       : r.won
         ? chapter
           ? 2800
-          : mode === 1 && round === 2
-            ? 3900
+          : mode === 1
+            ? round === 2
+              ? cupFinal + (cupFresh ? 1500 : 0)
+              : cupStep
             : prize()
         : 250
-  const rep = r.falseStart || mode === 3 ? 0 : r.won ? (chapter ? 150 : 30 + round * 10) : 5
+  const rep = r.falseStart || mode === 3 ? 0 : r.won ? (chapter ? 150 : 30 + round * 10 + (cupFresh ? 60 : 0)) : 5
   wearAfterRace(c, r, event.meters)
   c.damage = clamp(c.damage + r.damage, 0, 100)
   c.fuel = Math.max(0, c.fuel - (r.falseStart ? 0 : fuelUse(c, event.meters)))
@@ -101,6 +138,7 @@ export function finish(r: Result) {
   if (r.won) {
     p.wins++
     if (chapter) p.mission = 5
+    if (cupFresh) p.journey['cup_' + cls] = 1
   }
   p.money += reward
   p.rep += rep
@@ -116,7 +154,12 @@ export function finish(r: Result) {
   sfx((stageResult?.passed ?? r.won) ? 'win' : 'lose')
 }
 function prize() {
-  return mode === 1 ? 1100 : 700 + distance * 170 + opponent * 150
+  if (mode === 1) {
+    const [cupStep] = cupMode ? classPrizes[category(stats(current()))] : [1100, 3900]
+    return cupStep
+  }
+  const bonus = opponent >= league.length ? ['D', 'C', 'B', 'A', 'S'].indexOf(category(stats(current()))) * 180 + 300 : opponent * 150
+  return 700 + distance * 170 + bonus
 }
 export function delivered() {
   if (p.mission === 1) {
@@ -150,9 +193,19 @@ export function career(
       run(event)
       return
     }
-    const id = mode === 2 ? 'golf3' : mode === 1 ? ['golf', 'civic', '325i'][round] : league[opponent]
-    const rival = createCar(id)
-    rival.look.color = mode === 2 ? '#fafafa' : '#48afff'
+    const rival =
+      mode === 2
+        ? createCar('golf3')
+        : mode === 1
+          ? cupMode
+            ? adaptiveRival(c, round)
+            : createCar(['golf', 'civic', '325i'][round])
+          : opponent >= league.length
+            ? adaptiveRival(c, 0)
+            : createCar(league[opponent])
+    if (mode === 2) rival.look.color = '#fafafa'
+    else if (mode === 0 && opponent < league.length) rival.look.color = '#48afff'
+    else if (mode === 1 && !cupMode) rival.look.color = '#48afff'
     event = {
       rival,
       meters: mode === 2 ? distances[2] : distances[distance],
@@ -237,25 +290,28 @@ export function career(
     round = 0
     const opts = (k: string, a: string[], n: number, f: (n: number) => void) =>
       '<div class="item"><span>' + k + '</span>' + tabs(a, n, (i) => set(() => f(i))) + '</div>'
-    return panel(`<div class="split"><h2>Recta del puerto · ${category(stats(c))}</h2>${tabs(
+    const cls = category(stats(c))
+  const [cupStep, cupFinal] = cupMode ? classPrizes[cls] : [1100, 3900]
+  const cupTotal = cupStep * 2 + cupFinal
+  return panel(`<div class="split"><h2>Recta del puerto · ${cls}</h2>${tabs(
       ['Duelo', 'Copa del norte', 'Marcas', '1 contra 1'],
       mode,
       (i) => {
         if (i === 3) return go('multi')
         if (i === 2) {
-          rank = category(stats(c))
+          rank = cls
           go('ranking')
         } else set(() => (mode = i))
       },
     )}</div>
   ${opts('Distancia', lengths, distance, (i) => (distance = i))}
-  ${!mode ? opts('Salida', ['Parado', 'Lanzada'], rolling, (i) => (rolling = i)) : ''}
+  ${!mode ? opts('Salida', ['Parado', 'Lanzada'], rolling, (i) => (rolling = i)) : opts('Nivel', ['Regional', 'Clase ' + cls], cupMode, (i) => (cupMode = i))}
   ${opts('Cambio', ['Automático', 'Manual'], +!p.auto, (i) => (p.auto = !i))}
   ${opts('Hora', ['Atardecer', 'Noche'], night, (i) => (night = i))}
   ${opts('Pista', ['Seca', 'Lluvia'], rain, (i) => (rain = i))}
-  ${!mode ? opts('Rival', ['316i', 'GTI', 'Civic', '325i', 'R34', 'Supra'], opponent, (i) => (opponent = i)) : '<div class="item">Tres rondas seguidas · GTI → Civic → 325i</div>'}
+  ${!mode ? opts('Rival', ['316i', 'GTI', 'Civic', '325i', 'R34', 'Supra', 'Adaptado'], opponent, (i) => (opponent = i)) : '<div class="item">' + (cupMode ? 'Tres rondas adaptadas a Clase ' + cls : 'Tres rondas seguidas · GTI → Civic → 325i') + '</div>'}
   <p>Calienta con GAS y pulsa LISTO. Espera al verde para acelerar. En manual cambia con ← / →. Usa N para el nitro.</p>
-  <div class="split"><span class="green">${mode ? 'Copa · 6.100 €' : 'Victoria · ' + euro(prize())}</span>${hot('Ir a la parrilla', start)}</div>`)
+  <div class="split"><span class="green">${mode ? 'Copa · ' + euro(cupTotal) : 'Victoria · ' + euro(prize())}</span>${hot('Ir a la parrilla', start)}</div>`)
   }
   const { result: r, best, record, rep, reward } = report
   const next = mode === 1 && r.won && round < 2

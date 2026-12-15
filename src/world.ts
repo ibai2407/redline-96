@@ -3,7 +3,7 @@ import { stats } from './physics'
 import { activeOrder, destination, recordVisit, stage } from './journey'
 import { fuelUse, wearAfterRace } from './condition'
 import { racer, step } from './race'
-import { p, save, sandbox, notice } from './state'
+import { euro, p, save, sandbox, notice } from './state'
 import type { Car, Input, Scene, Stats } from './types'
 
 type Ctx = CanvasRenderingContext2D
@@ -153,7 +153,9 @@ const coastWater: Box[] = [
 let coast = false
 const coastPlaces: Place[] = [
   { id: 'inland', x: 160, y: 1430, name: 'Urdibai', color: '#69c6ff' },
+  { id: 'coast_dock', x: 480, y: 680, name: 'Varadero', color: '#8ad4ff' },
   { id: 'village', x: 990, y: 410, name: 'Lur', color: '#8bf59b' },
+  { id: 'mirador', x: 1730, y: 410, name: 'Mirador', color: '#ff96ce' },
   { id: 'light', x: 2880, y: 350, name: 'Faro', color: '#ffdd78' },
   { id: 'circuit', x: circuit[0][0], y: circuit[0][1], name: 'Circuito', color: '#ffa9d0' },
   { id: 'fuel', x: 735, y: 1090, name: 'Gasolinera', color: '#54e4b7' },
@@ -1109,27 +1111,32 @@ const driftX = 365,
   driftY = 1197,
   driftRadius = 82
 const meetChoices: Box[] = [
-  [244, 328, 385, 132],
-  [651, 328, 385, 132],
+  [244, 322, 385, 132],
+  [651, 322, 385, 132],
 ]
-const meetClose: Box = [508, 490, 264, 60]
+const sprintChoice: Box = [244, 474, 500, 62]
+const meetClose: Box = [764, 474, 272, 62]
 function meetPanel(c: Ctx) {
   rect(c, 0, 0, 1280, 720, '#070d1cc9')
   panel(c, [209, 146, 862, 437], '#e98daa')
   ui(c, 'ENCUENTRO DE URDIBAI', 640, 192, 42, '#ffb0ca', 'center', true)
-  ui(c, '«Nos juntamos aquí después del turno. ¿Qué te apetece?', 640, 250, 24)
-  ui(c, 'Te marco la salida. Pulsa E o toca el aviso al llegar.»', 640, 288, 24)
+  ui(c, '«Nos juntamos aquí después del turno. ¿Qué te apetece?', 640, 248, 24)
+  ui(c, 'Te marco la salida. Pulsa E o toca el aviso al llegar.»', 640, 284, 24)
   for (const [i, b] of meetChoices.entries()) {
     const color = i ? '#b8a5ff' : '#ffce69',
       cx = b[0] + b[2] / 2
     panel(c, b, color, '#232a44')
-    ui(c, i ? '[D]  ALTO DE LAIA' : '[A]  DRIFT DEL PUERTO', cx, 360, 29, color, 'center', true)
-    ui(c, i ? '26 pasos en 95 s' : '400 puntos en 20 s', cx, 399, 21)
+    ui(c, i ? '[D]  ALTO DE LAIA' : '[A]  DRIFT DEL PUERTO', cx, 354, 29, color, 'center', true)
+    ui(c, i ? '26 pasos en 95 s' : '400 puntos en 20 s', cx, 393, 21)
     const done = i ? p.records.hill > 0 && p.records.hill <= 95 : p.records.drift >= 400
-    ui(c, done ? 'Premio conseguido' : '1.ª vez   +750 €   +25 REP', cx, 434, 18, '#8aedbd')
+    ui(c, done ? 'Premio conseguido' : '1.ª vez   +750 €   +25 REP', cx, 428, 18, '#8aedbd')
   }
+  panel(c, sprintChoice, '#54e4b7', '#232a44')
+  const sprintDone = p.records.sprint > 0 && p.records.sprint <= 34
+  ui(c, '[W]  SPRINT AL MUELLE · 34 s', 494, 496, 21, '#54e4b7', 'center', true)
+  ui(c, sprintDone ? 'Récord ' + p.records.sprint.toFixed(2) + ' s' : '1.ª vez   +550 €   +20 REP', 494, 521, 16, '#8aedbd')
   panel(c, meetClose, '#8d92ac')
-  ui(c, '[M]  SEGUIR RUTA', 640, 521, 22)
+  ui(c, '[M]  SEGUIR RUTA', 900, 508, 22)
 }
 
 // Autovía cerrada durante las tandas. Los dos últimos cruces de la ciudad y la
@@ -1444,21 +1451,26 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
   let summary = '',
     summaryUntil = 0,
     paid = false
-  function result(id: 'hill' | 'drift' | 'circuit', value: number) {
-    const hill = id !== 'drift'
+  let courseMode: 'hill' | 'circuit' | 'sprint' | 'mirador' = coast ? 'circuit' : 'hill'
+  let summaryPay = 750,
+    summaryRep = 25
+  function result(id: 'hill' | 'drift' | 'circuit' | 'sprint' | 'mirador', value: number) {
+    const timed = id !== 'drift'
     if (recordVisit(id, value)) reportDue = true
-    const prior = p.records[id] || (hill ? Infinity : 0)
-    const best = hill ? Math.min(value, prior) : Math.max(value, prior)
+    const prior = p.records[id] || (timed ? Infinity : 0)
+    const best = timed ? Math.min(value, prior) : Math.max(value, prior)
     if (best > 0) p.records[id] = best
-    const limit = coast ? 70 : 95
-    paid = hill ? prior > limit && value <= limit : prior < 400 && value >= 400
+    const limit = id === 'circuit' ? 70 : id === 'hill' ? 95 : 34
+    paid = timed ? prior > limit && value <= limit : prior < 400 && value >= 400
+    summaryPay = id === 'sprint' ? 550 : id === 'mirador' ? 650 : 750
+    summaryRep = id === 'sprint' ? 20 : 25
     if (paid) {
-      p.money += 750
-      p.rep += 25
+      p.money += summaryPay
+      p.rep += summaryRep
       sfx('buy')
     }
     save()
-    const format = (n: number) => (hill ? n.toFixed(2) + ' s' : n + ' pts')
+    const format = (n: number) => (timed ? n.toFixed(2) + ' s' : n + ' pts')
     summary = format(value) + '   /   Récord ' + format(best)
     summaryUntil = elapsed + 7
   }
@@ -1470,7 +1482,7 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
   function nextGate() {
     gate++
     if (gate === hillCourse.length) {
-      result(coast ? 'circuit' : 'hill', elapsed - startTime + penalty)
+      result(courseMode, elapsed - startTime + penalty)
       target = undefined
       gate = -1
       return
@@ -1494,10 +1506,12 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     trafficRoute(180, 760, 2020, 1350, false, 820, '#edc863'),
     trafficRoute(1260, 760, 1640, 1050, false, 236, '#3f546c'),
     trafficRoute(180, 1050, 920, 1620, false, 512, '#307e8f'),
+    trafficRoute(1640, 1050, 2860, 1620, false, 410, '#72c58a'),
   ]
   const villageTraffic = [
     trafficRoute(735, 410, 990, 810, false, 113, '#43a5c5'),
     trafficRoute(480, 810, 990, 1110, true, 145, '#b84d58'),
+    trafficRoute(750, 410, 2430, 570, false, 310, '#e39e46'),
   ]
   let traffic = coast ? villageTraffic : cityTraffic
   const fuelIdle = fuelUse(car, 1, 0),
@@ -1591,6 +1605,24 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     }
     const available = !coast && !delivery && !reportDue && gate < 0 && !driftLeft
     if (meeting) {
+      if (input.pressed.has('KeyW') || tapped(sprintChoice)) {
+        courseMode = 'sprint'
+        hillCourse = [
+          [1260, 1350],
+          [920, 1050],
+          [550, 744],
+        ]
+        x = 1448
+        y = 1475
+        yaw = heading = -2.4
+        velocity = follow = steer = penalty = 0
+        cut = false
+        startTime = elapsed
+        meeting = false
+        summaryUntil = 0
+        nextGate()
+        return
+      }
       const choice =
         input.pressed.has('KeyA') || input.pressed.has('ArrowLeft') || tapped(meetChoices[0])
           ? 'drift'
@@ -1655,7 +1687,7 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
         changeRegion()
         return
       }
-      if (!['drift', 'hill', 'circuit'].includes(interaction)) {
+      if (!['drift', 'hill', 'circuit', 'mirador', 'coast_dock'].includes(interaction)) {
         if (recordVisit(interaction, now)) return leave('story')
         if (interaction === 'light' || interaction === 'village') {
           if (interaction !== to)
@@ -1666,6 +1698,32 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
             )
           return
         }
+      }
+      if (interaction === 'coast_dock') {
+        velocity = follow = 0
+        if (car.damage > 0) {
+          const bill = Math.ceil(car.damage * 4)
+          if (p.money >= bill) {
+            p.money -= bill
+            car.damage = 0
+            save()
+            sfx('repair')
+            notice('Varadero · Chapa reparada por ' + euro(bill))
+          } else {
+            car.damage = Math.max(0, car.damage - 15)
+            save()
+            sfx('repair')
+            notice('Varadero · Apañado de urgencia en ruta')
+          }
+        } else if (car.fuel < 25) {
+          car.fuel = Math.min(100, car.fuel + 25)
+          save()
+          sfx('fuel')
+          notice('Varadero · Garrafa de reserva +25 %')
+        } else {
+          notice('Varadero de Lur · Carrocería intacta')
+        }
+        return
       }
       if (interaction === 'meet') {
         velocity = 0
@@ -1685,7 +1743,24 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
         velocity = follow = zonePoints = drift = steer = 0
         target = undefined
         driftLeft = 20
+      } else if (interaction === 'mirador') {
+        courseMode = 'mirador'
+        hillCourse = [
+          [1970, 570],
+          [2430, 570],
+          [2710, 350],
+          [2880, 350],
+        ]
+        x = 1730
+        y = 410
+        yaw = heading = 0.45
+        velocity = follow = steer = penalty = 0
+        cut = false
+        startTime = elapsed
+        nextGate()
       } else if (interaction === 'hill' || interaction === 'circuit') {
+        courseMode = coast ? 'circuit' : 'hill'
+        hillCourse = coast ? circuit.slice(1) : roads[11].slice(2)
         if (coast) {
           x = 1850
           y = 810
@@ -1704,7 +1779,7 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     const rain = Math.cos(elapsed / 15 + Math.PI) > 0.62
     const road = onRoad(x, y)
     const grass = (coast || !inPort(x, y)) && !road
-    if (!expanded && coast && gate >= 0) {
+    if (!expanded && coast && gate >= 0 && courseMode === 'circuit') {
       const outside = distance(x, y, circuit) > 57
       if (outside && !cut) {
         penalty += 5
@@ -1993,7 +2068,10 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       ui(
         ctx,
         gate >= 0
-          ? (coast ? 'LUR   ' : 'ALTO DE LAIA   ') + (gate + 1) + ' / ' + hillCourse.length
+          ? (courseMode === 'circuit' ? 'LUR   ' : courseMode === 'mirador' ? 'FARO   ' : courseMode === 'sprint' ? 'MUELLE   ' : 'ALTO DE LAIA   ') +
+              (gate + 1) +
+              ' / ' +
+              hillCourse.length
           : 'DRIFT   ' + Math.floor(zonePoints) + ' / ' + (to === 'drift' ? activeOrder()?.threshold : 400),
         723,
         47,
@@ -2005,11 +2083,13 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
         gate >= 0
           ? (elapsed - startTime + penalty).toFixed(2) +
               ' / ' +
-              (to === (coast ? 'circuit' : 'hill') && (activeOrder()?.threshold || 0) < 9999
+              (to === courseMode && (activeOrder()?.threshold || 0) < 9999
                 ? activeOrder()?.threshold
-                : coast
+                : courseMode === 'circuit'
                   ? 70
-                  : 95) +
+                  : courseMode === 'hill'
+                    ? 95
+                    : 34) +
               ' s'
           : driftLeft.toFixed(1) + ' s',
         723,
@@ -2034,7 +2114,7 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       panel(ctx, [386, 170, 508, 90], paid ? cyan : yellow)
       ui(
         ctx,
-        paid ? 'OBJETIVO SUPERADO   +750 €   +25 REP' : 'FIN DEL RETO',
+        paid ? `OBJETIVO SUPERADO   +${summaryPay} €   +${summaryRep} REP` : 'FIN DEL RETO',
         640,
         196,
         22,
@@ -2096,7 +2176,9 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       interaction === 'drift' ||
       interaction === 'hill' ||
       interaction === 'circuit' ||
-      interaction === 'radar'
+      interaction === 'radar' ||
+      interaction === 'mirador' ||
+      interaction === 'coast_dock'
     ) {
       panel(ctx, [366, 517, 548, 50], '#8b90ac')
       ui(
@@ -2109,7 +2191,11 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
               ? '0–60 · Radar a 200 m · Frenada hasta parar'
               : interaction === 'circuit'
                 ? '24 pasos en 70 s · Fuera de pista +5 s'
-                : '26 pasos en 95 s · Sigue las flechas',
+                : interaction === 'mirador'
+                  ? 'Subida al Faro en 34 s · Sigue las flechas'
+                  : interaction === 'coast_dock'
+                    ? 'Asistencia costera · Chapa y reserva en ruta'
+                    : '26 pasos en 95 s · Sigue las flechas',
         640,
         543,
         21,

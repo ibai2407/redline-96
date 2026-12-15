@@ -316,16 +316,17 @@ export function clientBay(chapter: number, render: () => void, trust: (i: number
   const book = p.journey
   const index = Math.max(0, Math.floor(book.clientNr || 0))
   const ticket = tickets[index]
-  const tools = Math.min(2, Math.max(0, Math.floor(book.tools || 0)))
+  const tools = Math.min(3, Math.max(0, Math.floor(book.tools || 0)))
   const mask = book.estimate || 0
   const bill = book.invoices || 0
   const spent = book.costs || 0
-  const investment = [0, 350, 1250][tools]
-  const toolPrice = [350, 900][tools]
+  const investment = [0, 350, 1250, 2850][tools]
+  const toolPrice = [350, 900, 1600][tools]
+  const toolNames = ['Prensa', 'Torno', 'Elevador']
   const accounting = () => {
     const upgrade =
       toolPrice && ticket
-        ? btn((tools ? 'Torno' : 'Prensa') + ' · ' + euro(toolPrice), () => {
+        ? btn(toolNames[tools] + ' · ' + euro(toolPrice), () => {
             if (book !== p.journey || (book.tools || 0) !== tools) return
             if (p.money < toolPrice) return notice('Saldo insuficiente para ampliar el equipo.')
             p.money -= toolPrice
@@ -385,7 +386,7 @@ export function clientBay(chapter: number, render: () => void, trust: (i: number
   }
   function deliver() {
     if (index !== (book.clientNr || 0) || book !== p.journey) return
-    const latest = estimate(ticket, book.estimate || 0, Math.min(2, Math.max(0, Math.floor(book.tools || 0))))
+    const latest = estimate(ticket, book.estimate || 0, Math.min(3, Math.max(0, Math.floor(book.tools || 0))))
     if (!latest.ready) return notice('El presupuesto ha cambiado. Revisa las operaciones.')
     p.money += latest.net
     p.rep += 20

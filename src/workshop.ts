@@ -80,21 +80,29 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
             .sort((a, b) => a.price - b.price)
             .map((m) => {
               const c = createCar(m.id)
-              if (tab === 2) c.damage = 65
+              if (tab === 2) {
+                c.damage = 65
+                c.wear = { oil: 58, spark: 52, tires: 56 }
+              }
               if (tab === 3) c.damage = 10 + (m.year % 18)
               return c
             })
     preview = pool[sel] || car
     const m = stats(preview)
-    const price = Math.round(m.price * (tab === 2 ? 0.55 : 1))
-    const sale = Math.round(m.price * (0.65 - preview.damage * 0.004))
+    const tools = Math.min(3, Math.max(0, Math.floor(p.journey?.tools || 0)))
+    const worstWear = Math.max(0, ...Object.values(preview.wear || {}))
+    const installed = Object.values(preview.parts).filter((v) => v > 0).length
+    const cleanBonus = preview.damage === 0 && worstWear < 20 ? 0.08 + 0.015 * Math.min(3, installed) : 0
+    const saleRate = Math.min(0.85, Math.max(0.25, 0.65 - preview.damage * 0.004 + cleanBonus + tools * 0.02))
+    const price = Math.round(m.price * (tab === 2 ? 0.42 : 1))
+    const sale = Math.round(m.price * saleRate)
     main =
       pool
         .map((c, i) => {
           const a = stats(c)
           return btn(
             `<canvas width="248" height="90" data-mini="${c.id}" data-index="${i}"></canvas><div class="flex">${a.name}<br><small>${a.hp} CV · ${a.year}</small></div>` +
-              (tab ? euro(Math.round(a.price * (tab === 2 ? 0.55 : 1))) : c === car ? 'En uso' : ''),
+              (tab ? euro(Math.round(a.price * (tab === 2 ? 0.42 : 1))) : c === car ? 'En uso' : ''),
             () => {
               sel = i
               render()
@@ -103,7 +111,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
           )
         })
         .join('') || 'Colección completa'
-    foot = `<div class="split"><h3>${m.engine} · ${m.nm} Nm</h3>Estado ${Math.round(100 - preview.damage)} %</div><small>${tab === 2 ? 'Proyecto de restauración · Repara en el taller por ' + euro(Math.ceil(preview.damage * m.price * 0.004)) : 'Caja de ' + m.gears.length + ' marchas · ' + m.limit + ' rpm · ' + m.cc + ' cc'}</small>`
+    foot = `<div class="split"><h3>${m.engine} · ${m.nm} Nm</h3>Estado ${Math.round(100 - preview.damage)} %</div><small>${tab === 2 ? 'Proyecto de restauración · Chapa aprox. ' + euro(Math.ceil(preview.damage * m.price * 0.004)) + ' + revisión' : 'Caja de ' + m.gears.length + ' marchas · ' + m.limit + ' rpm · ' + m.cc + ' cc'}</small>`
     end = `<div class="split">Plazas ${p.owned.length} / ${p.space}${
       p.space < 70
         ? btn('Ampliar · ' + euro(cost), () =>

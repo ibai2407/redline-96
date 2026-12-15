@@ -46,3 +46,9 @@
 - Físicas de carrera ampliadas con carga aerodinámica cuadrática, respuesta directa de compresor mecánico (`polo` G40 y kit Roots) y efecto de presión en rodadura/temperatura.
 - Audio procedural con silbido de compresor volumétrico, alzada de leva en altas rpm, burbujeos de escape y rateo por desgaste de junta o distribución.
 - Capacidad máxima del garaje ampliada de 50 a 70 plazas para dar cabida a todo el catálogo.
+
+## Bloque 4 · Historia (50 etapas), copas por categoría, Costa de Lur y restauración (local)
+- Nueva prueba integral `tests/story-50.mjs` que valida Salitre (1–5) + las 45 órdenes completas en ambas ramas finales.
+- Añadido rival **Adaptado** y **Copa por Categoría (`Clase D..S`)** con coronas persistentes en `src/career.ts`.
+- Mundo abierto ampliado (`src/world.ts`) con **Sprint al Muelle**, **Mirador (Subida al Faro)**, **Varadero** de asistencia costera y más tráfico.
+- Reequilibrio anti-exploit de compraventa/restauración en `src/workshop.ts` y 3.er nivel de equipamiento (**Elevador**, 30 % ahorro) en `src/clients.ts`.
