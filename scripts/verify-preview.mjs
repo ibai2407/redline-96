@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import { resolve, join } from 'node:path'
+import { resolve, join, posix } from 'node:path'
 const directory = resolve(process.argv[2] || 'preview')
 const gitRef = process.argv[3] // Optional: --index or a commit/ref.
 const read = name => gitRef ? execFileSync('git', ['show', `${gitRef === '--index' ? '' : gitRef}:preview/${name}`], { maxBuffer: 32 * 1024 * 1024 }) : readFileSync(join(directory, name))
@@ -18,7 +18,19 @@ for (const [name, expected] of entries) {
   paths.add(name)
   assert.equal(createHash('sha256').update(read(name)).digest('hex'), expected, 'SHA-256 mismatch: ' + name)
 }
-const bundle = [...paths].find(name => /^assets\/play-.*\.js$/.test(name))
+const html = read('index.html').toString('utf8')
+const bundle = html.match(/<script\b[^>]*\btype=["']module["'][^>]*\bsrc=["']\.\/([^"']+)["']/i)?.[1]
+assert(paths.has(bundle), 'HTML entry missing from cache: ' + bundle)
+// Relative ES module imports must resolve within the verified, offline package.
+// This includes the lazy 3D module and its imports back into the entry bundle.
+for (const name of paths) {
+  if (!name.endsWith('.js')) continue
+  const code = read(name).toString('utf8')
+  for (const match of code.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)[`"'](\.\.?\/[^"'\x60\s]+\.js)[`"']/g)) {
+    const target = posix.normalize(posix.join(posix.dirname(name), match[1]))
+    assert(paths.has(target), 'Unresolved module: ' + name + ' -> ' + target)
+  }
+}
 assert(bundle, 'Missing game bundle')
 const code = read(bundle).toString('utf8')
 assert(code.includes('redline96.gemini.urdibai.1') && !code.includes('redline96.urdibai.1') && !code.includes('redline96.preview.urdibai.1'), 'Save isolation missing')

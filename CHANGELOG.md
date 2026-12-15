@@ -61,3 +61,5 @@
 ## Gemini · Revisión de publicación
 - Restaurados código, commits locales y demo de Gemini. Corregida la integridad del manifiesto en Git y protegido el paquete estático frente a conversiones de fin de línea. Añadidas verificaciones reproducibles de hashes y del protocolo de caché.
 - Separadas las partidas y marcas de Gemini de la versión estable y de la beta previa.
+
+- Corregida la dependencia del visor 3D en la edición Gemini; recuperación de carga online y offline mediante módulo puente y caché versionada.

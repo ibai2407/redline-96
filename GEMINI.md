@@ -24,3 +24,6 @@ El servidor Render existente no se ha modificado ni desplegado de nuevo. Los cam
 GitHub Pages no publica automáticamente una rama nueva si la fuente de publicación sigue siendo `main`. Mantener la versión estable y su demo original intactas; una publicación aparte puede copiar exclusivamente el contenido experimental a una subruta nueva.
 
 La variante experimental Gemini utiliza `redline96.gemini.*` y `r96.gemini.dyno.*` para que su campaña, sandbox, resultados y reglajes no sobrescriban ni la versión estable ni la beta anterior. La demo empezará con una partida independiente. La compilación archivada recibió únicamente esta sustitución de claves, un nombre de aplicación distinto y una nueva firma de integridad; el código fuente de compilación reproduce el aislamiento.
+
+## Corrección de carga 3D
+El archivo `play-DEqUK0hZ.js` es un módulo puente de una línea que reexporta `play-Gemini-c3d6951cff.js`. No debe copiarse el bundle completo bajo ambos nombres: se ejecutaría dos veces. El puente forma parte del paquete offline y la verificación comprueba las dependencias relativas. Las compilaciones Vite futuras generan las referencias coherentes automáticamente.

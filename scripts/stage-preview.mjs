@@ -17,7 +17,8 @@ const sha=localStage?git('rev-parse','--verify',(sourceRef||'HEAD')+'^{commit}')
 if(!localStage)assert.equal(sha,git('rev-parse','origin/Gemini'))
 const worker=readFileSync(join(source,'sw.js'),'utf8')
 const manifest=JSON.parse(worker.match(/^const files = (.*)$/m)[1])
-const bundle=manifest.find(([name])=>/^assets\/play-.*\.js$/.test(name))[0]
+const bundle=readFileSync(join(source,'index.html'),'utf8').match(/<script\b[^>]*\btype=["']module["'][^>]*\bsrc=["']\.\/([^"']+)["']/i)?.[1]
+assert(bundle&&manifest.some(([name])=>name===bundle),'Entrada HTML ausente del paquete')
 const text=readFileSync(join(source,bundle),'utf8')
 assert(text.includes('redline96.gemini.urdibai.1')&&!text.includes('redline96.urdibai.1')&&!text.includes('redline96.preview.urdibai.1'))
 assert(text.includes('wss://redline96-online.onrender.com/ws'))
