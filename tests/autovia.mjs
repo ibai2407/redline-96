@@ -6,7 +6,7 @@ const browser = await { chromium, webkit }[kind].launch({
   executablePath: process.env.BROWSER_PATH || (kind === 'chromium' && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
 })
 const root = process.env.URL || 'http://localhost:3000/'
-const key = root.includes('/preview/') ? 'redline96.preview.urdibai.1' : 'redline96.urdibai.1'
+const key = (root.includes('/preview/') || root.includes('/gemini/')) ? 'redline96.gemini.urdibai.1' : 'redline96.urdibai.1'
 const page = await browser.newPage({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true })
 const failures = []
 page.on('pageerror', (e) => failures.push(e.message))

@@ -47,7 +47,7 @@ try {
     .first()
     .click()
   const [key, saved] = await page.evaluate(() => {
-    const k = localStorage['redline96.preview.urdibai.1'] ? 'redline96.preview.urdibai.1' : 'redline96.urdibai.1'
+    const k = localStorage['redline96.gemini.urdibai.1'] ? 'redline96.gemini.urdibai.1' : 'redline96.urdibai.1'
     return [k, localStorage[k]]
   })
   assert.equal(JSON.parse(saved).owned[0].parts.intake, 1)

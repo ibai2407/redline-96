@@ -11,8 +11,8 @@ export default defineConfig(({ mode }) => ({
             transform(code: string, id: string) {
               if (!/[/\\]src[/\\].*\.[tj]s$/.test(id)) return
               return code
-                .replaceAll('redline96.', 'redline96.preview.')
-                .replaceAll('r96.dyno.', 'r96.preview.dyno.')
+                .replaceAll('redline96.', 'redline96.gemini.')
+                .replaceAll('r96.dyno.', 'r96.gemini.dyno.')
             },
           },
         ]

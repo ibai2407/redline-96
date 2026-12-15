@@ -1,5 +1,7 @@
 {
-  "channel": "experimental",
-  "release": "assets/play-DEqUK0hZ.js",
-  "sourceCommit": "513448669cb98ad6cb8b0fb4b5f6d80d5a691c58"
+  "channel": "gemini",
+  "release": "assets/play-Gemini-c3d6951cff.js",
+  "sourceCommit": "513448669cb98ad6cb8b0fb4b5f6d80d5a691c58",
+  "saveNamespace": "redline96.gemini",
+  "review": "archive build with isolated save keys and rehashed package"
 }

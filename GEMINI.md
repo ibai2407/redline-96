@@ -22,3 +22,5 @@ El archivo `.gitattributes` desactiva la conversión de saltos de línea para la
 El servidor Render existente no se ha modificado ni desplegado de nuevo. Los cambios de servidor de Gemini se conservan en `online-server/` y deberán revisarse antes de desplegarlos.
 
 GitHub Pages no publica automáticamente una rama nueva si la fuente de publicación sigue siendo `main`. Mantener la versión estable y su demo original intactas; una publicación aparte puede copiar exclusivamente el contenido experimental a una subruta nueva.
+
+La variante experimental Gemini utiliza `redline96.gemini.*` y `r96.gemini.dyno.*` para que su campaña, sandbox, resultados y reglajes no sobrescriban ni la versión estable ni la beta anterior. La demo empezará con una partida independiente. La compilación archivada recibió únicamente esta sustitución de claves, un nombre de aplicación distinto y una nueva firma de integridad; el código fuente de compilación reproduce el aislamiento.

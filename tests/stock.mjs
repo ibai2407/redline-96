@@ -8,7 +8,7 @@ const browser = await { chromium, webkit }[kind].launch({
 })
 const url = process.env.URL || 'http://localhost:5194/'
 const key =
-  process.env.SAVE_KEY || (url.includes('/preview/') ? 'redline96.preview.urdibai.1' : 'redline96.urdibai.1')
+  process.env.SAVE_KEY || ((url.includes('/preview/') || url.includes('/gemini/')) ? 'redline96.gemini.urdibai.1' : 'redline96.urdibai.1')
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))

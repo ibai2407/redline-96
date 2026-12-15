@@ -21,6 +21,6 @@ for (const [name, expected] of entries) {
 const bundle = [...paths].find(name => /^assets\/play-.*\.js$/.test(name))
 assert(bundle, 'Missing game bundle')
 const code = read(bundle).toString('utf8')
-assert(code.includes('redline96.preview.urdibai.1') && !code.includes('redline96.urdibai.1'), 'Save isolation missing')
+assert(code.includes('redline96.gemini.urdibai.1') && !code.includes('redline96.urdibai.1') && !code.includes('redline96.preview.urdibai.1'), 'Save isolation missing')
 assert(code.includes('wss://redline96-online.onrender.com/ws'), 'Unexpected relay endpoint')
 console.log(`Verified ${paths.size} package resources, isolated saves and relay URL${gitRef ? ' (' + gitRef + ')' : ''}`)

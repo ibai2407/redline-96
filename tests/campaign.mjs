@@ -15,7 +15,7 @@ mkdirSync('screenshots',{recursive:true})
 const shot=async n=>{await page.waitForTimeout(500);await page.screenshot({path:'screenshots/campaign-'+n+'.png'})}
 const btn=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first()
 const story=()=>page.locator('.mission').tap()
-const key=url.includes('/preview/')?'redline96.preview.urdibai.1':'redline96.urdibai.1'
+const key=(url.includes('/preview/') || url.includes('/gemini/'))?'redline96.gemini.urdibai.1':'redline96.urdibai.1'
 const state=()=>page.evaluate(k=>JSON.parse(localStorage[k]),key)
 const toEpisode=async(journey)=>{
  await page.evaluate(({key,journey})=>{

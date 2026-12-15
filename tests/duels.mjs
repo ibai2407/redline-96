@@ -23,8 +23,8 @@ const guestDelay = Number(process.env.GUEST_DELAY_MS || 0)
 assert(Number.isInteger(guestDelay) && guestDelay >= 0 && guestDelay <= 1000)
 const browser = await launchBrowser(hostKind)
 let guestBrowser = browser
-const usePreview = (url.includes('/preview/') && !process.env.FRONT_DIR) || process.env.PREVIEW === '1'
-const key = usePreview ? 'redline96.preview.duels.v1' : 'redline96.duels.v1'
+const usePreview = ((url.includes('/preview/') || url.includes('/gemini/')) && !process.env.FRONT_DIR) || process.env.PREVIEW === '1'
+const key = usePreview ? 'redline96.gemini.duels.v1' : 'redline96.duels.v1'
 const failures = []
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first()
 async function shot(page, name) {
