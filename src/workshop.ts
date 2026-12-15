@@ -105,7 +105,7 @@ export function workshop(page: string, go: (page: string) => void, render: () =>
         .join('') || 'Colección completa'
     foot = `<div class="split"><h3>${m.engine} · ${m.nm} Nm</h3>Estado ${Math.round(100 - preview.damage)} %</div><small>${tab === 2 ? 'Proyecto de restauración · Repara en el taller por ' + euro(Math.ceil(preview.damage * m.price * 0.004)) : 'Caja de ' + m.gears.length + ' marchas · ' + m.limit + ' rpm · ' + m.cc + ' cc'}</small>`
     end = `<div class="split">Plazas ${p.owned.length} / ${p.space}${
-      p.space < 50
+      p.space < 70
         ? btn('Ampliar · ' + euro(cost), () =>
             pay(cost, () => {
               p.space++

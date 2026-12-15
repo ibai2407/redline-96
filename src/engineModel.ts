@@ -96,7 +96,7 @@ export function powerplant(car:Car){
  const camInBlock=/LS1|C1J/.test(s.engine)
  const rotary=kind==='rotary', opposed=kind==='boxer', narrow=s.engine.includes('VR6')
  const banks=(kind==='v6'||kind==='v8'||opposed)?2:1
- const count=rotary?2:kind==='v8'?8:kind==='i6'||kind==='v6'?6:4
+ const count=rotary?2:kind==='v8'?8:kind==='i6'||kind==='v6'?6:kind==='i5'?5:4
  const length=count/banks
  const turbo=s.boost>0
  const twin=turbo&&(!!car.parts.twin||/RB26|2JZ|N54|ASJ|13B/.test(s.engine))
@@ -126,7 +126,7 @@ export function powerplant(car:Car){
  const crankRadius=diesel?.485:/S14|B16|4A-GE|13B/.test(s.engine)?.407:.455, rodLength=2.145-crankRadius
  
  if(!rotary){
-   const throws=length===6?[0,240,120,120,240,0]:length===3?[0,120,240]:length===2?[0,180]:kind==='v8'?[0,90,270,180]:[0,180,180,0]
+   const throws=length===6?[0,240,120,120,240,0]:length===5?[0,144,216,288,72]:length===3?[0,120,240]:length===2?[0,180]:kind==='v8'?[0,90,270,180]:[0,180,180,0]
    const step=narrow?.64:1
    const span=narrow?step*6:length
    const bankAngle=opposed?half:narrow?Math.PI/24:Math.PI/4
@@ -142,6 +142,7 @@ export function powerplant(car:Car){
     const off=narrow?(bank-.5)*step:shared?(bank-.5)*.24:banks===2?(bank-.5)*.43:0
     function fires(i:number){
       if(length===6)return [1,1,0,1,0,0][i]
+      if(length===5)return [0,0,1,0,1][i]
       if(kind==='v8')return (bank?[1,1,1,0]:[1,0,1,0])[i]
       if(length===4)return [1,1,0,0][i]
       if(opposed)return i%2

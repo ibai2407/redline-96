@@ -28,7 +28,7 @@ Los botones de pantalla admiten pulsaciones simultáneas. En móvil se recomiend
 
 ## Qué incluye esta versión
 
-- **Garaje.** 43 coches de calle con perfiles dibujados por capas, mercado, venta, ampliaciones, proyectos dañados y subasta local contra dos talleres. Cada coche conserva su preparación. Solo se puede poseer una unidad de cada modelo.
+- **Garaje.** 58 coches de calle (capacidad ampliable hasta 70 plazas) con perfiles dibujados por capas, mercado, venta, ampliaciones, proyectos dañados y subasta local contra dos talleres. Cada coche conserva su preparación. Solo se puede poseer una unidad de cada modelo.
 - **Taller.** 30 tipos de pieza con tres niveles, 30 motores donantes en cuadrícula visual con ficha de prestaciones, costes de adaptación, piezas usadas seleccionadas, combustible, diagnóstico y reparación en 18 sistemas (junta, distribución, culata, bloque, compresor Roots, enfriador de aceite) y ajustes de transmisión, salida, motor, nitro y chasis. Una pieza usada pierde eficacia tras las carreras. Puedes renovarla en Servicio. El riesgo mecánico sube al sobrepasar los límites de alimentación, presión y régimen.
 - **Estética.** Elige pintura, acabados, llantas, carrocería, ópticas, vinilos, cristales, jaula y matrícula. La vista lateral se actualiza antes de pagar. Altura y caída se encuentran en Taller → Ajustes.
 - **Banco.** El banco estima potencia y par mediante el mismo modelo de motor que usa la carrera. Haz una pasada, modifica el coche y repite para comparar las curvas. Las dos últimas pasadas de cada modelo se guardan en el dispositivo.

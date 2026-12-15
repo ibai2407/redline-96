@@ -459,5 +459,76 @@ export const japan:Record<string,Shape>={
    box(ink,193,57,29,3);box(steel,194,57,26)
    repeat(p,146,34)
   }
- }
+ },
+ // AP1 S2000 roadster, twin roll-hoops behind seats, steep wedge nose and long bonnet.
+ s2000:{
+  top:[4,42,4,30,10,27,26,26,51,25,55,18,67,18,71,26,125,27,111,4,116,1,121,3,150,27,184,29,212,35,220,39,221,44],
+  bottom:[222,47,218,55,205,59,25,59,8,55,3,50,2,46],wheels:[47,178],sill:28,spokes:6,
+  quarter:[],door:[88,27,90,26,133,26,138,28],screen:[114,3,120,3,151,27,144,27],
+  strip:[],head:[199,35,213,35,220,38,219,42,203,41],tail:[4,30,15,28,19,32,16,36,4,36],
+  detail:p=>{
+   const {line,box,poly,ink,trim,steel,ice,hot,sun,amber,lens,f}=p
+   if(!f.tail){box(amber,5,30,6,2);box('#ef303c',5,32,10,3)}
+   if(!f.lights){box(lens,204,36,13,4);box(amber,200,37,4,3)}
+   box(ink,56,19,10,7);box(steel,58,20,6,5)
+   line(ice,113,4,119,4,148,26)
+   line(hot,27,27,51,26);line(sun,72,27,138,28,184,30,213,36)
+   repeat(p,149,36)
+   if(!f.bumper){
+    box(ink,2,44,20,5);box(trim,4,45,17,3)
+    box(ink,196,47,25,11);box(steel,199,49,20,3);box(trim,194,57,28,3)
+   }
+   if(!f.skirts){box(trim,65,56,92,3);line(hot,66,55,155,55)}
+  }
+ },
+ // Z33 350Z, arched roof, upward rear quarter glass kink and vertical door handle.
+ '350z':{
+  top:[4,42,4,27,9,24,25,21,54,4,68,0,92,-1,111,0,122,4,154,25,186,27,213,32,220,36,221,43],
+  bottom:[222,46,220,55,215,59,28,59,8,56,3,50,2,45],wheels:[47,178],sill:26,spokes:6,
+  quarter:[46,20,66,5,77,3,90,3,88,21,54,21],
+  door:[95,22,98,3,112,4,121,8,147,25],
+  screen:[118,3,124,6,155,25,150,25],
+  strip:[],head:[201,32,212,31,220,35,220,40,206,39],tail:[4,24,13,22,16,32,12,35,4,35],
+  detail:p=>{
+   const {line,box,poly,ink,trim,steel,ice,hot,sun,amber,lens,f}=p
+   if(!f.wing){poly(ink,3,23,19,22,22,25,4,25);line(hot,5,23,18,23)}
+   if(!f.tail){box('#ef2c38',5,25,8,6);box(amber,5,32,7,2)}
+   if(!f.lights){poly(lens,205,33,216,34,218,38,207,38);box(ice,207,34,4,3)}
+   box(steel,101,27,3,8);box(ice,102,28,1,6)
+   line(ice,46,20,68,3,92,2,111,2,121,6)
+   line(hot,27,24,150,27);line(sun,68,46,153,46)
+   repeat(p,148,35)
+   if(!f.bumper){
+    box(ink,2,43,21,5);box(trim,3,44,18,3)
+    box(ink,200,47,22,10);box(steel,202,49,18,5);box(ink,194,57,28,3)
+   }
+   if(!f.skirts){box(trim,65,56,92,3);line(steel,66,56,155,56)}
+  }
+ },
+ // ST205 Celica GT-Four, quad round lights, high rally wing and central bonnet vent.
+ celica:{
+  top:[4,42,4,25,8,22,29,21,59,4,70,2,104,2,115,4,125,8,154,26,192,28,215,32,220,35,221,42],
+  bottom:[222,45,221,56,216,59,24,59,7,55,2,50,1,44],wheels:[46,177],sill:26,spokes:6,
+  quarter:[44,21,63,7,74,5,91,5,88,22,51,22],
+  door:[95,22,98,5,112,6,122,9,147,26],
+  screen:[118,5,125,8,155,26,150,26],
+  strip:[],head:[202,32,216,32,220,36,220,40,204,39],tail:[4,25,15,24,18,31,14,35,4,35],
+  detail:p=>{
+   const {line,box,poly,ink,trim,steel,ice,hot,mid,sun,amber,lens,f,disc}=p
+   if(!f.wing){
+    poly(ink,3,22,4,8,20,8,24,22,18,22,16,11,8,11,9,22)
+    poly(mid,5,10,19,10,22,21,18,21,16,12,7,12);line(hot,4,9,19,9)
+   }
+   if(!f.tail){box('#ef323c',5,26,10,5);box(amber,5,32,8,2)}
+   if(!f.lights){disc(steel,207,36,3);disc(lens,207,36,2);disc(steel,215,36,3);disc(lens,215,36,2)}
+   if(f.hood!==1){poly(ink,161,26,172,22,186,23,188,27);box(trim,165,24,17,2)}
+   line(ice,45,21,68,5,114,5,148,25)
+   repeat(p,147,35)
+   if(!f.bumper){
+    box(ink,2,42,20,5);box(steel,3,43,18)
+    box(ink,198,46,23,10);box(steel,201,49,17,2);box(amber,202,43,8,2);box(ink,194,57,28,3)
+   }
+   if(!f.skirts){box(trim,65,56,90,3);line(sun,66,55,153,55)}
+  }
+ },
 }

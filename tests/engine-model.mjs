@@ -8,7 +8,7 @@ try {
  const {cars,swaps,baseTune,parts}=await server.ssrLoadModule('/src/physics.ts')
  const {powerplant}=await server.ssrLoadModule('/src/engineModel.ts')
  const unit=(id,swap='',parts={})=>powerplant({id,swap,tune:baseTune(id,swap),parts,damage:0})
- const count={i4:4,boxer:4,v6:6,i6:6,v8:8,rotary:2}
+ const count={i4:4,i5:5,boxer:4,v6:6,i6:6,v8:8,rotary:2}
  for(const spec of [...cars,...swaps]){
    const m=cars.includes(spec)?unit(spec.id):unit('e30',spec.id)
    assert.equal(new Set(m.pieces.map(p=>p.node.material)).size,m.pieces.length,'El resaltado debe pertenecer a la pieza seleccionada')

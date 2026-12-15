@@ -2,7 +2,7 @@
 
 ## Qué datos se usan
 
-Cada registro de [cars.json](src/cars.json) enlaza la ficha de referencia en el campo `source`. La base contiene 43 variantes. La selección que se ofrece en el concesionario depende de los coches habilitados en el juego. Los swaps de [physics.ts](src/physics.ts) reutilizan la referencia de su donante o incluyen una ficha específica.
+Cada registro de [cars.json](src/cars.json) enlaza la ficha de referencia en el campo `source`. La base contiene 58 variantes (incluyendo arquitectura de 5 cilindros en línea para el Audi Ur-Quattro). La selección que se ofrece en el concesionario depende de los coches habilitados en el juego. Los swaps de [physics.ts](src/physics.ts) reutilizan la referencia de su donante o incluyen una ficha específica.
 
 La potencia de catálogo se expresa en CV métricos, el par en N·m, la masa en kg y la cilindrada en cm³. El campo `hp` representa CV, a pesar de su abreviatura. La masa de catálogo se toma tal como la comunica cada fuente. El criterio de peso en vacío puede variar según la ficha. El año identifica una variante representativa.
 
@@ -29,4 +29,4 @@ El cambio de motor conserva caja y tracción del receptor. Los costes dependen d
 
 ## Comprobaciones automáticas
 
-Tras instalar dependencias, ejecuta `node tests/physics.mjs`. Recorre 1326 configuraciones de chasis y motor (43 coches × 30 donantes + origen), comprueba los picos del banco cada 10 rpm, compara la respuesta del E30 con y sin refuerzos, y prueba adherencia, reducción de peso, tiempos de cambio, diagnóstico de 18 sistemas y compatibilidad de motores. Una combinación con todas las mejoras al máximo sirve para probar límites numéricos.
+Tras instalar dependencias, ejecuta `node tests/physics.mjs`. Recorre 1796 configuraciones de chasis y motor (58 coches × 30 donantes + origen), comprueba los picos del banco cada 10 rpm, compara la respuesta del E30 con y sin refuerzos, y prueba adherencia, reducción de peso, tiempos de cambio, diagnóstico de 18 sistemas y compatibilidad de motores. Una combinación con todas las mejoras al máximo sirve para probar límites numéricos.

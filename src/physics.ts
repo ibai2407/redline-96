@@ -113,7 +113,7 @@ export const swaps = [
   donor('s62', 'BMW S62B50', 'm5', 9600),
 ]
 const motor = (id: string, swap: string) => swaps.find((x) => x.id === swap) ?? chassis(id)
-const transverse = (m: Model) => m.drive === 'FWD' || ['calibra', 'golf4', 'evo', 's3'].includes(m.id)
+const transverse = (m: Model) => m.drive === 'FWD' || ['calibra', 'golf4', 'evo', 's3', 'tt', 'celica'].includes(m.id)
 const transverseSwaps = new Set(['c20xe', 'c20let', 'vr6', '18t', 'k20', 'k24', 'tdi', 'b18c', 'f7r', 'z20let', '4g63'])
 const sameMake = (body: Model, d: Model) => body.name.startsWith(d.name.split(' ')[0])
 const isDiesel = (m: Model) => m.engine === 'ASZ' || m.engine === 'M57D30'
@@ -214,7 +214,20 @@ export function power(s: Stats, rpm: number) {
   return (torque(s, rpm) * rpm) / rpmPerCV
 }
 export function engineMass(m: Model) {
-  const block = m.sound === 'rotary' ? 42 : m.sound === 'i6' ? 105 : m.sound === 'v8' ? 95 : m.sound === 'v6' ? 90 : m.sound === 'boxer' ? 66 : 62
+  const block =
+    m.sound === 'rotary'
+      ? 42
+      : m.sound === 'i6'
+        ? 105
+        : m.sound === 'i5'
+          ? 84
+          : m.sound === 'v8'
+            ? 95
+            : m.sound === 'v6'
+              ? 90
+              : m.sound === 'boxer'
+                ? 66
+                : 62
   return block + (isDiesel(m) ? (m.sound === 'i6' ? 45 : 22) : 0) + (21 * m.cc) / 1000 + 26 * (m.bar ?? 0)
 }
 

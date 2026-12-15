@@ -465,4 +465,237 @@ export const euro: Record<string,Shape> = {
     }
    }
  },
+ // Typ 53i Corrado VR6. Wedge coupe profile, twin rectangular lights and raised wing sill.
+ corrado:{
+   top:[3,42,4,26,7,23,31,20,55,5,65,2,99,2,110,4,121,7,149,24,186,26,214,30,220,32,220,41],
+   bottom:[222,44,221,55,215,59,198,59,29,59,8,56,3,51,2,44],
+   wheels:[45,177],sill:24,spokes:6,
+   quarter:[41,19,61,7,71,5,88,5,86,21,49,21],
+   door:[93,22,95,5,109,6,119,9,144,24],
+   screen:[116,5,122,8,150,24,145,24],
+   head:[206,31,220,32,220,39,207,38],tail:[4,24,15,24,16,32,4,33],strip:[9,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,hot,sun,amber,lens,f}=p
+    if(!f.wing){poly(ink,3,22,19,21,21,24,4,24);line(hot,4,22,17,22)}
+    if(!f.tail){box(amber,5,25,8,2);box('#ee2d39',5,28,10,4)}
+    if(!f.lights){box(lens,209,32,9,5);box(amber,205,33,4,4)}
+    line(ice,33,19,56,6,66,3,108,3);arch(p,45);arch(p,177)
+    indicator(p,152,35)
+    if(!f.bumper){
+     box(ink,2,42,20,5);box(trim,3,43,18,3)
+     box(ink,200,44,22,9);box(steel,202,46,18,3);fog(p,207,51,10)
+    }
+    if(!f.skirts){box(trim,63,55,93,4);line(sun,64,55,153,55)}
+   }
+ },
+ // Type 86C Polo G40 coupe/breadvan profile with box grille and red stripe.
+ polo:{
+   top:[4,42,4,26,7,20,25,1,33,-4,74,-5,95,-5,106,-2,139,23,181,25,213,29,219,31,220,41],
+   bottom:[222,44,218,55,212,58,28,58,9,55,3,50,2,43],
+   wheels:[41,175],sill:23,spokes:8,
+   quarter:[22,19,35,-1,44,-2,77,-2,75,20,26,20],
+   door:[82,20,84,-2,98,-2,106,1,134,22],
+   screen:[103,-2,109,0,140,23,136,23],
+   head:[206,30,219,31,220,38,207,38],tail:[4,25,15,25,16,35,4,35],strip:[8,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,amber,lens,f}=p
+    if(!f.wing){poly(ink,23,-4,35,-5,34,-1,25,-1);line(glint,24,-3,33,-4)}
+    if(!f.tail){box(amber,5,26,9,3);box('#ef2c38',5,30,9,4)}
+    if(!f.lights){box(lens,209,32,9,5);box(amber,205,33,4,4)}
+    box('#e22436',203,40,17,2);arch(p,41);arch(p,175);indicator(p,148,34)
+    if(!f.bumper){
+     box(ink,2,41,19,6);box(trim,3,42,17,4)
+     box(ink,202,42,20,8);box(trim,203,43,18,5);box(steel,205,51,14,3)
+    }
+    if(!f.skirts){box(trim,59,54,96,4)}
+   }
+ },
+ // Type 85 Ur-Quattro 20V. Wide boxy blister arches, slanted fastback glass and rear spoiler.
+ quattro:{
+   top:[4,42,4,25,7,22,30,21,60,4,70,1,103,1,115,3,124,7,153,25,190,27,214,29,220,31,221,42],
+   bottom:[222,44,221,55,214,59,198,60,30,60,8,57,3,52,2,45],
+   wheels:[47,178],sill:25,spokes:8,
+   quarter:[41,21,63,5,73,4,94,4,91,22,48,22],
+   door:[97,23,100,4,113,5,121,8,147,25],
+   screen:[118,4,124,7,154,25,149,25],
+   head:[206,30,220,31,220,39,207,38],tail:[4,25,16,25,16,35,4,35],strip:[9,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,hot,low,mid,amber,lens,f}=p
+    if(!f.wing){poly(ink,3,23,6,18,22,18,25,22,4,23);poly(mid,5,21,7,19,21,19,23,21);line(hot,6,19,20,19)}
+    if(!f.tail){box('#df2532',5,26,10,5);box(amber,5,32,8,2)}
+    if(!f.lights){box(lens,208,32,10,5);box(amber,204,33,4,4)}
+    if(!f.fender&&!f.kit)for(const x of [47,178]){
+     line(low,x-24,49,x-21,37,x-11,32,x+13,32,x+23,41)
+     line(hot,x-22,48,x-19,38,x-11,33,x+13,33,x+21,41)
+    }
+    box(ink,219,31,2,9);line(ice,33,20,61,5,70,2,103,2);indicator(p,152,35)
+    if(!f.bumper){
+     box(ink,2,41,22,6);box(trim,3,42,19,4)
+     box(ink,201,43,22,9);box(steel,203,45,18,2);fog(p,207,50,11)
+    }
+    if(!f.skirts){box(trim,65,55,91,4);line(steel,66,55,155,55)}
+   }
+ },
+ // Type 8N Audi TT Coupe. Rounded roof arc, deep waist crease and billet fuel cap.
+ tt:{
+   top:[5,42,5,28,11,24,29,21,54,5,73,0,101,-1,118,2,129,8,154,24,187,26,211,30,219,35,221,42],
+   bottom:[222,45,220,55,214,59,29,59,10,56,4,51,3,45],
+   wheels:[47,176],sill:25,spokes:6,
+   quarter:[41,21,59,8,72,4,87,3,85,22,49,22],
+   door:[92,22,95,3,113,4,124,8,148,24],
+   screen:[119,3,127,7,155,24,150,24],
+   head:[200,32,213,32,219,36,220,40,205,39],tail:[5,25,15,24,17,32,14,35,5,35],strip:[],
+   detail:p=>{
+    const {box,line,poly,disc,ink,trim,steel,ice,glint,hot,lens,f}=p
+    if(!f.wing){poly(ink,4,22,19,21,21,24,5,24);line(glint,6,22,18,22)}
+    if(!f.tail){box('#ef2c38',6,26,9,5);box(p.amber,6,32,7,2)}
+    if(!f.lights){disc(steel,208,36,3);disc(lens,208,36,2);box(ice,213,35,4,3)}
+    disc(steel,41,29,3);disc(glint,41,29,2)
+    if(!f.mirrors){box(steel,130,20,9,4);box(glint,131,20,7,2)}
+    line(ice,41,21,68,4,101,1,118,4);line(hot,27,25,187,27)
+    indicator(p,151,34,true)
+    if(!f.bumper){
+     box(ink,3,43,20,5);box(trim,4,44,18,3)
+     box(ink,202,45,20,10);box(steel,204,47,16,4);box(ink,196,57,26,3)
+    }
+    if(!f.skirts){box(trim,65,56,90,3);line(steel,66,56,153,56)}
+   }
+ },
+ // 6K Cordoba SX 2.0 16V. Boxy notch-boot 2-door coupe with boot lip spoiler.
+ cordoba:{
+   top:[4,42,4,25,7,22,31,21,54,4,65,1,98,1,110,3,120,7,149,24,185,26,214,30,219,33,221,42],
+   bottom:[222,44,220,55,213,59,30,59,9,56,3,50,2,44],
+   wheels:[45,176],sill:24,saloon:true,spokes:5,
+   quarter:[46,21,62,6,72,4,93,4,91,22,52,22],
+   door:[97,22,99,4,112,5,121,8,144,24],
+   screen:[118,4,124,7,150,24,145,24],
+   head:[206,31,219,32,220,39,207,38],tail:[4,26,15,25,17,34,4,34],strip:[9,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,hot,amber,lens,f}=p
+    if(!f.wing){poly(ink,4,21,18,20,21,23,5,23);line(hot,5,21,17,21)}
+    if(!f.tail){box('#eb2838',5,27,10,4);box(amber,5,32,8,2)}
+    if(!f.lights){box(lens,209,33,9,4);box(amber,205,34,4,3)}
+    line(ice,33,20,55,5,66,2,109,2);indicator(p,151,35)
+    if(!f.bumper){
+     box(ink,2,42,20,5);box(trim,3,43,18,3)
+     box(ink,202,43,20,8);box(steel,204,45,16,2);fog(p,207,51,10)
+    }
+    if(!f.skirts){box(trim,63,55,92,4);line(hot,64,55,153,55)}
+   }
+ },
+ // Mk1 Sierra RS Cosworth, signature twin-pillar whale-tail spoiler and bonnet louvres.
+ sierra:{
+   top:[4,42,4,26,8,23,27,21,59,4,70,2,103,2,115,4,125,8,154,25,188,27,214,31,220,34,221,42],
+   bottom:[222,45,221,56,214,59,28,59,8,56,3,51,2,44],
+   wheels:[47,178],sill:25,spokes:8,
+   quarter:[33,21,59,6,70,5,94,5,92,23,41,22],
+   door:[98,23,100,5,113,6,121,9,147,25],
+   screen:[118,5,124,8,155,25,150,25],
+   head:[206,31,220,32,220,39,207,38],tail:[4,26,15,25,16,35,4,35],strip:[9,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,hot,mid,sun,amber,lens,f}=p
+    if(!f.wing){
+     poly(ink,1,11,22,11,26,22,19,22,16,14,5,14,7,23,1,23)
+     poly(mid,2,12,21,12,24,21,19,21,16,13,3,13);line(hot,2,12,20,12)
+    }
+    if(!f.tail){box(amber,5,27,8,2);box('#ee2d39',5,30,9,4)}
+    if(!f.lights){box(lens,209,33,9,4);box(amber,205,34,4,4)}
+    if(f.hood!==1){box(ink,165,24,14,2);line(steel,166,24,178,24)}
+    line(ice,30,21,60,5,70,3,113,3);arch(p,47);arch(p,178);indicator(p,152,35)
+    if(!f.bumper){
+     box(ink,2,42,21,6);box(trim,3,43,19,4)
+     box(ink,200,44,22,11);box(steel,202,46,18,2);fog(p,206,50,12);box(ink,196,57,26,3)
+    }
+    if(!f.skirts){box(mid,65,55,91,4);line(sun,66,55,154,55)}
+   }
+ },
+ // Mk3 Fiesta XR2i 16V, compact hatch with four bumper driving lamps and blue/red trim stripe.
+ fiesta:{
+   top:[4,42,4,26,7,21,21,1,28,-5,65,-6,92,-5,103,-2,139,23,182,25,213,29,219,32,220,41],
+   bottom:[222,44,218,55,212,58,28,58,9,55,3,50,2,44],
+   wheels:[40,174],sill:23,spokes:6,
+   quarter:[20,18,32,-1,41,-2,75,-2,73,20,25,20],
+   door:[80,20,82,-2,96,-2,105,1,134,22],
+   screen:[101,-2,107,0,140,23,136,23],
+   head:[206,31,219,32,220,38,207,38],tail:[4,25,15,25,16,35,4,35],strip:[8,40,214,41],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,amber,lens,f}=p
+    if(!f.wing){poly(ink,18,-4,29,-5,28,-1,20,-1);line(glint,19,-3,27,-4)}
+    if(!f.tail){box(amber,5,26,8,3);box('#ef2c38',5,30,9,4)}
+    if(!f.lights){box(lens,209,32,9,5);box(amber,205,33,4,4)}
+    box('#3076e2',10,41,196,2);arch(p,40);arch(p,174);indicator(p,148,34)
+    if(!f.bumper){
+     box(ink,2,42,19,6);box(trim,3,43,17,4)
+     box(ink,202,43,20,10);fog(p,205,46,6);fog(p,213,46,6)
+    }
+    if(!f.skirts){box(trim,59,54,96,4)}
+   }
+ },
+ // Peugeot 306 GTI-6, sloped hatch, body-colour bump strip and Cyclones 5-spoke alloys.
+ '306':{
+   top:[4,42,4,26,7,20,25,-1,34,-4,72,-5,97,-4,109,0,143,23,183,26,214,30,219,33,220,42],
+   bottom:[222,44,218,55,213,59,28,59,9,56,3,50,2,44],
+   wheels:[42,175],sill:23,spokes:5,
+   quarter:[22,19,35,-1,44,-2,80,-2,78,20,27,20],
+   door:[85,21,87,-1,101,-1,111,2,138,23],
+   screen:[107,-1,113,1,144,23,140,23],
+   head:[204,31,219,32,220,39,206,38],tail:[4,26,15,25,17,34,4,34],strip:[9,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,amber,lens,f}=p
+    if(!f.wing){poly(ink,23,-3,35,-4,34,0,25,0);line(glint,24,-2,33,-3)}
+    if(!f.tail){box('#ef2c38',5,27,9,4);box(amber,5,32,8,2)}
+    if(!f.lights){box(lens,208,32,10,5);box(amber,204,33,4,4)}
+    line(ice,33,-2,96,-2,108,1);indicator(p,149,34)
+    if(!f.bumper){
+     box(ink,2,42,20,6);box(trim,3,43,18,3)
+     box(ink,202,43,20,10);box(steel,204,45,16,2);fog(p,207,50,10)
+    }
+    if(!f.skirts){box(trim,61,55,95,4);line(steel,62,55,154,55)}
+   }
+ },
+ // Megane Coupe F7R, cropped notch tail and twin front grille vents.
+ megane:{
+   top:[4,42,4,26,8,22,30,20,56,4,66,2,98,2,110,4,121,8,150,24,186,26,214,31,219,34,221,42],
+   bottom:[222,44,220,55,214,59,28,59,9,56,3,50,2,44],
+   wheels:[45,176],sill:24,saloon:true,spokes:6,
+   quarter:[42,20,59,6,69,4,87,4,85,21,49,21],
+   door:[92,22,94,5,109,5,119,8,145,24],
+   screen:[116,5,122,8,151,24,146,24],
+   head:[204,32,219,33,220,39,206,38],tail:[4,26,15,26,17,34,4,34],strip:[9,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,hot,amber,lens,f}=p
+    if(!f.wing){poly(ink,4,21,18,20,21,23,5,23);line(hot,5,21,17,21)}
+    if(!f.tail){box('#eb2838',5,27,9,4);box(amber,5,32,8,2)}
+    if(!f.lights){box(lens,208,33,10,4);box(amber,204,34,4,3)}
+    box(ink,214,38,6,3);line(ice,32,19,57,5,67,3,108,3);indicator(p,151,35)
+    if(!f.bumper){
+     box(ink,2,42,20,5);box(trim,3,43,18,3)
+     box(ink,202,44,20,9);box(steel,204,46,16,2);fog(p,207,51,10)
+    }
+    if(!f.skirts){box(trim,63,55,92,4);line(hot,64,55,153,55)}
+   }
+ },
+ // W202 C36 AMG, crisp 90s compact executive saloon with deep AMG bodykit and aero fogs.
+ c36:{
+   top:[3,42,3,25,7,22,30,21,57,4,66,2,107,2,117,4,127,8,153,25,187,27,215,29,220,31,221,42],
+   bottom:[222,45,221,57,216,59,199,60,30,60,8,57,3,52,2,44],
+   wheels:[47,180],sill:25,saloon:true,spokes:5,
+   quarter:[46,21,65,6,75,4,102,4,100,23,54,23],
+   door:[106,24,108,4,118,5,127,9,147,25],
+   screen:[124,5,130,8,154,25,149,25],
+   head:[203,30,220,31,220,39,204,38],tail:[4,26,16,26,18,35,4,36],strip:[10,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,hot,mid,amber,lens,f}=p
+    if(!f.wing){poly(ink,4,21,18,20,21,23,5,23);line(hot,5,21,17,21)}
+    if(!f.tail){box(amber,5,28,8,2);box('#ef3432',5,31,10,4)}
+    if(!f.lights){box(amber,204,31,5,6);box(lens,209,32,9,5)}
+    box(steel,219,30,2,9);box(ice,220,30,1,8)
+    line(ice,32,20,57,4,67,2,107,2);line(glint,47,22,147,25);indicator(p,155,35)
+    if(!f.bumper){
+     box(ink,2,41,22,7);box(mid,3,42,20,4)
+     box(ink,201,43,21,12);box(mid,202,44,19,5);fog(p,207,50,11);box(ink,200,57,22,3)
+    }
+    if(!f.skirts){box(mid,66,54,94,5);line(glint,68,54,157,54);box(trim,66,58,93)}
+   }
+ },
 }

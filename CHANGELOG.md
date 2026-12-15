@@ -39,3 +39,10 @@
 - Catálogo ampliado de 20 a 30 motores donantes con masa real diferenciada para rotativos y bóxer.
 - Laboratorio 3D con junta de culata, distribución, enfriador de aceite, compresor Roots animado, botón **VACIAR** y telemetría viva de temperatura y aceite.
 - Tienda de swaps rediseñada en tarjetas visuales con ilustración SVG por motor y ficha técnica comparativa.
+
+## Bloque 3 · Catálogo a 58 coches, arquitectura i5, físicas y audio (local)
+- 15 nuevos vehículos reales documentados con sus perfiles pixel art por capas, aperturas animadas y colores de serie (`finishes`).
+- Soporte completo de motores 5 cilindros en línea (`i5`) en simulación, SVG del taller, modelo 3D con cigüeñal calado a 72° y síntesis de escape.
+- Físicas de carrera ampliadas con carga aerodinámica cuadrática, respuesta directa de compresor mecánico (`polo` G40 y kit Roots) y efecto de presión en rodadura/temperatura.
+- Audio procedural con silbido de compresor volumétrico, alzada de leva en altas rpm, burbujeos de escape y rateo por desgaste de junta o distribución.
+- Capacidad máxima del garaje ampliada de 50 a 70 plazas para dar cabida a todo el catálogo.

@@ -277,4 +277,29 @@ export const bmw:Record<string,Shape>={
    tail:[4,26,17,26,18,29,17,35,4,36],
    strip:[13,39,212,42],detail:p=>modern(p,'M5'),
   },
+  m5e34:{
+   top:[3,43,3,27,7,25,35,24,59,6,68,3,85,2,115,2,126,5,154,25,187,26,214,28,220,30,220,42],
+   bottom:[222,44,221,56,216,59,198,60,31,60,9,57,3,52,2,45],
+   quarter:[50,24,66,7,76,5,103,5,101,24,56,24],
+   door:[107,24,108,5,119,6,127,9,149,25],
+   screen:[125,5,130,8,155,25,150,25],
+   wheels:[49,181],sill:25,saloon:true,spokes:10,
+   head:[206,30,220,31,220,38,207,38],
+   tail:[4,27,15,27,16,35,4,36],
+   strip:[12,39,211,41],
+   detail:p=>{
+    const {box,line,ink,trim,steel,ice,glint,hot,mid,amber,lens,f}=p
+    if(!f.tail){box(amber,5,28,8,2);box('#ef353b',5,31,9,3)}
+    if(!f.lights){box(amber,208,32,4,5);box(lens,213,32,6,4)}
+    box(trim,219,30,2,9);line(glint,36,24,60,6,85,3,115,3,125,6)
+    line(ice,54,23,67,6,99,6);line(steel,108,24,147,25)
+    marker(p,160,35,true);motorsport(p,186,44)
+    if(!f.wing){box(ink,4,22,19,3);line(hot,5,22,22,22)}
+    if(!f.bumper){
+     box(ink,2,40,22,5);box(steel,3,41,20)
+     box(ink,202,42,20,5);box(mid,203,43,18,3);box(ink,206,53,16,4);box(steel,207,54,13)
+    }
+    if(!f.skirts){box(trim,67,56,92,4);line(hot,68,56,156,56)}
+   }
+  },
 }

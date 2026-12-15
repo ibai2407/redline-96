@@ -104,6 +104,7 @@ function motorArt(motor: Car) {
   const vee = s.sound === 'v6' || s.sound === 'v8'
   const boxer = s.sound === 'boxer'
   const six = s.sound === 'i6'
+  const five = s.sound === 'i5'
   const turbo = s.boost > 0
   const twin = turbo && (!!motor.parts.twin || /RB26|2JZ|N54|ASJ|13B/.test(id))
   const cover = diesel
@@ -142,8 +143,8 @@ function motorArt(motor: Car) {
     }
     svg += `<rect x="44" y="36" width="24" height="8" fill="${dark}"/>`
   } else {
-    const cyl = six ? 6 : 4
-    const w = six ? 66 : 48
+    const cyl = six ? 6 : five ? 5 : 4
+    const w = six ? 66 : five ? 57 : 48
     const x0 = 56 - w / 2
     svg += `<rect x="${x0}" y="22" width="${w}" height="16" fill="${block}" stroke="#607190" stroke-width="2"/>`
     svg += `<rect x="${x0 - 2}" y="11" width="${w + 4}" height="11" fill="${cover}"/>`
@@ -432,7 +433,9 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
                 ? 'V6'
                 : s.sound === 'i6'
                   ? '6 en línea'
-                  : '4 en línea'
+                  : s.sound === 'i5'
+                    ? '5 en línea'
+                    : '4 en línea'
     const status = fitment
       ? '<span class="green">' + fitment.plan.difficulty + ' en ' + current.name + '</span>'
       : '<span class="gold">Incompatible con ' + current.name + '</span>'
