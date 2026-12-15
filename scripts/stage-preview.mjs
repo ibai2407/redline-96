@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 const [source, target, revision, sourceRef] = process.argv.slice(2)
 if(!source||!target||!revision)throw Error('Indica la compilación, el árbol de main y la revisión de la beta')
 const git=(...args)=>execFileSync('git',args,{cwd:target,encoding:'utf8'}).trim()
-assert.equal(git('rev-parse','--show-toplevel'),resolve(target))
+assert.equal(resolve(git('rev-parse','--show-toplevel')),resolve(target))
 assert.equal(git('status','--porcelain'),'','El árbol de publicación debe estar limpio')
 const dest=join(target,'preview')
 assert(existsSync(join(dest,'deployment-info.json')))
