@@ -35,7 +35,7 @@ try {
   await tap(/Usada al/)
   await tap('Swaps')
   await tap('Tienda')
-  assert.equal(await page.locator('.stock .list button').count(), 20)
+  assert.equal(await page.locator('.stock .list button').count(), 30)
   await tap(/BMW M43/)
   await tap(/Comprar suelto/)
   let state = await read()
@@ -186,7 +186,7 @@ try {
   assert.deepEqual(errors, [])
   console.log(
     kind,
-    '20 motores, compra, preparación, intercambio reversible, cobros, desgaste, compatibilidad, revisión individual y reconstrucción, recambios, reventa y avería de biturbo OK',
+    '30 motores, compra, preparación, intercambio reversible, cobros, desgaste, compatibilidad, revisión individual y reconstrucción, recambios, reventa y avería de biturbo OK',
   )
 } catch (e) {
   console.error(e, errors, await page.locator('#ui').innerText())

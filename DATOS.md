@@ -29,4 +29,4 @@ El cambio de motor conserva caja y tracción del receptor. Los costes dependen d
 
 ## Comprobaciones automáticas
 
-Tras instalar dependencias, ejecuta `node tests/physics.mjs`. Recorre 828 configuraciones de chasis y motor, comprueba los picos del banco cada 10 rpm, compara la respuesta del E30 con y sin refuerzos, y prueba adherencia, reducción de peso, tiempos de cambio y compatibilidad de motores. Una combinación con todas las mejoras al máximo sirve para probar límites numéricos.
+Tras instalar dependencias, ejecuta `node tests/physics.mjs`. Recorre 1326 configuraciones de chasis y motor (43 coches × 30 donantes + origen), comprueba los picos del banco cada 10 rpm, compara la respuesta del E30 con y sin refuerzos, y prueba adherencia, reducción de peso, tiempos de cambio, diagnóstico de 18 sistemas y compatibilidad de motores. Una combinación con todas las mejoras al máximo sirve para probar límites numéricos.

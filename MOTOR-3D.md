@@ -23,6 +23,8 @@ Con el motor apagado, pulsa **Reparar** y revisa cómo cambiarán potencia y rie
 
 ## Alcance del modelo
 
+- **Despiece completo (`VACIAR`) y telemetría viva**: con el motor apagado, el botón **VACIAR** extrae todos los elementos desmontables para inspección o reconstrucción integral sin dejar componentes bloqueados. El visor muestra en vivo la temperatura del motor y la presión de aceite según régimen, carga y desgaste de R01-R18.
+- **Conjuntos ampliados (18 sistemas)**: junta de culata (`R15`) y distribución (`R16`) independientes de bloque y levas, culata/válvulas (`R17`), bloque (`R18`), enfriador de aceite (`R08`) y compresor volumétrico Roots con correa y polea cuando está equipado.
 - Three.js compone cada elemento móvil con geometría agrupada. La escena carga al abrir el laboratorio. Si WebGL 2 no está disponible, un rasterizador por software usa las mismas mallas a menor resolución.
 - Los pistones siguen una biela y manivela de longitud finita. La apertura de válvulas y el indicador del ciclo comparten la fase de 720°. La cámara lenta divide el avance visual entre 32 y conserva la frecuencia del sonido y las rpm del cuadro.
 - Las mallas son representaciones didácticas originales por arquitectura. Las dimensiones internas, las rutas de tubos y las secuencias de encendido son aproximaciones para el juego. El tren de válvulas se agrupa por admisión y escape de cada cilindro. La simulación del taller no exige desmontar tornillos ni seguir un orden de extracción real.

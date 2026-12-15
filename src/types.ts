@@ -16,6 +16,10 @@ export type Model = {
   grip: number
   price: number
   sound: string
+  powerRpm?: number
+  torqueRpm?: number
+  bar?: number
+  source?: string
 }
 export type Look = {
   livery?: string

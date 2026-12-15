@@ -36,3 +36,10 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 - Reforzado `scripts/worker.js` para verificar SHA-256 en cada comprobación de integridad y limpiar cachés parciales cuando falla una actualización dañada.
 - Corregido el corte por pérdida de sincronía en carrera online (`src/multiplayer.ts` y `src/network.ts`): el anfitrión conserva la sala abierta y los 45 s de espera cubren el barrido del servidor WebSocket.
 - Ampliado `tests/update.mjs`, corregida la condición de carrera en `tests/engine-browser.mjs` y preparado `npm run build:preview` para generar `preview/` aislado sin tocar `src/`.
+
+## Bloque 2 · Mecánica avanzada, laboratorio 3D y tienda de swaps
+- Ampliado el diagnóstico y desgaste persistente de 14 a **18 sistemas** (`R15` junta de culata, `R16` distribución, `R17` culata/válvulas, `R18` bloque) afectando a flujo, compresión, refrigeración, régimen seguro y resistencia estructural.
+- Añadidos 10 motores donantes al catálogo (**30 swaps en total**): `b18c`, `f7r`, `z20let`, `4g63`, `ej20`, `n5e`, `m102`, `13b`, `asj` y `s62`, junto con cálculo de masa por arquitectura (rotativo 42 kg, bóxer 66 kg).
+- Mejorado el visor 3D (`src/engineModel.ts`, `src/engine3d.ts`): junta de culata y distribución inspeccionables por separado, conjunto enfriador de aceite, compresor volumétrico Roots con correa y polea, acción **VACIAR** para despiece completo y lecturas vivas de temperatura y presión de aceite.
+- Rediseñada la tienda de swaps en **cuadrícula visual de tarjetas** (`src/stock.ts`, `src/stock.css`) con ilustración vectorial por arquitectura, potencia, par, cilindrada, masa del motor, fiabilidad, ficha técnica de 6 métricas y compatibilidad con los coches del garaje.
+- Verificados en local (`dist/` servido por HTTP): compilación `tsc + vite`, `physics.mjs` (1326 combinaciones), `engine-model.mjs`, `stock.mjs` en Chromium y WebKit, `engine-browser.mjs software`, `economy.mjs` y `comparison.mjs`.

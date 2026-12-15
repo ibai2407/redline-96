@@ -24,6 +24,8 @@ const instructions:Record<string,string>={
  valves:'Se abre una vez cada dos vueltas.',
  oil:'Recoge el aceite de lubricación.',
  head:'Cierra las cámaras de combustión.',
+ gasket:'Sella compresión, aceite y refrigerante.',
+ timing:'Sincroniza el cigüeñal y las levas.',
  block:'Soporta y guía los elementos móviles.',
  intake:'Alimenta de aire a los cilindros.',
  headers:'Reúne los gases de cada cilindro.',
@@ -78,9 +80,10 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  const changed=compare&&real.swap===car.swap&&real.id===car.id?
    Object.keys({...real.parts,...car.parts}).find(id=>car.parts[id]!==real.parts[id]):undefined
  let nextIssue=0
+ const healthId=(id:string)=>id==='valves'?'head':id
  function refreshHealth(){
    nextIssue=0
-   for(const p of model.pieces)p.value=faults.find(f=>f.id===p.id)?.wear||0
+   for(const p of model.pieces)p.value=faults.find(f=>f.id===healthId(p.id))?.wear||0
    dirty=true
  }
  function prepare(){
@@ -139,7 +142,7 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  // Only the exact owned object passed to this scene may be invoiced.
  const serviceable=()=>unit===car&&(unit===current()||p.motors.includes(unit))
  function selectedSystem(){
-   return faults.find(f=>f.id===model.pieces[selected].id)
+   return faults.find(f=>f.id===healthId(model.pieces[selected].id))
  }
  function requestQuote(){
    const part=selectedSystem()
@@ -168,6 +171,12 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    notify(part.name+' · Reparación guardada. Vuelve a montar.')
    sfx('buy')
  }
+ function teardown(){
+   if(running||rpm>50)return notify('Apaga y espera a que se detenga.')
+   for(const p of model.pieces)p.removed=true
+   dirty=true;tipUntil=0;sfx('shift')
+   notify('Despiece completo en el banco')
+ }
  function restore(){
    for(const p of model.pieces)p.removed=false
    dirty=true;tipUntil=0;sfx('click')
@@ -186,11 +195,11 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  }
  const cycle=(dir:number)=>choose(selected+dir)
  const marker=(x:number,y:number,c:string)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle=white;ctx.lineWidth=1.5;ctx.stroke()}
- function warning(){
-  const alerts=faults.filter(x=>x.wear>=35&&model.pieces.some(y=>y.id===x.id))
+   function warning(){
+  const alerts=faults.filter(x=>x.wear>=35&&model.pieces.some(y=>healthId(y.id)===x.id))
   const issue=alerts[nextIssue]
   if(issue){
-    choose(model.pieces.findIndex(p=>p.id===issue.id))
+    choose(model.pieces.findIndex(p=>healthId(p.id)===issue.id))
     nextIssue=(nextIssue+1)%alerts.length
     if(mode!==3){
       mode=['pistons','rods','crank','cams'].includes(issue.id)?2:0
@@ -264,7 +273,7 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    if(key('ArrowLeft')||hit([909,157,48,54]))cycle(-1)
    if(key('ArrowRight')||hit([1189,157,48,54]))cycle(1)
    if(key('KeyX')||hit([908,356,197,54]))remove()
-   if(removed()&&hit([1112,356,124,54]))restore()
+   if(hit([1112,356,124,54])){if(removed())restore();else teardown()}
    if(selectedSystem()?.cost&&(key('KeyP')||hit(quoteButton)))requestQuote()
    else if(hit([908,429,329,56]))warning()
    if(!quote&&compare){
@@ -316,7 +325,7 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    const part=model.pieces[selected]
    const health=selectedSystem()
    const worn=part.value,broken=worn>=60
-   const alert=faults.filter(f=>f.wear>=35&&model.pieces.some(p=>p.id===f.id))
+   const alert=faults.filter(f=>f.wear>=35&&model.pieces.some(p=>healthId(p.id)===f.id))
    const mark=part.removed?amber:broken?red:worn>=35?amber:blue
    const button=(r:Rect,t:string,on=false,c=red)=>{
     const [x,y,w,h]=r
@@ -369,7 +378,7 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    text(health?health.code+'  ·  '+health.symptom:'Sin testigo independiente',909,329,17,broken?red:gray,'left',false,328)
    button([908,356,197,54],part.removed?'MONTAR':'DESMONTAR',part.removed)
    if(removed())button([1112,356,124,54],'MONTAR TODO')
-   else text('En banco',1173,383,18,gray,'center')
+   else button([1112,356,124,54],'VACIAR')
    const advisory=alert.length?'VER AVISO  ·  '+alert[nextIssue].code+'  ('+(nextIssue+1)+'/'+alert.length+')':health?.cost?'SIN AVISOS':'DIAGNÓSTICO  ·  SIN AVISOS'
    button([908,429,health?.cost?179:329,56],advisory,!!alert.length)
    if(health?.cost)button(quoteButton,serviceable()?'REPARAR':'SOLO PRUEBA',serviceable(),blue)
@@ -390,6 +399,10 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    text('RPM',207,652,22,gray)
    text(format(boost,2)+' BAR',23,693,22,blue)
    text(running?'EN MARCHA':'APAGADO',258,693,17,running?green:gray,'right')
+   const coolant=Math.round(86+(rpm/(s.limit||6500))*20+(unit.wear?.radiator||0)*.2+(unit.wear?.gasket||0)*.18)
+   const oilBar=Math.max(1.2,(1.4+3.6*(rpm/(s.limit||6500)))*(1-(unit.wear?.oil||0)*.0045))
+   text('TEMP '+coolant+' °C',455,646,16,coolant>=105?red:gray,'left')
+   text('ACEITE '+format(oilBar,1)+' BAR',602,646,16,oilBar<1.6?amber:gray,'left')
    const fill=Math.round(rpm/s.limit*42)
    for(let i=0;i<42;i++)rect(285+13.5*i,593,10,26,i>=fill?'#344158':i>36?red:i>30?amber:blue)
    text('GAS FIJO',286,646,18,gray);text(Math.round(throttle*100)+' %',848,646,18,white,'right')

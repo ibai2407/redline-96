@@ -28,6 +28,84 @@
 .stock .buys {
   flex-wrap: wrap;
 }
+.stock .list.motor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+}
+.stock button.motor-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 8px 10px;
+  min-height: 0;
+  text-align: left;
+  font: 700 15px/1.2 'Chakra Petch', sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.stock .mc-top,
+.stock .mc-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.stock .mc-top strong {
+  font: italic 800 18px/1.05 'Barlow Condensed', sans-serif;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stock .mc-top span {
+  font: 400 15px 'Russo One', sans-serif;
+  color: #ffcd56;
+  white-space: nowrap;
+}
+.stock button.motor-card.active .mc-top span {
+  color: #fff;
+}
+.stock .motor-art {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 1px solid #384666;
+}
+.stock .mc-meta {
+  font-size: 13px;
+  color: #dce7fa;
+}
+.stock .mc-sub {
+  font-size: 12px;
+  color: #9cb0d1;
+}
+.stock .motor-sheet {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0;
+}
+.stock .motor-sheet div {
+  background: #141d33;
+  padding: 5px 7px;
+  border-left: 2px solid #3c4d70;
+}
+.stock .motor-sheet small {
+  display: block;
+  font-size: 12px;
+  color: #98abd0;
+}
+.stock .motor-sheet b {
+  font-size: 14px;
+  color: #f6f9ff;
+}
+.tall .stock .motor-sheet {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .stock #spare-target {
   max-width: 60%;
   font-size: 19px;

@@ -2,7 +2,7 @@
 
 ## Proyecto independiente
 
-Desde **Taller → Swaps → Tienda** se puede comprar un motor antes de adquirir el coche que lo usará. Al elegir **Usado** el banco y la prueba de sonido muestran el motor con desgaste. El importe de reconstrucción se presenta por separado y se puede reparar solo lo que interesa. Si el coche activo es incompatible, la pantalla identifica el vehículo de referencia del ensayo.
+Desde **Taller → Swaps → Tienda** se puede elegir en una cuadrícula visual entre los 30 motores donantes disponibles y comprar una unidad antes incluso de adquirir el coche que la usará. Cada tarjeta muestra el esquema del motor, tipo de inducción, potencia, par, cilindrada, masa estimada del propulsor, fiabilidad base y precio; al seleccionarlo se abre la ficha completa con compatibilidad sobre el garaje actual. Al elegir **Usado** el banco y la prueba de sonido muestran el motor con desgaste. El importe de reconstrucción se presenta por separado y se puede reparar solo lo que interesa. Si el coche activo es incompatible, la pantalla identifica el vehículo de referencia del ensayo.
 
 En **Almacén** el botón **Preparar** abre las piezas del motor seleccionado. **Revisar** enseña los síntomas, presupuestos y acceso al banco 3D. Montar una unidad guardada solo cobra la instalación y las adaptaciones. El motor retirado pasa al mismo puesto del almacén, con sus piezas, su desgaste y su calibración de encendido, combustible, presión, límite y salida. Las relaciones, el diferencial, los frenos y los neumáticos permanecen en el coche.
 

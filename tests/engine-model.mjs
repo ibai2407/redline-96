@@ -49,7 +49,10 @@ try {
    m.dispose()
  }
  const full=unit('e30','',Object.fromEntries(parts.map(p=>[p.id,3])))
- for(const id of ['exhaust','filter','wastegate','blowoff','intercooler','radiator','nitro','ecu'])assert.ok(full.pieces.some(p=>p.id===id),id)
+ for(const id of ['exhaust','filter','wastegate','blowoff','intercooler','radiator','nitro','ecu','gasket','timing','oil'])assert.ok(full.pieces.some(p=>p.id===id),id)
  full.dispose()
+ const blown=unit('e30','',{supercharger:2})
+ assert.ok(blown.pieces.some(p=>p.name==='Compresor')&&blown.pieces.some(p=>p.name==='Polea compresor'))
+ blown.dispose()
  console.log('Cinemática, fases, despiece y válvulas correctos en '+cars.length+' vehículos y '+swaps.length+' donantes.')
 }finally{await server.close()}

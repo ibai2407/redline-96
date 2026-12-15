@@ -101,12 +101,22 @@ export const swaps = [
     limit: 6200,
     source: us + 'Chevrolet/21800/Chevrolet-Corvette-C5-57-V8.html',
   }),
+  donor('b18c', 'Honda B18C6', 'integra', 3100),
+  donor('f7r', 'Renault F7R 2.0', 'clio', 1400),
+  donor('z20let', 'Opel Z20LET', 'astrag', 2600),
+  donor('4g63', 'Mitsubishi 4G63T', 'evo', 4800),
+  donor('ej20', 'Subaru EJ20', 'sti', 4400),
+  donor('n5e', 'Ford YB Cosworth', 'escort', 3900),
+  donor('m102', 'Mercedes M102', '190e', 3400),
+  donor('13b', 'Mazda 13B-REW', 'rx7', 5200),
+  donor('asj', 'Audi 2.7 Biturbo', 'rs4', 7600),
+  donor('s62', 'BMW S62B50', 'm5', 9600),
 ]
 const motor = (id: string, swap: string) => swaps.find((x) => x.id === swap) ?? chassis(id)
 const transverse = (m: Model) => m.drive === 'FWD' || ['calibra', 'golf4', 'evo', 's3'].includes(m.id)
-const transverseSwaps = new Set(['c20xe', 'c20let', 'vr6', '18t', 'k20', 'k24', 'tdi'])
+const transverseSwaps = new Set(['c20xe', 'c20let', 'vr6', '18t', 'k20', 'k24', 'tdi', 'b18c', 'f7r', 'z20let', '4g63'])
 const sameMake = (body: Model, d: Model) => body.name.startsWith(d.name.split(' ')[0])
-const isDiesel = (m: Spec) => m.engine === 'ASZ' || m.engine === 'M57D30'
+const isDiesel = (m: Model) => m.engine === 'ASZ' || m.engine === 'M57D30'
 export function swapPlan(car: Car, id: string) {
   const b = chassis(car.id),
     d = motor(car.id, id)
@@ -203,9 +213,9 @@ export function torque(s: Stats, rpm: number, boost?: number): number {
 export function power(s: Stats, rpm: number) {
   return (torque(s, rpm) * rpm) / rpmPerCV
 }
-function engineMass(m: Spec) {
-  const block = m.sound === 'i6' ? 105 : m.sound === 'v8' ? 95 : m.sound === 'v6' ? 90 : 62
-  return block + (isDiesel(m) ? (m.sound === 'i6' ? 45 : 22) : 0) + (21 * m.cc) / 1000 + 26 * m.bar
+export function engineMass(m: Model) {
+  const block = m.sound === 'rotary' ? 42 : m.sound === 'i6' ? 105 : m.sound === 'v8' ? 95 : m.sound === 'v6' ? 90 : m.sound === 'boxer' ? 66 : 62
+  return block + (isDiesel(m) ? (m.sound === 'i6' ? 45 : 22) : 0) + (21 * m.cc) / 1000 + 26 * (m.bar ?? 0)
 }
 
 export function stats(car: Car) {
@@ -233,13 +243,14 @@ export function stats(car: Car) {
   const boost = auto ? clamp(u.boost || auto, 0, boostCeiling) * (1 - 0.42 * fault('turbo')) : 0
   const intercooler = boost * 0.034 * l('intercooler')
   const air =
-    1 +
-    0.029 * l('intake') +
-    0.012 * l('filter') +
-    0.036 * l('headers') +
-    0.04 * l('exhaust') +
-    0.053 * l('head') +
-    0.046 * l('ecu')
+    (1 - 0.14 * fault('head')) *
+    (1 +
+      0.029 * l('intake') +
+      0.012 * l('filter') +
+      0.036 * l('headers') +
+      0.04 * l('exhaust') +
+      0.053 * l('head') +
+      0.046 * l('ecu'))
   const requested =
     (1 + 0.045 * trim) *
     ((1 + 0.78 * boost) / (1 + 0.78 * m.bar)) *
@@ -254,17 +265,27 @@ export function stats(car: Car) {
       0.18 * Math.min(l('injectors'), l('pump')) +
       0.05 * l('ecu'))
   const strength =
-    (1 - 0.32 * fault('rods') - 0.22 * fault('pistons')) *
+    (1 - 0.32 * fault('rods') - 0.22 * fault('pistons') - 0.24 * fault('block')) *
     (1.32 + 0.17 * l('block') + 0.12 * l('rods') + 0.14 * l('pistons') + 0.1 * l('crank'))
   const lean = Math.max(0, requested - fuel),
     stress = Math.max(0, requested - strength)
   const safeRpm =
-    m.limit + 150 * l('head') + 160 * l('crank') + 130 * l('rods') + 100 * l('ecu') - 830 * fault('crank')
+    m.limit +
+    150 * l('head') +
+    160 * l('crank') +
+    130 * l('rods') +
+    100 * l('ecu') -
+    830 * fault('crank') -
+    450 * fault('timing') -
+    320 * fault('head')
   const risk = clamp(
     Math.max(0, -mixture - 0.03) * 1.25 +
       Math.max(0, trim - 0.3 - 0.2 * l('ecu')) * 0.11 +
       0.31 * fault('oil') +
       0.18 * fault('radiator') +
+      0.24 * fault('gasket') +
+      0.21 * fault('timing') +
+      0.15 * fault('block') +
       0.12 * fault('rods') +
       0.16 * fault('crank') +
       0.65 * lean +
@@ -275,7 +296,13 @@ export function stats(car: Car) {
     1,
   )
   const compression =
-    1 - 0.19 * fault('pistons') - 0.085 * fault('cams') - 0.05 * fault('oil') - 0.055 * fault('injectors')
+    1 -
+    0.19 * fault('pistons') -
+    0.17 * fault('gasket') -
+    0.09 * fault('timing') -
+    0.085 * fault('cams') -
+    0.05 * fault('oil') -
+    0.055 * fault('injectors')
   const gain =
     compression *
     (1 - 0.27 * Math.abs(mixture)) *
@@ -347,7 +374,7 @@ export function stats(car: Car) {
     diesel: isDiesel(m),
     frontLoad,
     control: 1 + trim * 0.1 - 0.08 * fault('pump'),
-    cooling: (1 - 0.42 * fault('radiator') - 0.28 * fault('oil')) * (1 + 0.35 * mixture),
+    cooling: (1 - 0.42 * fault('radiator') - 0.28 * fault('oil') - 0.25 * fault('gasket')) * (1 + 0.35 * mixture),
     brakeFactor: 1 - 0.39 * fault('brakes'),
     spool: clamp(
       Math.min(m.torqueRpm, 3100) +

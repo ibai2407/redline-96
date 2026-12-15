@@ -12,7 +12,7 @@ try {
     await server.ssrLoadModule('/src/physics.ts')
   const car = (id, parts = {}, swap = '') => ({ id, swap, parts, damage: 0, tune: baseTune(id, swap) })
   assert.equal(new Set(cars.map((m) => m.id)).size, 43)
-  assert.equal(new Set(swaps.map((m) => m.id)).size, 20)
+  assert.equal(new Set(swaps.map((m) => m.id)).size, 30)
   assert.equal(new Set(parts.map((m) => m.id)).size, 30)
   const full = Object.fromEntries(parts.map((x) => [x.id, 3]))
   let tested = 0
@@ -93,7 +93,7 @@ try {
   wearAfterRace(tuned,normal)
   for(let i=0;i<16;i++)wearAfterRace(stressed,{...normal,wheelspin:2.6,overrevs:1,peakHeat:123})
   const faults=diagnosis(stressed)
-  assert.equal(faults.length,14)
+  assert.equal(faults.length,18)
   assert.ok(faults[0].wear>85&&faults[0].wear<=100&&faults[0].cost>0)
   assert.ok(stressed.wear.tires>tuned.wear.tires)
   assert.ok(stats(stressed).boost<stats(tuned).boost)

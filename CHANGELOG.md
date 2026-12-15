@@ -33,3 +33,9 @@
 - **Comprobar** verifica actualizaciones reales de `sw.js` en paralelo a la reparación de la caché, valida SHA-256 al comprobar el paquete y descarta cachés incompletas si falla una descarga.
 - Al perder la sincronía durante un duelo online, la sala permanece abierta para que el invitado pueda reconectar con el mismo código tras recuperarse la red.
 - Añadido `npm run build:preview` con aislamiento de claves en tiempo de compilación y compatibilidad multiplataforma en los lanzadores de pruebas Playwright.
+
+## Bloque 2 · Mecánica avanzada y swaps (local)
+- Diagnóstico ampliado a 18 sistemas (`gasket`, `timing`, `head`, `block`) con impacto físico directo en compresión, refrigeración, riesgo y corte de rpm.
+- Catálogo ampliado de 20 a 30 motores donantes con masa real diferenciada para rotativos y bóxer.
+- Laboratorio 3D con junta de culata, distribución, enfriador de aceite, compresor Roots animado, botón **VACIAR** y telemetría viva de temperatura y aceite.
+- Tienda de swaps rediseñada en tarjetas visuales con ilustración SVG por motor y ficha técnica comparativa.

@@ -1,4 +1,4 @@
-import { baseTune, cars, parts, stats, swapPlan, swaps, partLabel, partInfo } from './physics'
+import { baseTune, cars, engineMass, parts, stats, swapPlan, swaps, partLabel, partInfo } from './physics'
 import { comparison } from './compare'
 import { diagnosis, engineParts, repair } from './condition'
 import { createCar, euro, notice, p } from './state'
@@ -87,6 +87,87 @@ function resale(motor: Car) {
   const worst = Math.max(...diagnosis(motor).map((x) => x.wear), 0)
   return Math.floor((unitPrice(motor) * 0.42 + additions) * (1 - worst * 0.007))
 }
+function reliability(motor: Car) {
+  const worst = Math.max(...diagnosis(motor).map((x) => x.wear), 0)
+  return Math.max(0, Math.round(100 - worst))
+}
+function motorMass(motor: Car) {
+  const s = stats(motor)
+  const spec = swaps.find((x) => x.id === motor.swap) ?? cars.find((x) => x.id === motor.id)!
+  return Math.round(engineMass(spec) + (motor.parts.block ? 1.2 * motor.parts.block : 0) - (motor.parts.flywheel ? 2 * motor.parts.flywheel : 0) + 10 * (motor.parts.turbo || 0) + 14 * (motor.parts.twin || 0) + 11 * (motor.parts.supercharger || 0))
+}
+function motorArt(motor: Car) {
+  const s = stats(motor)
+  const id = s.engine
+  const diesel = !!s.diesel
+  const rotary = s.sound === 'rotary'
+  const vee = s.sound === 'v6' || s.sound === 'v8'
+  const boxer = s.sound === 'boxer'
+  const six = s.sound === 'i6'
+  const turbo = s.boost > 0
+  const twin = turbo && (!!motor.parts.twin || /RB26|2JZ|N54|ASJ|13B/.test(id))
+  const cover = diesel
+    ? '#49566e'
+    : /B16|B18|K20|K24|4G63|SR20|EJ20|S14/.test(id)
+      ? '#d82e44'
+      : /RB26/.test(id)
+        ? '#7b3048'
+        : /N5E|F7R|GSi|Z20|C20/.test(id)
+          ? '#2a78e4'
+          : /S50|S54|S62|M50|M52|M54|M43|M102/.test(id)
+            ? '#647696'
+            : '#c68a39'
+  const intake = '#9fb2ce'
+  const block = '#394661'
+  const dark = '#151c2e'
+  let svg = '<svg class="motor-art" viewBox="0 0 112 52" aria-hidden="true" shape-rendering="crispEdges">'
+  svg += '<rect x="2" y="4" width="108" height="44" fill="#0d1323"/>'
+  if (rotary) {
+    svg += `<polygon points="34,14 54,14 62,28 54,40 34,40 26,28" fill="${block}" stroke="#6c7d9e" stroke-width="2"/>`
+    svg += `<polygon points="58,14 78,14 86,28 78,40 58,40 50,28" fill="${block}" stroke="#6c7d9e" stroke-width="2"/>`
+    svg += `<polygon points="40,18 48,18 52,28 40,34 32,28" fill="${cover}"/>`
+    svg += `<polygon points="64,18 72,18 76,28 64,34 56,28" fill="${cover}"/>`
+    svg += '<rect x="18" y="25" width="76" height="5" fill="#d9a14a"/>'
+  } else if (boxer) {
+    svg += `<rect x="34" y="13" width="44" height="24" fill="${block}" stroke="#607190" stroke-width="2"/>`
+    svg += `<rect x="14" y="15" width="18" height="20" fill="${cover}"/><rect x="80" y="15" width="18" height="20" fill="${cover}"/>`
+    svg += `<rect x="38" y="9" width="36" height="8" fill="${intake}"/>`
+    svg += `<rect x="44" y="38" width="24" height="7" fill="${dark}"/>`
+  } else if (vee) {
+    const banks = s.sound === 'v8' ? 4 : 3
+    svg += `<rect x="26" y="22" width="60" height="20" fill="${block}" stroke="#607190" stroke-width="2"/>`
+    svg += `<polygon points="22,12 48,12 52,24 26,24" fill="${cover}"/><polygon points="64,12 90,12 86,24 60,24" fill="${cover}"/>`
+    for (let i = 0; i < banks; i++) {
+      svg += `<rect x="${30 + i * 7}" y="8" width="4" height="6" fill="${intake}"/><rect x="${58 + i * 7}" y="8" width="4" height="6" fill="${intake}"/>`
+    }
+    svg += `<rect x="44" y="36" width="24" height="8" fill="${dark}"/>`
+  } else {
+    const cyl = six ? 6 : 4
+    const w = six ? 66 : 48
+    const x0 = 56 - w / 2
+    svg += `<rect x="${x0}" y="22" width="${w}" height="16" fill="${block}" stroke="#607190" stroke-width="2"/>`
+    svg += `<rect x="${x0 - 2}" y="11" width="${w + 4}" height="11" fill="${cover}"/>`
+    svg += `<rect x="${x0 + 4}" y="13" width="${w - 8}" height="3" fill="#e2edff44"/>`
+    for (let i = 0; i < cyl; i++) svg += `<rect x="${x0 + 4 + i * ((w - 8) / cyl)}" y="6" width="5" height="6" fill="${intake}"/>`
+    svg += `<rect x="${x0 + 4}" y="38" width="${w - 8}" height="7" fill="${dark}"/>`
+    svg += `<rect x="${x0 + w}" y="25" width="7" height="12" fill="#e4384c"/><rect x="${x0 - 8}" y="22" width="8" height="16" fill="#70819e"/>`
+  }
+  if (turbo) {
+    for (let i = 0; i < (twin ? 2 : 1); i++) {
+      const cx = twin ? 22 + i * 68 : 88
+      svg += `<circle cx="${cx}" cy="24" r="8" fill="#505c74" stroke="#d5e2f5" stroke-width="1.5"/>`
+      svg += `<circle cx="${cx}" cy="24" r="4" fill="#d86842"/>`
+      svg += `<rect x="${cx - 2}" y="31" width="4" height="8" fill="#38bdf8"/>`
+    }
+  }
+  svg += '</svg>'
+  return svg
+}
+function compatibleGarageNames(motor: Car) {
+  return p.owned
+    .filter((owned) => owned.swap !== motor.swap && fit(owned, motor))
+    .map((owned) => stats(owned).name)
+}
 let mode = 0,
   index = 0,
   edit = 0,
@@ -151,6 +232,7 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
       'Motor guardado en el almacén',
     )
   }
+  let useGrid = false
   if (!selected) {
     rows =
       '<h3>Tu primer proyecto</h3><p>Compra un motor suelto en la tienda o cambia el de tu coche. El motor retirado se guarda con todas sus mejoras.</p>'
@@ -285,24 +367,40 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
       actions += btn('Banco 3D', () => view(selected))
     }
   } else {
+    useGrid = true
     rows = list
       .map((motor, i) => {
         const s = stats(motor),
           fitment = mode === 0 ? fit(car, motor) : null
-        const name =
-          swaps.find((x) => x.id === motor.swap)?.name ?? (mode === 0 ? 'Motor original' : s.engine)
-        const suffix = mode === 2 ? '#' + (i + 1) + ' · ' : ''
+        const donor = swaps.find((x) => x.id === motor.swap)
+        const name = donor?.name ?? (mode === 0 ? 'Motor original' : s.engine)
+        const prefix = mode === 2 ? '#' + (i + 1) + ' · ' : ''
         const price =
           mode === 2
-            ? s.hp + ' CV'
+            ? euro(resale(motor))
             : euro(
                 Math.ceil(unitPrice(motor) * (usedOffer ? 0.45 : 1)) +
                   (mode === 0 ? fitment!.plan.installation : 0),
               )
+        const rel = reliability(motor)
+        const mass = motorMass(motor)
+        const tag =
+          mode === 2
+            ? s.engine
+            : fitment
+              ? fitment.plan.difficulty
+              : s.diesel
+                ? 'Diésel'
+                : s.boost > 0
+                  ? 'Turbo'
+                  : 'Atmosférico'
         return btn(
-          '<span>' + suffix + name + '</span><span>' + price + '</span>',
+          `<div class="mc-top"><strong>${prefix + name}</strong><span>${price}</span></div>` +
+            motorArt(motor) +
+            `<div class="mc-meta"><span>${s.hp} CV · ${s.nm} Nm</span><span class="${fitment ? 'green' : rel < 65 ? 'gold' : ''}">${tag}</span></div>` +
+            `<div class="mc-sub">${s.cc} cc · ${mass} kg · Fiab. ${rel} %</div>`,
           () => chooseMotor(i),
-          index === i ? 'active' : '',
+          'motor-card' + (index === i ? ' active' : ''),
         )
       })
       .join('')
@@ -315,13 +413,48 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
       prediction = selected
     }
     const price = unitPrice(selected)
+    const spec = swaps.find((x) => x.id === selected.swap) ?? cars.find((x) => x.id === selected.id)!
+    const currentSpec = swaps.find((x) => x.id === car.swap) ?? cars.find((x) => x.id === car.id)!
+    const mass = motorMass(selected)
+    const massDelta = mass - Math.round(engineMass(currentSpec))
+    const rel = reliability(selected)
+    const compatCars = compatibleGarageNames(selected)
+    const arch =
+      s.sound === 'rotary'
+        ? '2 rotores'
+        : s.sound === 'boxer'
+          ? 'Bóxer 4'
+          : s.engine.includes('VR6')
+            ? 'VR6'
+            : s.sound === 'v8'
+              ? 'V8'
+              : s.sound === 'v6'
+                ? 'V6'
+                : s.sound === 'i6'
+                  ? '6 en línea'
+                  : '4 en línea'
     const status = fitment
-      ? '<span class="green">' + fitment.plan.difficulty + '</span>'
+      ? '<span class="green">' + fitment.plan.difficulty + ' en ' + current.name + '</span>'
       : '<span class="gold">Incompatible con ' + current.name + '</span>'
-    description = '<h3>' + s.engine + ' · ' + s.cc + ' cc · ' + s.hp + ' CV · ' + s.nm + ' Nm</h3>' + status
+    description =
+      '<h3>' +
+      s.engine +
+      ' · ' +
+      arch +
+      '</h3>' +
+      '<div class="motor-sheet">' +
+      `<div><small>Potencia</small><b>${s.hp} CV · ${spec.powerRpm || s.limit} rpm</b></div>` +
+      `<div><small>Par</small><b>${s.nm} Nm · ${spec.torqueRpm || 4000} rpm</b></div>` +
+      `<div><small>Cilindrada</small><b>${s.cc} cc</b></div>` +
+      `<div><small>Peso motor</small><b>${mass} kg (${massDelta >= 0 ? '+' : ''}${massDelta} kg)</b></div>` +
+      `<div><small>Fiabilidad</small><b class="${rel < 65 ? 'gold' : 'green'}">${rel} % · corte ${s.limit}</b></div>` +
+      `<div><small>Precio unidad</small><b>${euro(usedOffer ? Math.ceil(price * 0.45) : price)}</b></div>` +
+      '</div>' +
+      status +
+      (compatCars.length ? '<br><small>Compatibles en tu garaje: ' + compatCars.join(', ') + '</small>' : '')
     if (fitment) {
       description +=
-        ' · Mano de obra ' +
+        '<br>Mano de obra ' +
         euro(fitment.plan.installation) +
         '<details><summary>Adaptaciones y destino</summary>' +
         fitment.plan.items.join(' · ') +
@@ -379,15 +512,25 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
     rows,
     description,
     actions,
+    useGrid,
   )
 }
-function stockBody(analysis: string, head: string, rows: string, description: string, actions: string) {
+function stockBody(
+  analysis: string,
+  head: string,
+  rows: string,
+  description: string,
+  actions: string,
+  grid = false,
+) {
   return (
     '<div class="tuning">' +
     analysis +
     '<section class="shop-panel stock">' +
     head +
-    '<div class="list">' +
+    '<div class="list' +
+    (grid ? ' motor-grid' : '') +
+    '">' +
     rows +
     '</div><div class="part-note">' +
     description +
