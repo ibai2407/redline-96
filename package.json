@@ -8,7 +8,8 @@
     "build": "tsc && vite build && node -e \"require('node:fs').renameSync('dist/play.html','dist/index.html')\" && node scripts/pwa.mjs",
     "build:preview": "tsc && vite build --mode preview && node -e \"require('node:fs').renameSync('dist/play.html','dist/index.html')\" && node scripts/pwa.mjs",
     "pages": "npm run build && node scripts/pages.mjs",
-    "icons": "node scripts/icon.mjs"
+    "icons": "node scripts/icon.mjs",
+    "verify:preview": "node scripts/verify-preview.mjs && node tests/preview-package.mjs"
   },
   "repository": {
     "type": "git",

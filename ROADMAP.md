@@ -19,3 +19,6 @@
 ## P2 · Red
 - Validar salas entre operadores y dispositivos. Ampliar el servidor WebSocket actual con validación autoritativa, autenticación y clasificación global. Mantener el modo individual sin dependencias de conexión.
 - Planificar clubes, torneos, comercio, reuniones y sincronización de partidas únicamente cuando exista infraestructura fiable. Sin publicidad, pagos ni servicios contratados.
+
+## Gemini · Validación de publicación
+- Ejecutar `node scripts/verify-preview.mjs preview HEAD` y `node tests/preview-package.mjs` sobre el commit publicado. Repetir compilación Vite y pruebas reales de navegador, PWA, actualizaciones y duelos en un entorno con dependencias nativas compatibles y red. No modificar la versión estable ni recuperar las guías eliminadas.
