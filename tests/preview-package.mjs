@@ -12,6 +12,13 @@ const worker = readFileSync(join(dir, 'sw.js'), 'utf8')
 const files = JSON.parse(worker.match(/^const files = (.*)$/m)[1])
 const data = new Map(files.map(([name]) => [new URL(name, scope).href, readFileSync(join(dir, name))]))
 const stores = new Map()
+// In-memory cache double uses immutable byte copies, like CacheStorage.
+class MemoryResponse {
+  constructor(body, status = 200) { this.bytes = Buffer.from(body); this.ok = status >= 200 && status < 300; this.status = status }
+  clone() { return new MemoryResponse(this.bytes, this.status) }
+  async arrayBuffer() { return Uint8Array.from(this.bytes).buffer }
+  async text() { return this.bytes.toString('utf8') }
+}
 const clone = response => response?.clone()
 const caches = {
   keys: async () => [...stores.keys()],
@@ -33,7 +40,7 @@ const fetch = async input => {
   if (offline) throw Error('Offline')
   const url = typeof input === 'string' ? input : input.url
   downloads++
-  return data.has(url) ? new Response(data.get(url)) : new Response('', { status: 404 })
+  return data.has(url) ? new MemoryResponse(data.get(url)) : new MemoryResponse('', 404)
 }
 function instantiate(code) {
   const handlers = new Map()
@@ -63,7 +70,7 @@ const activeKey = [...stores.keys()][0]
 assert.equal(stores.get(activeKey).size, files.length)
 assert.equal(await active.check('check'), true)
 const manifest = new URL('manifest.json', scope).href
-stores.get(activeKey).set(manifest, new Response('corrupt'))
+stores.get(activeKey).set(manifest, new MemoryResponse('corrupt'))
 assert.equal(await active.check('check'), false)
 assert.equal(await active.check('repair'), true)
 const bad = instantiate(worker.replace(/const version = prefix \+ '[^']+'/, "const version = prefix + 'test-corrupt'").replace(/\["manifest\.json","[0-9a-f]{64}"\]/, '["manifest.json","' + '0'.repeat(64) + '"]'))
