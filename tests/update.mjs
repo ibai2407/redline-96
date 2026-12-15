@@ -46,7 +46,7 @@ try {
     .getByRole('button', { name: /Instalar ·/ })
     .first()
     .click()
-  const key = 'redline96.urdibai.1',
+  const key = url.includes('/preview/') || process.env.PREVIEW === '1' ? 'redline96.preview.urdibai.1' : 'redline96.urdibai.1',
     saved = await page.evaluate((k) => localStorage[k], key)
   assert.equal(JSON.parse(saved).owned[0].parts.intake, 1)
   // Remove a lazy asset and explicitly repair the package from the installation menu.
