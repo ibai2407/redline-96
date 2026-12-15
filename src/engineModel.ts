@@ -91,7 +91,7 @@ export function powerplant(car:Car){
  }
 
  const s=stats(car), kind=s.sound
- const diesel=/M57|ASZ|TDI/i.test(s.engine)
+ const diesel=/M57|ASZ|TDI|BPX/i.test(s.engine)
  const classic=/M20|M43|PB|ASZ|C1J|TU2|XU9|GSi-1/.test(s.engine)
  const camInBlock=/LS1|C1J/.test(s.engine)
  const rotary=kind==='rotary', opposed=kind==='boxer', narrow=s.engine.includes('VR6')
@@ -118,7 +118,7 @@ export function powerplant(car:Car){
  }
  const l=length/2
  const honda=/B16|K20|K24|B18/.test(s.engine), bavarian=/M20|M50|M52|M54|M43|S50|S54|S62|N54/.test(s.engine)
- const racing=/SR20|4G63|EJ20|C20XE|S14/.test(s.engine),ironSix=/2JZ|1JZ|RB26/.test(s.engine)
+ const racing=/SR20|4G63|EJ20|C20XE|S14|C36GET|3S-GTE|HMDA/.test(s.engine),ironSix=/2JZ|1JZ|RB26|ADU|RR/.test(s.engine)
  const paint=vivid('head',diesel?0x293345: racing||honda?0xc6283d:/RB26/.test(s.engine)?0x602133:bavarian||narrow||ironSix?0x30374b:0x275cad,0xf07117)
 
  // Counterweights, webs and journals share a rigid shaft. Pistons travel

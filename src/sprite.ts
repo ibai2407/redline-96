@@ -141,7 +141,7 @@ function bonnetY(p:Shape,x:number) {
   }
   return p.sill
 }
-const bonnetEnd=(id:string)=>has(id,'ae86 rx7 mx5')?194:215
+const bonnetEnd=(id:string)=>has(id,'ae86 rx7 mx5 mr2')?194:215
 
 function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) {
   ctx.translate(8, 31)
@@ -151,10 +151,10 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
   const saloon = profile.saloon
   const ht = has(
     id,
-    'golf golf3 golf4 astraf astrag corsaa corsab ibiza leon rs4 s3 205 106 r5 clio civic civic2 compact kadett escort polo fiesta 306',
+    'golf golf3 golf4 astraf astrag corsaa corsab ibiza leon rs4 s3 205 106 r5 clio civic civic2 compact kadett escort polo fiesta 306 scirocco rs2 ibiza6l focus crx',
   )
 
-  const performance = has(id, 'm3e30 m3e36 m3e46 evo sti s15 rx7 r34 golf4 escort s3 rs4 m5e34 quattro sierra celica s2000 350z c36 corrado')
+  const performance = has(id, 'm3e30 m3e36 m3e46 evo sti s15 rx7 r34 golf4 escort s3 rs4 m5e34 quattro sierra celica s2000 350z c36 corrado 2002 omega rs2 focus 300zx mr2 e500')
   const kit = f.kit
   const {
     top,
@@ -837,6 +837,10 @@ const lids:Record<string,number[]> = {
  cordoba:[31,23,6,25],sierra:[50,1,28,22,7,25],fiesta:[27,-6,22,-3,7,23],
  '306':[30,-3,23,0,7,24],megane:[32,23,6,26],s2000:[51,26,21,28,6,30],
  '350z':[72,3,46,16,22,26,6,28],celica:[70,4,46,15,21,25,6,27],c36:[31,22,5,25],
+ '2002':[31,21,6,25],omega:[33,22,6,26],scirocco:[66,3,26,23,6,26],
+ rs2:[28,4,22,8,7,24],ibiza6l:[29,-3,23,0,7,23],focus:[29,-4,23,-1,7,23],
+ '405':[32,22,6,26],r21:[31,21,6,25],crx:[43,-1,18,16,7,25],
+ '300zx':[70,4,45,15,22,26,6,28],mr2:[33,22,6,26],e500:[34,22,6,25],
 }
 function contour(ctx:Ctx,p:number[]){
  ctx.moveTo(p[0],p[1])
@@ -898,8 +902,8 @@ function drawBonnet(ctx:Ctx,car:Car,p:Shape,t:number){
  const color=car.look.hood===1?steel:car.look.color
  const edge=mix(color,ice,.56)
  const motor=car.swap||car.id
- const longBlock=has(motor,'ls1 m5 m50 m52 m54 n54 s50 s54 m57 1jz 2jz rb26 e30 m3e36 m3e46 325i 328i 330i supra r32 r33 r34 m5e34 c36 quattro')
- const turbo=car.parts.turbo||car.parts.twin||has(motor,'tdi m57 n54 1jz 2jz rb26 sr20 c20let 18t supra r32 r33 r34 s13 s14 s15 rx7 evo sti calibra astrag ibiza leon s3 rs4 escort r5 quattro tt sierra polo celica')
+ const longBlock=has(motor,'ls1 m5 m50 m52 m54 n54 s50 s54 m57 1jz 2jz rb26 e30 m3e36 m3e46 325i 328i 330i supra r32 r33 r34 m5e34 c36 quattro omega rs2 e500 300zx s38 rr m119')
+ const turbo=car.parts.turbo||car.parts.twin||has(motor,'tdi m57 n54 1jz 2jz rb26 sr20 c20let 18t supra r32 r33 r34 s13 s14 s15 rx7 evo sti calibra astrag ibiza leon s3 rs4 escort r5 quattro tt sierra polo celica 2002 omega rs2 ibiza6l focus r21 300zx mr2 bpx rr')
  if(t>.04){
   ctx.save()
   ctx.beginPath()
@@ -908,7 +912,7 @@ function drawBonnet(ctx:Ctx,car:Car,p:Shape,t:number){
   // The cutaway reveals the high points visible above the wing line.
   poly(ink,left,leftY+2,left+4,leftY-3,right-7,rightY-7,right,rightY)
   const h=leftY-6
-  const w=longBlock?27:18,cap=has(motor,'k20 k24 civic civic2 integra rb26 r34 evo c20xe astraf s2000 megane 306 cordoba')?'#c32931':'#46546b'
+  const w=longBlock?27:18,cap=has(motor,'k20 k24 civic civic2 integra rb26 r34 evo c20xe astraf s2000 megane 306 cordoba crx 405')?'#c32931':'#46546b'
   box(ink,167,h,w+2,11)
   box(cap,168,h+1,w,6)
   box(ice,170,h+1,w-4)

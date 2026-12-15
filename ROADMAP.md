@@ -10,8 +10,8 @@
 - Consolidado el diagnóstico de 18 sistemas, 30 motores donantes en cuadrícula visual y despiece completo 3D en `desarrollo-urdibai`. Sigue abierta la ampliación de perfiles por coche y audio por arquitectura.
 - Consolidados 58 perfiles con aperturas, soporte i5 en 3D/audio y capacidad de garaje hasta 70 plazas; sigue abierta la ampliación progresiva hacia 100 vehículos con interior/vinilos.
 - Físicas de carga aerodinámica, presión de goma y respuesta de compresor mejoradas; continuar afinando consumo, suspensión en trazado y trazados de circuito/montaña.
-- Validadas las 50 etapas narrativas en ambas ramas finales y añadidos Sprint al Muelle, Mirador y Varadero; seguir ampliando el catálogo hacia 100 vehículos, multijugador y optimización móvil.
-- Consolidada la economía de restauración de desguace y 3 niveles de herramientas de taller; profundizar en multijugador (clasificación/salas seguras offline) y empaquetado final de demo experimental.
+- Consolidados 70 vehículos reales (75 plazas de garaje), 34 motores donantes, 50 etapas validadas y servidor WebSocket endurecido; continuar hacia 100+ coches y ampliar trazados de circuito/montaña.
+- Probar manualmente en dispositivos físicos iPhone/Android antes de publicar en GitHub Pages (`main/preview/` y posterior paso a estable tras autorización).
 - Verificar las 50 etapas y ramificaciones de Urdibai de principio a fin. Ampliar personajes, retratos, llamadas y calendario. Validar los 100 encargos secundarios escritos y la navegación paginada, ampliar secretos y contenido posterior al final.
 - Añadir más regiones, navegación, tráfico y actividades. Extender drift, montaña, circuito, frenada, velocidad y campeonatos con reglamentos, trazados, rivales y telemetría.
 - Progresión económica del taller propio, almacén de piezas sueltas, negociación y trabajo para clientes. Incorporar vehículos económicos documentados tras las revisiones artísticas.

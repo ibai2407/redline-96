@@ -11,8 +11,8 @@ try {
   const { cars, stats, torque, power, parts, baseTune, swapCost, swaps } =
     await server.ssrLoadModule('/src/physics.ts')
   const car = (id, parts = {}, swap = '') => ({ id, swap, parts, damage: 0, tune: baseTune(id, swap) })
-  assert.equal(new Set(cars.map((m) => m.id)).size, 58)
-  assert.equal(new Set(swaps.map((m) => m.id)).size, 30)
+  assert.equal(new Set(cars.map((m) => m.id)).size, 70)
+  assert.equal(new Set(swaps.map((m) => m.id)).size, 34)
   assert.equal(new Set(parts.map((m) => m.id)).size, 30)
   const full = Object.fromEntries(parts.map((x) => [x.id, 3]))
   let tested = 0

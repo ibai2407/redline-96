@@ -2,8 +2,8 @@
 export class RoomHub {
   rooms = new Map()
   clients = new Map()
-  constructor({maxRooms=200, maxClients=500, now=Date.now}={}) {
-    this.maxRooms=maxRooms; this.maxClients=maxClients; this.now=now
+  constructor({maxRooms=200, maxClients=500, idleMs=7200000, now=Date.now}={}) {
+    this.maxRooms=maxRooms; this.maxClients=maxClients; this.idleMs=idleMs; this.now=now
   }
   send(socket,message) {
     if(socket?.readyState!==1) return false
@@ -33,14 +33,14 @@ export class RoomHub {
       if(packet.role==='host'){
         if(this.rooms.has(code)){this.error(socket,'Código ocupado. Crea una sala nueva.');return}
         if(this.rooms.size>=this.maxRooms){this.error(socket,'No quedan salas libres.');return}
-        this.rooms.set(code,{host:socket,guest:null})
+        this.rooms.set(code,{host:socket,guest:null,activeAt:now})
         Object.assign(client,{code,role:'host'})
         this.send(socket,{type:'waiting'})
       }else{
         const room=this.rooms.get(code)
         if(!room||room.host.readyState!==1){this.error(socket,'Sala no encontrada. El anfitrión debe mantenerla abierta.');return}
         if(room.guest){this.error(socket,'La sala está ocupada.');return}
-        room.guest=socket;Object.assign(client,{code,role:'guest'})
+        room.guest=socket;room.activeAt=now;Object.assign(client,{code,role:'guest'})
         // Both peers see paired before any forwarded game data arrives.
         this.send(socket,{type:'paired'});this.send(room.host,{type:'paired'})
       }
@@ -48,8 +48,9 @@ export class RoomHub {
     }
     const room=this.rooms.get(client.code)
     if(!room||room[client.role]!==socket)return
-    if(!Array.isArray(packet)||packet.length>10||!['ping','pong','setup','ready','begin','frames','finish','bye'].includes(packet[0]))return
+    if(!Array.isArray(packet)||packet.length<2||packet.length>10||!['ping','pong','setup','ready','begin','frames','finish','bye'].includes(packet[0]))return
     if(packet[0]==='bye'){socket.close(1000,'Left room');return}
+    room.activeAt=now
     const other=client.role==='host'?room.guest:room.host
     if(other)this.send(other,packet)
   }
@@ -67,6 +68,12 @@ export class RoomHub {
     }
   }
   sweep() {
-    for(const [socket,client] of this.clients)if(!client.code&&this.now()-client.started>15000)socket.close(1008,'Join timeout')
+    const t=this.now()
+    for(const [socket,client] of this.clients)if(!client.code&&t-client.started>15000)socket.close(1008,'Join timeout')
+    for(const [code,room] of this.rooms)if(!room.guest&&t-(room.activeAt||0)>this.idleMs){
+      this.send(room.host,{type:'error',message:'Sala cerrada por inactividad.'})
+      room.host.close(1000,'Idle room')
+      this.rooms.delete(code)
+    }
   }
 }

@@ -531,4 +531,71 @@ export const japan:Record<string,Shape>={
    if(!f.skirts){box(trim,65,56,90,3);line(sun,66,55,153,55)}
   }
  },
+ // EE8 CRX VTEC, fastback Kamm-tail coupe with glass lower tailgate strip.
+ crx:{
+  top:[3,42,4,27,7,23,28,6,43,-1,78,-2,99,0,111,4,142,24,183,27,214,31,219,33,220,41],
+  bottom:[222,44,218,55,212,58,28,58,9,55,3,50,2,43],wheels:[42,175],sill:24,spokes:6,
+  quarter:[25,19,43,3,74,2,72,21,31,21],
+  door:[79,22,82,2,102,3,112,6,138,24],
+  screen:[107,3,114,5,143,24,138,24],
+  strip:[8,41,214,42],head:[206,32,219,33,220,39,207,38],tail:[4,27,15,27,16,35,4,35],
+  detail:p=>{
+   const {box,line,poly,ink,trim,steel,ice,glint,amber,lens,f}=p
+   if(!f.wing){poly(ink,3,22,19,21,21,24,4,24);line(glint,5,22,17,22)}
+   if(!f.tail){box('#ef2c38',5,28,9,4);box(amber,5,32,7,2)}
+   if(!f.lights){box(lens,209,33,9,4);box(amber,205,34,4,3)}
+   line(ice,27,7,44,1,78,0,99,1);repeat(p,148,35)
+   if(!f.bumper){
+    box(ink,2,42,20,6);box(trim,3,43,18,4)
+    box(ink,202,43,20,10);box(trim,203,44,18,4);box(steel,205,50,14,3)
+   }
+   if(!f.skirts){box(trim,59,54,96,4)}
+  }
+ },
+ // Z32 300ZX Twin Turbo, wide low-slung wedge nose and flush slant headlights.
+ '300zx':{
+  top:[3,43,4,26,8,23,29,21,59,4,71,1,105,1,118,4,129,8,157,26,189,28,214,33,220,36,221,43],
+  bottom:[222,46,220,56,214,59,28,59,8,56,3,51,2,45],wheels:[47,178],sill:26,spokes:5,
+  quarter:[43,21,62,6,74,4,90,4,87,22,50,22],
+  door:[94,23,97,4,113,5,123,8,149,26],
+  screen:[121,4,127,7,158,26,153,26],
+  strip:[],head:[199,33,213,34,220,37,220,41,203,40],tail:[4,27,16,26,17,34,4,34],
+  detail:p=>{
+   const {box,line,poly,ink,trim,steel,ice,hot,sun,amber,lens,f}=p
+   if(!f.wing){poly(ink,3,22,19,21,21,24,4,24);line(hot,5,22,18,22)}
+   if(!f.tail){box('#ef2c38',5,28,11,4);box(amber,5,32,7,2)}
+   if(!f.lights){box(lens,203,34,14,4);box(ice,206,35,6,2)}
+   line(ice,33,20,61,5,72,2,107,2);line(sun,54,23,149,26);repeat(p,150,35)
+   if(!f.bumper){
+    box(ink,2,42,20,5);box(trim,3,43,18,3)
+    box(ink,198,46,24,10);box(steel,201,49,17,3);box(ink,194,57,28,3)
+   }
+   if(!f.skirts){box(trim,65,55,91,4);line(hot,66,55,154,55)}
+  }
+ },
+ // SW20 MR2 Turbo, flying buttress pillars, side scoop and retractable headlights.
+ mr2:{
+  top:[4,42,4,28,9,24,33,22,57,3,68,0,98,0,108,2,118,6,149,25,187,28,214,33,220,36,221,43],
+  bottom:[222,46,220,56,214,59,28,59,8,56,3,50,2,45],wheels:[47,177],sill:25,spokes:5,
+  quarter:[47,21,59,4,71,3,80,3,78,22,52,22],
+  door:[85,22,88,3,107,4,116,7,143,25],
+  screen:[114,3,120,6,150,25,145,25],
+  strip:[10,41,214,42],head:[200,34,213,34,220,37,220,41,203,40],tail:[4,27,15,27,17,35,4,35],
+  detail:p=>{
+   const {box,line,poly,ink,trim,steel,ice,hot,mid,sun,amber,lens,f}=p
+   retractable(p,198,34)
+   if(!f.wing){
+    poly(ink,3,23,6,17,22,17,24,23,4,23);poly(mid,5,21,7,18,20,18,22,22);line(hot,6,18,19,18)
+   }
+   if(!f.tail){box('#ef2c38',5,28,9,4);box(amber,5,32,7,2)}
+   if(!f.lights){box(amber,205,36,6,3);box(lens,212,36,7,3)}
+   poly(ink,62,36,76,34,76,51,62,48);line(steel,64,37,74,36)
+   line(ice,58,4,68,2,107,2);repeat(p,147,35)
+   if(!f.bumper){
+    box(ink,2,42,20,5);box(trim,3,43,18,3)
+    box(ink,200,45,22,10);box(steel,202,48,18,3);fog(p,207,51,10);box(ink,196,57,26,3)
+   }
+   if(!f.skirts){box(trim,65,55,90,4);line(sun,66,55,154,55)}
+  }
+ },
 }

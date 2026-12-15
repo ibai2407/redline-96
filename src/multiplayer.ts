@@ -1,4 +1,4 @@
-import { stats, cars } from './physics'
+import { stats, cars, category } from './physics'
 import { p, notice, current, createCar, parse } from './state'
 import { btn, hot, panel, tabs } from './ui'
 import { drawCar } from './sprite'
@@ -500,7 +500,7 @@ function driverCard(c: Car, i: number, showResult?: Result) {
        })
      : ''
  }</div>
- <div class="mp-stats">${s.hp} CV · ${s.nm} Nm · ${s.kg} kg · ${s.boost.toFixed(2)} bar</div>
+ <div class="mp-stats">${s.hp} CV · ${s.nm} Nm · ${s.kg} kg · ${s.boost.toFixed(2)} bar · Clase ${category(s)} (${Math.round((s.hp * 1000) / s.kg)} CV/t)</div>
  ${
    showResult
      ? '<div class="split"><h2>' +

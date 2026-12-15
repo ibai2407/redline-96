@@ -302,4 +302,32 @@ export const bmw:Record<string,Shape>={
     if(!f.skirts){box(trim,67,56,92,4);line(hot,68,56,156,56)}
    }
   },
+  '2002':{
+   top:[4,42,4,26,7,23,31,21,59,4,69,1,98,1,109,3,119,7,149,25,186,27,213,30,219,32,220,41],
+   bottom:[222,44,220,55,213,58,29,58,9,55,3,50,2,44],
+   wheels:[47,178],sill:24,saloon:true,spokes:8,
+   quarter:[46,21,63,5,73,4,94,4,91,22,52,22],
+   door:[97,22,99,4,112,5,120,8,144,24],
+   screen:[117,4,123,7,150,25,145,25],
+   head:[206,31,219,32,220,39,207,38],
+   tail:[4,26,15,25,17,34,4,34],
+   strip:[10,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,hot,mid,amber,lens,f}=p
+    if(!f.wing){poly(ink,3,22,19,21,21,24,4,24);line(hot,4,22,17,22)}
+    if(!f.tail){box(amber,5,27,7,2);box('#ef343b',5,30,8,3)}
+    if(!f.lights){box(lens,209,33,9,4);box(amber,205,34,4,3)}
+    line(glint,33,20,59,5,70,2,107,2);line(steel,22,42,208,43)
+    if(!f.decal)motorsport(p,182,45)
+    if(!f.fender&&!f.kit)for(const x of [47,178]){
+     line(ink,x-23,50,x-20,38,x-11,33,x+13,33,x+22,41)
+     line(glint,x-21,49,x-18,39,x-11,34,x+13,34,x+20,41)
+    }
+    if(!f.bumper){
+     box(ink,2,42,21,5);box(steel,3,43,19)
+     box(ink,202,44,21,11);box(mid,203,45,18,5);box(trim,205,53,16,3)
+    }
+    if(!f.skirts){box(trim,65,55,91,4);line(steel,66,55,154,55)}
+   }
+  },
 }

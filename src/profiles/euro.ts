@@ -698,4 +698,165 @@ export const euro: Record<string,Shape> = {
     if(!f.skirts){box(mid,66,54,94,5);line(glint,68,54,157,54);box(trim,66,58,93)}
    }
  },
+ // Typ 53B Scirocco II 16V, twin-tier rear tailgate spoiler and clean quad-lamp front grille.
+ scirocco:{
+   top:[4,42,4,26,8,22,31,20,58,4,68,1,98,1,110,3,121,7,151,25,187,27,214,31,220,33,221,42],
+   bottom:[222,44,220,55,213,59,28,59,8,56,3,51,2,44],
+   wheels:[46,177],sill:24,spokes:8,
+   quarter:[39,19,59,6,70,4,87,4,85,21,46,21],
+   door:[92,22,94,4,108,5,118,8,144,24],
+   screen:[115,4,121,7,151,25,146,25],
+   head:[206,32,220,33,220,39,207,38],tail:[4,26,15,26,17,34,4,34],strip:[9,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,amber,lens,f}=p
+    if(!f.wing){poly(ink,3,22,19,21,21,24,4,24);line(glint,5,22,17,22)}
+    if(!f.tail){box(amber,5,27,8,2);box('#ef303c',5,30,9,4)}
+    if(!f.lights){box(lens,209,33,9,5);box(amber,205,34,4,4)}
+    line(ice,33,19,59,5,69,2,107,2);arch(p,46);arch(p,177);indicator(p,151,35)
+    if(!f.bumper){
+     box(ink,2,42,20,5);box(trim,3,43,18,3)
+     box(ink,201,43,21,8);box(trim,202,44,19,4);fog(p,207,50,10)
+    }
+    if(!f.skirts){box(trim,63,55,92,4);line(steel,64,55,153,55)}
+   }
+ },
+ // P1 RS2 Avant, wagon roof rails, flared bumper and mirror mounts.
+ rs2:{
+   top:[4,41,4,25,8,19,22,4,28,1,56,0,104,0,116,2,126,6,153,24,189,27,213,30,219,33,221,42],
+   bottom:[222,45,221,56,216,60,30,60,8,57,3,52,2,44],
+   wheels:[49,177],sill:25,saloon:true,spokes:5,
+   quarter:[19,21,31,6,56,5,102,5,101,23,51,23],
+   door:[107,23,109,5,117,6,124,9,146,24],
+   screen:[122,5,129,8,154,24,149,24],
+   head:[204,31,218,32,220,38,205,38],tail:[5,24,15,24,17,35,4,35],strip:[],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,amber,lens,f}=p
+    poly(ink,30,0,34,-3,94,-3,106,0,98,0,93,-1,36,-1,34,0)
+    if(!f.wing){line(ink,16,4,25,2,29,3);line(glint,18,4,25,3)}
+    if(!f.tail){box('#ef2c38',5,26,10,4);box(amber,5,31,8,2)}
+    if(!f.lights){box(lens,208,33,9,4);box(amber,204,34,4,3)}
+    if(!f.mirrors){box(steel,135,20,10,4);box(glint,136,20,8,2)}
+    line(ice,18,21,30,5,55,4,112,4);indicator(p,153,34,true)
+    if(!f.bumper){
+     box(ink,2,42,20,6);box(trim,3,43,18,4)
+     box(ink,201,43,21,12);box(steel,203,45,17,2);fog(p,207,50,11);box(ink,197,57,25,3)
+    }
+    if(!f.skirts){box(trim,67,55,91,4);line(steel,68,55,156,55)}
+   }
+ },
+ // 6L Ibiza Cupra TDI, tall sporty hatch silhouette, deep chin intake and roof spoiler.
+ ibiza6l:{
+   top:[4,42,4,25,7,20,23,0,30,-4,68,-5,95,-4,107,0,143,24,183,26,214,31,219,34,220,42],
+   bottom:[222,45,218,55,213,59,28,59,9,56,3,51,2,44],
+   wheels:[42,174],sill:24,spokes:5,
+   quarter:[22,19,34,0,43,-1,78,-1,76,21,27,21],
+   door:[83,21,85,-1,99,0,110,3,139,24],
+   screen:[106,-1,113,1,144,24,140,24],
+   head:[204,32,218,33,220,39,206,38],tail:[4,25,16,25,17,34,4,35],strip:[9,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,amber,lens,f}=p
+    if(!f.wing){poly(ink,19,-3,31,-4,30,0,21,0);line(glint,20,-2,29,-3)}
+    if(!f.tail){box('#ef2c38',5,27,10,4);box(amber,5,32,7,2)}
+    if(!f.lights){box(lens,208,33,9,4);box(amber,204,34,4,3)}
+    line(ice,33,-1,94,-1,108,2);indicator(p,148,34,true)
+    if(!f.bumper){
+     box(ink,2,42,20,6);box(trim,3,43,18,4)
+     box(ink,201,44,21,11);box(steel,203,47,17,3);box(ink,197,57,25,3)
+    }
+    if(!f.skirts){box(trim,61,55,94,4);line(glint,62,55,153,55)}
+   }
+ },
+ // Mk1 Focus RS, muscular front flares, blue grille slats and roof wing.
+ focus:{
+   top:[4,42,4,25,7,19,21,-1,29,-5,67,-6,96,-5,108,-1,145,23,185,26,214,31,219,34,221,42],
+   bottom:[222,45,219,56,214,59,28,59,9,56,3,51,2,44],
+   wheels:[43,176],sill:24,spokes:5,
+   quarter:[22,18,34,-1,44,-2,79,-2,77,21,27,21],
+   door:[84,21,86,-2,100,-1,111,2,140,23],
+   screen:[107,-2,114,1,145,23,141,23],
+   head:[203,32,218,33,220,39,205,38],tail:[5,22,16,22,18,34,4,34],strip:[],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,amber,lens,f}=p
+    if(!f.wing){poly(ink,18,-4,30,-5,29,-1,20,-1);line(glint,19,-3,28,-4)}
+    if(!f.tail){box('#ef2c38',6,24,9,6);box(amber,6,31,7,2)}
+    if(!f.lights){box(lens,207,33,10,4);box(amber,203,34,4,3)}
+    line(ice,33,-2,95,-2,109,2);indicator(p,149,34,true)
+    if(!f.bumper){
+     box(ink,2,42,20,6);box(trim,3,43,18,4)
+     box(ink,200,44,22,11);box(steel,203,47,16,3);fog(p,206,50,10);box(ink,196,57,26,3)
+    }
+    if(!f.skirts){box(trim,62,55,94,4);line(steel,63,55,154,55)}
+   }
+ },
+ // Peugeot 405 Mi16, clean angular 3-box Pininfarina silhouette and discreet boot lip.
+ '405':{
+   top:[3,43,4,26,7,23,32,22,58,4,68,2,103,2,115,4,125,8,154,25,189,27,215,30,220,32,221,42],
+   bottom:[222,45,220,55,214,59,30,59,8,56,3,51,2,44],
+   wheels:[47,179],sill:25,saloon:true,spokes:5,
+   quarter:[46,21,64,6,74,4,98,4,96,23,53,23],
+   door:[102,23,104,5,116,6,125,9,147,25],
+   screen:[122,5,128,8,154,25,149,25],
+   head:[206,31,219,32,220,38,207,38],tail:[4,27,15,26,17,34,4,34],strip:[10,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,hot,amber,lens,f}=p
+    if(!f.wing){poly(ink,4,21,18,20,21,23,5,23);line(hot,5,21,17,21)}
+    if(!f.tail){box('#ef2c38',5,28,10,3);box(amber,5,32,8,2)}
+    if(!f.lights){box(lens,209,33,9,4);box(amber,205,34,4,3)}
+    line(ice,34,21,59,5,69,3,113,3);line(glint,53,23,147,25);indicator(p,154,35)
+    if(!f.bumper){
+     box(ink,2,42,21,6);box(trim,3,43,19,4)
+     box(ink,202,43,20,10);box(steel,204,45,16,2);fog(p,207,50,10)
+    }
+    if(!f.skirts){box(trim,66,55,92,4);line(hot,67,55,155,55)}
+   }
+ },
+ // Renault 21 Turbo, wedged front nose with dual lower cooler vents and boot spoiler.
+ r21:{
+   top:[3,43,4,26,7,23,31,21,58,4,68,2,102,2,114,4,124,8,153,25,188,27,215,31,220,34,221,42],
+   bottom:[222,45,220,56,214,59,30,59,8,56,3,51,2,44],
+   wheels:[47,179],sill:25,saloon:true,spokes:7,
+   quarter:[46,21,64,6,74,4,98,4,96,23,53,23],
+   door:[102,23,104,5,116,6,124,9,147,25],
+   screen:[121,5,127,8,154,25,149,25],
+   head:[205,32,219,33,220,39,207,38],tail:[4,26,15,26,17,34,4,35],strip:[10,41,214,42],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,amber,lens,f}=p
+    if(!f.wing){poly(ink,3,22,19,21,21,24,4,24);line(glint,5,22,17,22)}
+    if(!f.tail){box('#ef2c38',5,28,10,4);box(amber,5,32,8,2)}
+    if(!f.lights){box(lens,208,33,10,4);box(amber,204,34,4,3)}
+    line(ice,33,20,59,5,69,3,112,3);indicator(p,153,35)
+    if(!f.bumper){
+     box(ink,2,42,21,6);box(trim,3,43,19,4)
+     box(ink,201,44,21,11);box(steel,203,47,17,3);fog(p,207,51,10);box(ink,197,57,25,3)
+    }
+    if(!f.skirts){box(trim,66,55,92,4);line(steel,67,55,155,55)}
+   }
+ },
+ // W124 500E, clean square three-box executive saloon with Porsche flared arches and deep grille.
+ e500:{
+   top:[3,43,3,25,7,23,34,22,60,4,70,2,108,2,118,4,128,8,155,25,190,27,215,29,220,31,221,42],
+   bottom:[222,45,221,57,216,60,30,60,8,57,3,52,2,44],
+   wheels:[49,181],sill:25,saloon:true,spokes:6,
+   quarter:[48,22,67,6,77,4,104,4,101,23,55,23],
+   door:[107,24,109,4,119,5,128,9,149,25],
+   screen:[125,5,131,8,156,25,151,25],
+   head:[204,30,220,31,220,39,205,38],tail:[4,26,16,26,18,35,4,36],strip:[],
+   detail:p=>{
+    const {box,line,poly,ink,trim,steel,ice,glint,low,hot,mid,amber,lens,f}=p
+    if(!f.tail){box(amber,5,28,8,2);box('#ef3432',5,31,10,4)}
+    if(!f.lights){box(amber,205,31,5,6);box(lens,210,32,9,5)}
+    box(steel,219,30,2,9);box(ice,220,30,1,8)
+    line(ice,35,21,60,4,70,2,108,2);line(glint,48,23,149,25)
+    if(!f.fender&&!f.kit)for(const x of [49,181]){
+     line(low,x-24,49,x-21,37,x-11,32,x+13,32,x+23,41)
+     line(hot,x-22,48,x-19,38,x-11,33,x+13,33,x+21,41)
+    }
+    indicator(p,155,35)
+    if(!f.bumper){
+     box(ink,2,41,22,6);box(mid,3,42,20,4)
+     box(ink,201,43,21,12);box(mid,202,44,19,4);fog(p,207,50,11);box(ink,200,57,22,3)
+    }
+    if(!f.skirts){box(mid,66,54,94,5);line(glint,68,54,157,54);box(trim,66,58,93)}
+   }
+ },
 }

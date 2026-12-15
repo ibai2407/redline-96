@@ -21,3 +21,18 @@ test('private rooms pair, forward, reject third player, allow rejoin and close',
   hub.receive(guest2,JSON.stringify(['ready',true,code]));assert.equal(host.messages.at(-1)[0],'ready')
   hub.detach(host);assert.equal(guest2.readyState,3);assert.equal(hub.rooms.size,0)
 })
+
+test('hub enforces handshake timeout, packet length and idle waiting room eviction',()=>{
+  let clock=1000
+  const hub=new RoomHub({idleMs:60000,now:()=>clock})
+  const idleJoin=new Socket(),idleHost=new Socket()
+  hub.attach(idleJoin);hub.attach(idleHost)
+  clock=20000;hub.sweep()
+  assert.equal(idleJoin.readyState,3)
+  hub.receive(idleHost,JSON.stringify({type:'join',role:'host',code:'ZZZZZZZZZZ'}))
+  assert.equal(hub.rooms.size,1)
+  hub.receive(idleHost,JSON.stringify(['setup']))
+  clock=90000;hub.sweep()
+  assert.equal(idleHost.readyState,3)
+  assert.equal(hub.rooms.size,0)
+})

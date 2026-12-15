@@ -251,4 +251,30 @@ export const opel:Record<string,Shape>={
    if(!f.skirts){box(trim,65,55,91,4);box(ink,67,58,88)}
   }
  },
+ // Lotus Omega, flared boxy saloon arches, rear deck wing and vented front bumper.
+ omega:{
+  top:[3,43,4,26,7,24,33,22,59,5,69,3,103,3,114,5,124,8,154,25,190,27,214,30,220,32,221,42],
+  bottom:[222,45,221,57,215,60,30,60,8,57,3,52,2,44],
+  wheels:[49,182],sill:25,saloon:true,spokes:5,
+  quarter:[47,22,65,6,75,4,100,4,98,23,55,23],
+  door:[104,24,106,5,117,6,125,9,147,25],
+  screen:[122,5,128,8,155,25,150,25],
+  head:[206,31,220,32,220,39,207,38],
+  tail:[4,27,16,26,18,35,4,35],
+  strip:[11,40,213,42],
+  detail:p=>{
+   const {box,line,poly,ink,trim,steel,ice,glint,hot,mid,amber,lens,f}=p
+   if(!f.wing){poly(ink,3,23,6,18,22,18,24,23,4,23);poly(mid,5,21,7,19,20,19,22,22);line(hot,6,19,19,19)}
+   if(!f.tail){box('#ef303c',5,28,10,4);box(amber,5,32,8,2)}
+   if(!f.lights){box(lens,209,32,9,5);box(amber,205,33,4,4)}
+   if(f.hood!==1){box(ink,165,24,12,2);box(ink,181,25,10,2)}
+   line(ice,35,21,60,5,70,3,112,3);line(glint,54,23,147,25)
+   signal(p,155,35)
+   if(!f.bumper){
+    box(ink,2,42,22,6);box(trim,3,43,20,4)
+    box(ink,202,43,21,11);box(steel,204,45,17,2);box(mid,204,48,17,4);box(ink,199,57,24,3)
+   }
+   if(!f.skirts){box(trim,67,55,93,5);line(steel,68,55,157,55)}
+  }
+ },
 }

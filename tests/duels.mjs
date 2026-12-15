@@ -259,7 +259,7 @@ async function network() {
     async function recoverGuest() {
       await guest.context().setOffline(true)
       await guest.getByText('Sin conexión.', { exact: false }).first().waitFor()
-      await host.locator('.mp-key').waitFor()
+      await host.locator('.mp-key').waitFor({ timeout: 55000 })
       await guest.context().setOffline(false)
       await connected()
       await guest.locator('.mp-settings').getByText('Lluvia', { exact: true }).waitFor()

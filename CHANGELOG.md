@@ -52,3 +52,8 @@
 - Añadido rival **Adaptado** y **Copa por Categoría (`Clase D..S`)** con coronas persistentes en `src/career.ts`.
 - Mundo abierto ampliado (`src/world.ts`) con **Sprint al Muelle**, **Mirador (Subida al Faro)**, **Varadero** de asistencia costera y más tráfico.
 - Reequilibrio anti-exploit de compraventa/restauración en `src/workshop.ts` y 3.er nivel de equipamiento (**Elevador**, 30 % ahorro) en `src/clients.ts`.
+
+## Bloque 5 · 70 coches, 34 swaps y endurecimiento online (local)
+- 12 nuevos vehículos documentados (`2002`, `omega`, `scirocco`, `rs2`, `ibiza6l`, `focus`, `405`, `r21`, `crx`, `300zx`, `mr2`, `e500`) con perfiles pixel art propios, capós/portones y soporte diésel `BPX`.
+- 4 nuevos donantes (`bpx`, `s38`, `rr`, `m119` -> 34 swaps) y ampliación de capacidad máxima del garaje/almacén a 75 plazas.
+- `online-server`: limpieza automática de salas inactivas, validación de tramas y métricas en `/health`, más vista previa de clase/`CV/t` en `src/multiplayer.ts`.

@@ -47,11 +47,11 @@ const voices: Record<string, Voice> = {
 function timbre(sound:string,car?:Car){
  const source=car?.swap?swaps.find(m=>m.id===car.swap):cars.find(m=>m.id===car?.id)
  const id=source?.engine||sound, base=voices[sound]||voices.i4
- const diesel=/ASZ|M57/.test(id)
+ const diesel=/ASZ|M57|BPX/.test(id)
  const cc=source?.cc||2000
  const displacement=Math.sqrt(cc/2500)
  const vtec=/B16|B18|K20|K24|F20C|S50|S54|S38/.test(id)
- const bank=/2JZ|1JZ|RB26|S38/.test(id)?1.18:/M52|M54|M104/.test(id)?.91:/S50|S54|F20C/.test(id)?1.32:/C20XE|F7R|XU10|TU2/.test(id)?1.14:1
+ const bank=/2JZ|1JZ|RB26|S38/.test(id)?1.18:/M52|M54|M104/.test(id)?.91:/S50|S54|F20C/.test(id)?1.32:/C20XE|F7R|XU10|XU9|TU2|KR/.test(id)?1.14:1
  const tone=Array.from(id).reduce((n,c)=>(n*11+c.charCodeAt(0))%37,1)/36
  const voice={brightness:base.brightness*bank*(.9+.2*tone)*(diesel?.8:1),growl:base.growl*displacement*(diesel?1.26:1),
    pulses:base.pulses.map((x,i)=>x*(1+.11*Math.cos(i*1.7+tone*6))),

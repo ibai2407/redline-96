@@ -111,12 +111,16 @@ export const swaps = [
   donor('13b', 'Mazda 13B-REW', 'rx7', 5200),
   donor('asj', 'Audi 2.7 Biturbo', 'rs4', 7600),
   donor('s62', 'BMW S62B50', 'm5', 9600),
+  donor('bpx', 'SEAT 1.9 TDI BPX', 'ibiza6l', 2300),
+  donor('s38', 'BMW S38B38', 'm5e34', 7100),
+  donor('rr', 'Audi 20V I5 Turbo', 'quattro', 5900),
+  donor('m119', 'Mercedes M119 V8', 'e500', 8800),
 ]
 const motor = (id: string, swap: string) => swaps.find((x) => x.id === swap) ?? chassis(id)
 const transverse = (m: Model) => m.drive === 'FWD' || ['calibra', 'golf4', 'evo', 's3', 'tt', 'celica'].includes(m.id)
-const transverseSwaps = new Set(['c20xe', 'c20let', 'vr6', '18t', 'k20', 'k24', 'tdi', 'b18c', 'f7r', 'z20let', '4g63'])
+const transverseSwaps = new Set(['c20xe', 'c20let', 'vr6', '18t', 'k20', 'k24', 'tdi', 'b18c', 'f7r', 'z20let', '4g63', 'bpx'])
 const sameMake = (body: Model, d: Model) => body.name.startsWith(d.name.split(' ')[0])
-const isDiesel = (m: Model) => m.engine === 'ASZ' || m.engine === 'M57D30'
+const isDiesel = (m: Model) => m.engine === 'ASZ' || m.engine === 'M57D30' || m.engine === 'BPX'
 export function swapPlan(car: Car, id: string) {
   const b = chassis(car.id),
     d = motor(car.id, id)

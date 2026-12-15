@@ -30,7 +30,7 @@ export function enterJourney() {
 function grant(id: string) {
   let car = p.owned.find((c) => c.id === id)
   if (!car) {
-    if (p.owned.length >= 70) return false
+    if (p.owned.length >= 75) return false
     car = createCar(id)
     car.damage = id === 'compact' ? 79 : 54
     car.wear = { clutch: 40, radiator: 56, brakes: 41 }
