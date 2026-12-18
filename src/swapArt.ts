@@ -1,3 +1,4 @@
+import { inductionType } from './induction'
 import { stats } from './physics'
 import type { Car } from './types'
 
@@ -20,10 +21,8 @@ const covers: Record<string,[string, 'box'|'runners'|'rail'|'plenum', number]> =
 }
 
 export function aspirated(motor: Car, s: Spec) {
-  if (motor.parts.supercharger) return 'Compresor'
-  if (!s.boost) return 'Atmosférico'
-  if (motor.parts.twin || /RB26|[12]JZ|N54|ASJ|13B|VG30|C36GET/.test(s.engine)) return 'Biturbo'
-  return s.diesel ? 'Turbodiésel' : 'Turbo'
+  const type = inductionType(motor, s)
+  return type === 'Turbo' && s.diesel ? 'Turbodiésel' : type
 }
 
 export function architecture(s: Spec) {
@@ -143,8 +142,28 @@ export function motorArt(motor: Car) {
     box(x+w,24,5,12,steel)
     box(x+w,25,5,2,'#bd3c41')
   }
-  const twin=aspirated(motor,s)==='Biturbo'
-  if(s.boost) for (let i=0;i<(twin?2:1);i++) {
+  const system=inductionType(motor,s)
+  if (system==='Compresor' || system==='G-Lader') {
+    // Belt drive on the crank side. The G40 has a scroll housing, a Roots
+    // conversion a finned casing above the intake.
+    if (system==='G-Lader') {
+      line('25 26v-8l9 -7h10',steel,5)
+      disk(25,27,11,dark)
+      disk(25,27,10,steel)
+      disk(25,27,8,side)
+      line('29 32h-7l-3 -4v-5l4 -3h5l3 4v4l-3 2h-4v-4h3',light,1)
+      pulley(21,27,4)
+      line('17 27l9 15h13M24 24l16 12',dark,2)
+    } else {
+      box(45,0,35,12,dark)
+      box(46,1,33,10,steel)
+      box(47,1,31,2,light)
+      for (let x=49;x<78;x+=4) box(x,4,2,7,side)
+      line('47 7h-13',steel,5)
+      line('28 5l-7 32M37 7l-7 34',dark,2)
+      pulley(33,7,5)
+    }
+  } else if (system==='Biturbo'||system==='Turbo') for (let i=0;i<(system==='Biturbo'?2:1);i++) {
     const x=i ? 22 : 102, sign=i?1:-1
     line(x+' 32v-14l'+(6*sign)+' -6h'+(8*sign),steel,5)
     line(x+' 32v-14l'+(6*sign)+' -6h'+(8*sign),light,1)

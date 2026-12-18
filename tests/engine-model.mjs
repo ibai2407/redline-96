@@ -7,6 +7,8 @@ const server=await createServer({
 try {
  const {cars,swaps,baseTune,parts}=await server.ssrLoadModule('/src/physics.ts')
  const {powerplant}=await server.ssrLoadModule('/src/engineModel.ts')
+ const {aspirated,motorArt}=await server.ssrLoadModule('/src/swapArt.ts')
+ const {stats}=await server.ssrLoadModule('/src/physics.ts')
  const unit=(id,swap='',parts={})=>powerplant({id,swap,tune:baseTune(id,swap),parts,damage:0})
  const count={i4:4,i5:5,boxer:4,v6:6,i6:6,v8:8,rotary:2}
  for(const spec of [...cars,...swaps]){
@@ -68,6 +70,22 @@ try {
    m.advance(0,0,2)
    assert.equal(pistons[0].node.visible,false)
    m.dispose()
+ }
+ // The donor, inventory icon and assembled hardware must agree after conversions.
+ for (const [id,swap,kit,expected,turbos] of [
+   ['e30','1jz',{},'Biturbo',2], ['e30','2jz',{turbo:1},'Turbo',1],
+   ['e30','rb26',{supercharger:1},'Compresor',0], ['polo','',{},'G-Lader',0],
+   ['polo','',{supercharger:1},'Compresor',0], ['polo','',{twin:1},'Biturbo',2],
+   ['e30','tdi',{},'Turbodiésel',1], ['e30','m43',{},'Atmosférico',0],
+ ]) {
+   const car={id,swap,parts:kit,tune:baseTune(id,swap),damage:0}
+   const model=powerplant(car)
+   assert.equal(aspirated(car,stats(car)),expected)
+   assert.equal(model.induction,expected==='Turbodiésel'?'Turbo':expected)
+   assert.equal(model.pieces.filter(p=>/^Turbo [12]$/.test(p.name)).length,turbos)
+   assert.equal(model.pieces.filter(p=>/^Turbina [12]$/.test(p.name)).length,turbos)
+   assert.ok(motorArt(car).includes('<svg'))
+   model.dispose()
  }
  const full=unit('e30','',Object.fromEntries(parts.map(p=>[p.id,3])))
  for(const id of ['exhaust','filter','wastegate','blowoff','intercooler','radiator','nitro','ecu','gasket','timing','oil'])assert.ok(full.pieces.some(p=>p.id===id),id)

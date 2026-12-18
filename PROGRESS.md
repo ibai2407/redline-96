@@ -111,3 +111,7 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 - Chromium y WebKit en Pages. Con 75 motores se ha montado el número 75 filtrando por M43. Se conserva el resto de las plazas, el biturbo y su desgaste del 77 %. La importación JSON de 76 unidades se rechaza sin modificar la partida y la de 75 se acepta. El sandbox conserva su copia independiente.
 - Compilación, verificación de paquete, rollback PWA y cotejo de 25 recursos y worker en Pages correctos. No cambió ningún archivo del juego.
 - GitHub Actions 50409863193 publicó el APK 0.96.2 de la rama independiente android-release. Se han verificado el APK y el AAB sin firma, incluidos sus módulos 3D. Duelo real en Render entre Pages y el juego Android servido en navegador, con caídas en la sala y en la manga y revancha. Registro de instalación nativa en esa rama.
+
+## Taller · catálogo y banco 3D
+- Unificada la identificación de sobrealimentación en src/induction.ts. El [1JZ-GTE](https://en.wikipedia.org/wiki/Toyota_JZ_engine#1JZ-GTE) de 363 Nm a 4800 rpm del catálogo corresponde a la generación con dos CT12A. El visor dibujaba uno y el catálogo dos. La sustitución por turbo, biturbo o compresor prevalece sobre la configuración original. Miniaturas de compresor por correa y G-Lader.
+- Se muestran plazas ocupadas y capacidad total. Añadidos filtros específicos y flechas SVG en lugar de glifos ausentes. Pruebas de geometría en 70 modelos y 34 donantes, conversiones, filtros, regreso de Análisis y montaje en plaza 75. Validar siempre la importación JSON al cambiar el almacén.

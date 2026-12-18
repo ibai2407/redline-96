@@ -143,7 +143,7 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
   }
   const workshopNav = head
   const stockNav = tabs(
-    ['Compatibles', 'Tienda', 'Almacén ' + p.motors.length, 'Recambios ' + p.spares.length],
+    ['Compatibles', 'Tienda', 'Almacén ' + p.motors.length + '/' + motorCapacity, 'Recambios ' + p.spares.length],
     mode,
     (i) => show(i),
   )

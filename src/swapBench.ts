@@ -1,3 +1,4 @@
+import { icon } from './icons'
 import { power, stats, torque, swapPlan } from './physics'
 import { racer, step } from './race'
 import { btn } from './ui'
@@ -143,7 +144,7 @@ export function swapBench(
   }
   return '<section class="swap-bench"><div class="swap-views">' +
     labels.map((label,i) => btn(label, () => show(i), i ? '' : 'selected', 'aria-pressed="' + !i + '"')).join('') +
-    btn('Análisis ↗', lab) + '</div><div class="swap-caption">' + a.engine + ' → ' + b.engine +
+    btn('Análisis' + icon('arrow',18), lab) + '</div><div class="swap-caption">' + a.engine + ' → ' + b.engine +
     (plan ? ' · ' + plan.difficulty : ' · Incompatible · Prueba en ' + b.name) + '</div>' +
     (used ? '<div class="swap-warning">Cigüeñal al 72 % de desgaste</div>' : '') +
     '<div class="swap-scroll">' + metrics + '</div></section>'

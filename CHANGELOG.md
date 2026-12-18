@@ -78,3 +78,7 @@
 
 ## Catálogo completo y salas
 - Segunda tanda de 42 perfiles ajustados con referencias, correcciones de portones y 23 enlaces de fichas. El servidor de salas se puede volver a solicitar si la primera conexión se bloquea, conservando código y plazo.
+
+## Taller · sobrealimentación
+- El 1JZ-GTE de 363 Nm muestra dos turbos en el visor. Al instalar kits se actualizan en conjunto el despiece, el dibujo y la ficha, incluido el G-Lader de serie del Polo.
+- Filtros para biturbo y compresor, contador de plazas del almacén e iconos vectoriales para Banco 3D y Análisis.

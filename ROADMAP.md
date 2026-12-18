@@ -32,3 +32,4 @@
 - Servicio gratuito en Render activo y duelo web completado. Preparar APK e infraestructura para Play en android-release, mantener la distribución separada del canal web.
 - Demo integral 5089e41 ya verificada en Pages. Desarrollo nativo separado en android-release. Confirmar APK de Releases y validar equipos físicos.
 - Pruebas en límites 74, 75 y 76 y de intercambio y restauración en Pages completadas. APK y AAB generados en android-release. Seguir allí la verificación de instalación. Para el canal web quedan controles físicos, pruebas cruzadas de redes e interiores y llantas por modelo.
+- Corregidos el 1JZ biturbo, el G40 y la visualización de los kits instalados. Pendiente afinar la geometría de colectores por código, la acústica de carga y descarga y el comportamiento térmico en móviles. Mantener concordantes los canales web y Android.
