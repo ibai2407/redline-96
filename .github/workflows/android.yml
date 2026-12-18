@@ -25,13 +25,13 @@ jobs:
       ANDROID_VERSION_CODE: ${{ github.run_number }}
       ANDROID_VERSION_NAME: 0.96.${{ github.run_number }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -44,7 +44,7 @@ jobs:
           node tests/relay-retry.mjs
       - name: Install Android SDK components
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
       - name: Assemble installable preview and unsigned Play bundle
         working-directory: android
         run: ./gradlew --no-daemon --max-workers=2 :app:assemblePreview :app:bundleRelease
@@ -60,7 +60,7 @@ jobs:
           grep -F "targetSdkVersion:'37'" manifest.txt
           python3 scripts/check-android-package.py
           sha256sum REDLINE-96.apk > REDLINE-96.apk.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: play-unsigned-${{ github.run_number }}
           path: REDLINE-96-unsigned.aab

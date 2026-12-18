@@ -8,7 +8,7 @@ La rama android-release genera un APK para Android 8 o posterior con controles h
 
 ## Flujo de trabajo
 
-- Usa Node 24, JDK 21, SDK Android 37 y Build Tools 37.0.0. Ejecuta npm ci y npm run android:sync desde la raíz. Abre android/ en Android Studio o ejecuta desde android/ el comando ./gradlew :app:assemblePreview :app:bundleRelease.
+- Usa Node 24, JDK 21, SDK Android 37 (platforms;android-37.0) y Build Tools 37.0.0. Ejecuta npm ci y npm run android:sync desde la raíz. Abre android/ en Android Studio o ejecuta desde android/ el comando ./gradlew :app:assemblePreview :app:bundleRelease.
 - El workflow android.yml solo se ejecuta en android-release sobre el repositorio público con runners Linux estándar. Verifica los recursos locales y firma del APK. Adjunta el AAB sin firma a la ejecución durante tres días. Las publicaciones prerelease apuntan al commit de Android y no sustituyen la rama de producción.
 - Para incorporar mejoras trae únicamente los cambios de fuente de preview-urdibai a esta rama y conserva la configuración nativa, el alias de app.ts y las claves de guardado de Android. No publiques dist/ de Android en Pages.
 
