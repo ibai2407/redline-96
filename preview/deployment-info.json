@@ -1,6 +1,6 @@
 {
-  "channel": "experimental",
-  "release": "urdibai-100-encargos-taller-beta",
-  "sourceCommit": "045cd943b476a8d0cff008e0d2d034190ed70ef6",
-  "buildCommit": "2567a72c0243815b9c3d12c8485febeafd317626"
+  "channel": "preview-urdibai",
+  "release": "assets/play-DEqUK0hZ.js",
+  "sourceCommit": "bf9679ae27130d6d5693003df6753b69bab5a1cb",
+  "buildCommit": "7cb27980f311eabfb3b70bec10b2ea83794502e3"
 }
