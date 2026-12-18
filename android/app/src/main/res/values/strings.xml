@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">REDLINE / 96</string>
+    <string name="title_activity_main">REDLINE / 96</string>
+    <string name="package_name">com.urdibai.redline96</string>
+    <string name="custom_url_scheme">com.urdibai.redline96</string>
+</resources>

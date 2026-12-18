@@ -1,6 +1,6 @@
 import './style.css'
 import {telemetry} from './telemetry'
-import {initApp,appPage} from './app'
+import {initApp,appPage,exportData,installLabel} from './app'
 import {multiplayer,leaveMultiplayer} from './multiplayer'
 import './tuning.css'
 import { toggleSandbox,sandbox,select,p, current, notice, save, parse, restore, warning } from './state'
@@ -178,7 +178,7 @@ let light=0
 function photo(){
  return '<div class="row wrap photobar">'+btn('Volver',()=>go('garage'))+
  btn(['Atardecer','Azul noche','Neón','Ámbar'][light],()=>{light=(light+1)%4;render()})+
- hot('Guardar foto',()=>{const link=document.createElement('a');link.download='redline-'+current().id+'.png';link.href=canvas.toDataURL();link.click()})+'</div>'
+ hot('Guardar foto',()=>exportData('redline-'+current().id+'.png', canvas.toDataURL(), true))+'</div>'
 }
 function garage() {
   const c = current()
@@ -228,13 +228,7 @@ function options() {
     '" id="' +
     k +
     '"></label>'
-  const download = () => {
-    const link = document.createElement('a')
-    link.download = 'redline-96.json'
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(p)], { type: 'application/json' }))
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(link.href), 3000)
-  }
+  const download = () => exportData('redline-96.json', JSON.stringify(p))
   function upload() {
     const file = document.createElement('input')
     file.type = 'file'
@@ -336,7 +330,7 @@ function options() {
         render()
       }) +
       '</div><div class="row wrap" style="margin:20px 0">' +
-      hot('Instalar y jugar sin conexión',()=>go('app')) +btn('Controles', () => go('controls')) +
+      hot(installLabel,()=>go('app')) +btn('Controles', () => go('controls')) +
       btn('Trayectoria', () => go('profile')) +
       btn(sandbox?'Volver a campaña':'Sandbox · dinero ilimitado',()=>{toggleSandbox();sound();go('garage');notice(sandbox?'Sandbox · Partida independiente':'Campaña restaurada')})+
       '</div><h2>Partida local</h2><p>El navegador guarda tu progreso automáticamente en este dispositivo.</p><div class="row">' +

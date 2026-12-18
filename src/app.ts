@@ -243,3 +243,12 @@ export function appPage(render: () => void) {
       '</div>',
   )
 }
+
+export const installLabel = 'Instalar y jugar sin conexión'
+export function exportData(filename: string, content: string, image = false) {
+  const link = document.createElement('a')
+  link.download = filename
+  link.href = image ? content : URL.createObjectURL(new Blob([content], { type: 'application/json' }))
+  link.click()
+  if (!image) setTimeout(() => URL.revokeObjectURL(link.href), 3000)
+}

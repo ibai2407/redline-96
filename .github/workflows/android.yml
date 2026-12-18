@@ -1,0 +1,77 @@
+name: Android APK and Play bundle
+on:
+  push:
+    branches: [android-release]
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/verify-android.mjs'
+      - 'package*.json'
+      - 'play.html'
+      - 'vite.config.ts'
+      - 'capacitor.config.ts'
+      - '.github/workflows/android.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'ibai2407/redline-96' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      ANDROID_VERSION_CODE: ${{ github.run_number }}
+      ANDROID_VERSION_NAME: 0.96.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile embedded game and verify relay and local assets
+        run: |
+          npm ci --no-fund --no-audit
+          npm run android:sync
+          node tests/physics.mjs
+          node tests/engine-model.mjs
+          node tests/relay-retry.mjs
+      - name: Install Android SDK components
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;37.0.0"
+      - name: Assemble installable preview and unsigned Play bundle
+        working-directory: android
+        run: ./gradlew --no-daemon --max-workers=2 :app:assemblePreview :app:bundleRelease
+      - name: Verify signature, package identifiers and embedded files
+        run: |
+          cp android/app/build/outputs/apk/preview/app-preview.apk REDLINE-96.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab REDLINE-96-unsigned.aab
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/apksigner" verify --verbose REDLINE-96.apk
+          "$tools/aapt" dump badging REDLINE-96.apk > manifest.txt
+          grep -F "package: name='com.urdibai.redline96.preview'" manifest.txt
+          grep -F "sdkVersion:'26'" manifest.txt
+          grep -F "targetSdkVersion:'37'" manifest.txt
+          python3 scripts/check-android-package.py
+          sha256sum REDLINE-96.apk > REDLINE-96.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: play-unsigned-${{ github.run_number }}
+          path: REDLINE-96-unsigned.aab
+          if-no-files-found: error
+          retention-days: 3
+      - name: Publish only the verified Android preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="android-preview-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" REDLINE-96.apk REDLINE-96.apk.sha256 \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "REDLINE / 96 · Android $ANDROID_VERSION_NAME" \
+            --notes "Versión experimental para Android 8 o posterior. Firma de pruebas temporal. Exporta la partida desde Ajustes antes de desinstalar o cambiar de compilación. Código $GITHUB_SHA."

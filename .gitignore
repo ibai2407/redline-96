@@ -1,3 +1,10 @@
 node_modules
 dist
 screenshots
+
+# Local Android signing material and build outputs
+*.keystore
+*.jks
+*.apk
+*.aab
+*.apk.sha256

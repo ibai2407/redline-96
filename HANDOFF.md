@@ -14,3 +14,6 @@ Pages verificado en 9c211fc, fuentes ec78a48, paquete 4ccffc6.
 2. Actualizar los archivos de progreso, hacer commit, subir a preview-urdibai y cotejar git ls-remote. Luego node scripts/stage-preview.mjs dist . local, npm run verify:preview, git add preview y node scripts/verify-preview.mjs preview --index. Crear y subir el commit de paquete a preview-urdibai y comprobar SHA.
 3. Crear un worktree limpio separado con git worktree add --detach RUTA origin/main. Desde la rama de desarrollo ejecutar node scripts/stage-preview.mjs preview RUTA origin/preview-urdibai. En RUTA preparar exclusivamente preview/, revisar diff e integridad del índice y subir ese commit a main. Si hay avances remotos detener la publicación y cotejarlos. No usar force push.
 4. Verificar los bytes publicados con node scripts/check-pages.mjs tras propagación. Registrar fuente, paquete y publicación. Revisar la consola del navegador, la persistencia y el modo sin red. No confundir la descarga de la raíz con la demo.
+
+## Rama Android
+android-release deriva de 38f7bd2. Ver ANDROID.md y .github/workflows/android.yml. Siguiente paso, verificar la compilación, firma, APK en Releases y AAB de la ejecución. Nunca enviar el paquete nativo a Pages.
