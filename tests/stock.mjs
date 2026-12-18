@@ -1,14 +1,14 @@
 import { chromium, webkit } from 'playwright'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 const kind = process.argv[2] || 'chromium'
 const browser = await { chromium, webkit }[kind].launch({
   executablePath:
-    process.env.BROWSER_PATH || (kind === 'chromium' ? process.env.CHROME || '/usr/bin/chromium' : undefined),
+    process.env.BROWSER_PATH || (kind === 'chromium' ? process.env.CHROME || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined) : undefined),
 })
 const url = process.env.URL || 'http://localhost:5194/'
 const key =
-  process.env.SAVE_KEY || (url.includes('/preview/') ? 'redline96.preview.urdibai.1' : 'redline96.urdibai.1')
+  process.env.SAVE_KEY || ((url.includes('/preview/')) ? 'redline96.preview.urdibai.1' : 'redline96.urdibai.1')
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
@@ -35,7 +35,7 @@ try {
   await tap(/Usada al/)
   await tap('Swaps')
   await tap('Tienda')
-  assert.equal(await page.locator('.stock .list button').count(), 20)
+  assert.equal(await page.locator('.stock .list button').count(), 34)
   await tap(/BMW M43/)
   await tap(/Comprar suelto/)
   let state = await read()
@@ -109,6 +109,21 @@ try {
   assert.equal(state.spares.length, 0)
   assert.equal(state.owned[0].parts.intake, 1)
   assert.equal(state.motors[0].parts.intake, 2)
+  await tap('Comprar pieza')
+  await tap('Ocasión')
+  await tap(/^Admisión/)
+  await shot('ocasion')
+  const cash = state.money
+  await tap(/^Guardar pieza/)
+  assert.equal((await read()).spares[0].used, 20)
+  assert.equal((await read()).money, cash - 151)
+  await tap(/^Restaurar ·/)
+  assert.equal((await read()).spares[0].used, 0)
+  assert.equal((await read()).money, cash - 151 - 176)
+  await tap(/^Vender ·/)
+  state = await read()
+  assert.equal(state.money, cash - 151 - 176 + 169)
+  assert.equal(state.spares.length, 0)
   await tap('Volver')
   await tap('Ajustes')
   await tap(/^Sandbox/)
@@ -116,7 +131,11 @@ try {
   await tap('Swaps')
   await tap('Tienda')
   await tap(/1.9 TDI/)
-  await tap(/Usado/)
+  await tap(/^Usado/)
+  assert.equal((await read(true)).motors.length, 0)
+  await page.getByText(/Cigüeñal al 72/).waitFor()
+  await shot('usado')
+  await tap(/^Comprar usado/)
   assert.equal(await page.getByRole('button', { name: /Montar/ }).count(), 0)
   await tap('Revisar')
   assert.equal((await read(true)).motors[0].wear.crank, 72)
@@ -167,7 +186,7 @@ try {
   assert.deepEqual(errors, [])
   console.log(
     kind,
-    '20 motores, compra, preparación, intercambio reversible, cobros, desgaste, compatibilidad, revisión individual y reconstrucción, recambios, reventa y avería de biturbo OK',
+    '34 motores, compra, preparación, intercambio reversible, cobros, desgaste, compatibilidad, revisión individual y reconstrucción, recambios, reventa y avería de biturbo OK',
   )
 } catch (e) {
   console.error(e, errors, await page.locator('#ui').innerText())

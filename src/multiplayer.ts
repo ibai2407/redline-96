@@ -1,4 +1,4 @@
-import { stats, cars } from './physics'
+import { stats, cars, category } from './physics'
 import { p, notice, current, createCar, parse } from './state'
 import { btn, hot, panel, tabs } from './ui'
 import { drawCar } from './sprite'
@@ -392,7 +392,13 @@ function launch(data: RaceData, kind: 'local' | 'online' | 'watch' | 'ghost', id
       frame(dt, input) {
         if (!watching) return
         if (online && performance.now() - lastPacket > 13000) {
-          leaveMultiplayer()
+          watching = false
+          reset()
+          result = undefined
+          if (room?.state === 'connected' && room.host) {
+            guestCar = undefined
+            sendSetup()
+          }
           route('multi')
           notice('Se perdió la sincronía. Manga anulada.')
           return
@@ -494,7 +500,7 @@ function driverCard(c: Car, i: number, showResult?: Result) {
        })
      : ''
  }</div>
- <div class="mp-stats">${s.hp} CV · ${s.nm} Nm · ${s.kg} kg · ${s.boost.toFixed(2)} bar</div>
+ <div class="mp-stats">${s.hp} CV · ${s.nm} Nm · ${s.kg} kg · ${s.boost.toFixed(2)} bar · Clase ${category(s)} (${Math.round((s.hp * 1000) / s.kg)} CV/t)</div>
  ${
    showResult
      ? '<div class="split"><h2>' +

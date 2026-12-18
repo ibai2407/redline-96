@@ -1,16 +1,17 @@
 # Hoja de ruta de REDLINE / 96
 
 ## P0 · Versión instalable y estabilidad
-- Validar instalación y actualización sin pérdida de partidas en una subruta HTTPS de Pages. Verificar los recursos de carga diferida sin conexión y los duelos con conexiones reales.
-- Probar en iPhone, Android y PC físicos, incluida gestión de espacio, audio tras bloqueo, gestos, mandos, rotación y coste térmico. Las pruebas emuladas no cubren estos riesgos.
+- Validación emulada de instalación, actualización, integridad SHA-256, recuperación de archivos dañados y subruta completada (`tests/update.mjs`, `tests/pwa.mjs`). Pendiente validar en iPhone, Android y PC físicos (gestión de espacio, audio tras bloqueo, gestos, mandos, rotación y coste térmico).
+- Validada la recuperación de sala tras corte en carrera en pruebas automatizadas contra el servidor WebSocket (`DROP=1`, `DROP_DURING_RACE=1`, `GUEST_DELAY_MS=60..80`). Pendiente validar en conexiones reales entre operadores independientes.
 - Comprobar migración de partidas de Salitre, diagnóstico de fallos y recuperación de copias.
 - Conservar la campaña, la economía, el mundo y todas las carreras durante el desarrollo. Revisar rendimiento con cada lote.
 
 ## P1 · Taller, conducción y narrativa
-- Validar el nuevo almacén de recambios. Ampliar preparación de motores, compatibilidad de montaje y servicio por componente.
-- Revisar curvas, relaciones y tiempos por disciplina con datos contrastados. Profundizar en componentes individuales, durabilidad y geometría de suspensión.
-- Consolidar 43 perfiles y aperturas, editor de vinilos, foto, interiores, cinemáticas y vistas adicionales. Validar proporciones contra referencias.
-- Refinar modelos 3D por código de motor, accesorios, sincronización del sonido sintetizado y opciones de rendimiento. Ampliar el diagnóstico y la reparación con desmontaje.
+- Consolidado el diagnóstico de 18 sistemas, 30 motores donantes en cuadrícula visual y despiece completo 3D en `desarrollo-urdibai`. Sigue abierta la ampliación de perfiles por coche y audio por arquitectura.
+- Consolidados 58 perfiles con aperturas, soporte i5 en 3D/audio y capacidad de garaje hasta 70 plazas; sigue abierta la ampliación progresiva hacia 100 vehículos con interior/vinilos.
+- Físicas de carga aerodinámica, presión de goma y respuesta de compresor mejoradas; continuar afinando consumo, suspensión en trazado y trazados de circuito/montaña.
+- Consolidados 70 vehículos reales (75 plazas de garaje), 34 motores donantes, 50 etapas validadas y servidor WebSocket endurecido; continuar hacia 100+ coches y ampliar trazados de circuito/montaña.
+- Probar manualmente en dispositivos físicos iPhone/Android antes de publicar en GitHub Pages (`main/preview/` y posterior paso a estable tras autorización).
 - Verificar las 50 etapas y ramificaciones de Urdibai de principio a fin. Ampliar personajes, retratos, llamadas y calendario. Validar los 100 encargos secundarios escritos y la navegación paginada, ampliar secretos y contenido posterior al final.
 - Añadir más regiones, navegación, tráfico y actividades. Extender drift, montaña, circuito, frenada, velocidad y campeonatos con reglamentos, trazados, rivales y telemetría.
 - Progresión económica del taller propio, almacén de piezas sueltas, negociación y trabajo para clientes. Incorporar vehículos económicos documentados tras las revisiones artísticas.
@@ -18,3 +19,7 @@
 ## P2 · Red
 - Validar salas entre operadores y dispositivos. Ampliar el servidor WebSocket actual con validación autoritativa, autenticación y clasificación global. Mantener el modo individual sin dependencias de conexión.
 - Planificar clubes, torneos, comercio, reuniones y sincronización de partidas únicamente cuando exista infraestructura fiable. Sin publicidad, pagos ni servicios contratados.
+
+## Urdibai · Demo
+- Base integrada y compilada en preview-urdibai. Comprobar la publicación limitada a /preview/, incluidos los módulos 3D.
+- Siguiente bloque de navegación horizontal, selección visual y configuración real por modo. Después, catálogo de motores, detalle técnico, revisión de mecánica y carrocerías por modelo.

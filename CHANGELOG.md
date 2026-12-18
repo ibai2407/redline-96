@@ -28,3 +28,41 @@
 - 100 encargos locales con filtros de estado, desbloqueo por capítulo y recompensas no repetibles.
 
 - Panel de encargos con progreso, páginas, listos para cobrar y próximos desbloqueos; validación del cobro en el estado vigente. Protección de presupuestos y compras de equipo del taller.
+
+## 15 de diciembre · Recuperación PWA y duelos en línea
+- **Comprobar** verifica actualizaciones reales de `sw.js` en paralelo a la reparación de la caché, valida SHA-256 al comprobar el paquete y descarta cachés incompletas si falla una descarga.
+- Al perder la sincronía durante un duelo online, la sala permanece abierta para que el invitado pueda reconectar con el mismo código tras recuperarse la red.
+- Añadido `npm run build:preview` con aislamiento de claves en tiempo de compilación y compatibilidad multiplataforma en los lanzadores de pruebas Playwright.
+
+## Bloque 2 · Mecánica avanzada y swaps (local)
+- Diagnóstico ampliado a 18 sistemas (`gasket`, `timing`, `head`, `block`) con impacto físico directo en compresión, refrigeración, riesgo y corte de rpm.
+- Catálogo ampliado de 20 a 30 motores donantes con masa real diferenciada para rotativos y bóxer.
+- Laboratorio 3D con junta de culata, distribución, enfriador de aceite, compresor Roots animado, botón **VACIAR** y telemetría viva de temperatura y aceite.
+- Tienda de swaps rediseñada en tarjetas visuales con ilustración SVG por motor y ficha técnica comparativa.
+
+## Bloque 3 · Catálogo a 58 coches, arquitectura i5, físicas y audio (local)
+- 15 nuevos vehículos reales documentados con sus perfiles pixel art por capas, aperturas animadas y colores de serie (`finishes`).
+- Soporte completo de motores 5 cilindros en línea (`i5`) en simulación, SVG del taller, modelo 3D con cigüeñal calado a 72° y síntesis de escape.
+- Físicas de carrera ampliadas con carga aerodinámica cuadrática, respuesta directa de compresor mecánico (`polo` G40 y kit Roots) y efecto de presión en rodadura/temperatura.
+- Audio procedural con silbido de compresor volumétrico, alzada de leva en altas rpm, burbujeos de escape y rateo por desgaste de junta o distribución.
+- Capacidad máxima del garaje ampliada de 50 a 70 plazas para dar cabida a todo el catálogo.
+
+## Bloque 4 · Historia (50 etapas), copas por categoría, Costa de Lur y restauración (local)
+- Nueva prueba integral `tests/story-50.mjs` que valida Salitre (1–5) + las 45 órdenes completas en ambas ramas finales.
+- Añadido rival **Adaptado** y **Copa por Categoría (`Clase D..S`)** con coronas persistentes en `src/career.ts`.
+- Mundo abierto ampliado (`src/world.ts`) con **Sprint al Muelle**, **Mirador (Subida al Faro)**, **Varadero** de asistencia costera y más tráfico.
+- Reequilibrio anti-exploit de compraventa/restauración en `src/workshop.ts` y 3.er nivel de equipamiento (**Elevador**, 30 % ahorro) en `src/clients.ts`.
+
+## Bloque 5 · 70 coches, 34 swaps y endurecimiento online (local)
+- 12 nuevos vehículos documentados (`2002`, `omega`, `scirocco`, `rs2`, `ibiza6l`, `focus`, `405`, `r21`, `crx`, `300zx`, `mr2`, `e500`) con perfiles pixel art propios, capós/portones y soporte diésel `BPX`.
+- 4 nuevos donantes (`bpx`, `s38`, `rr`, `m119` -> 34 swaps) y ampliación de capacidad máxima del garaje/almacén a 75 plazas.
+- `online-server`: limpieza automática de salas inactivas, validación de tramas y métricas en `/health`, más vista previa de clase/`CV/t` en `src/multiplayer.ts`.
+
+## Gemini · Revisión de publicación
+- Restaurados código, commits locales y demo de Gemini. Corregida la integridad del manifiesto en Git y protegido el paquete estático frente a conversiones de fin de línea. Añadidas verificaciones reproducibles de hashes y del protocolo de caché.
+- Separadas las partidas y marcas de Gemini de la versión estable y de la beta previa.
+
+- Corregida la dependencia del visor 3D en la edición Gemini; recuperación de carga online y offline mediante módulo puente y caché versionada.
+
+## Urdibai · Base recuperada
+- Integración de los 70 vehículos, 34 donantes, historia de 50 etapas, taller y mundo ampliados. Vite aísla los datos de preview antes de calcular los nombres de módulos y la caché. El CI comprueba la compilación sin reescribir fuentes ni publicar automáticamente.

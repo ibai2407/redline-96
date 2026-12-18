@@ -1,6 +1,7 @@
 import { chromium } from 'playwright'
+import { existsSync } from 'node:fs'
 const b = await chromium.launch({
-  executablePath: process.env.CHROME || '/usr/bin/chromium',
+  executablePath: process.env.CHROME || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
   args: ['--no-sandbox'],
 })
 const p = await b.newPage({ viewport: { width: 1366, height: 768 } })

@@ -41,7 +41,10 @@ async function restore(){
 function prepare(){
  return job??=(restore().finally(()=>{job=undefined}))
 }
-self.addEventListener('install', event => event.waitUntil(prepare()))
+self.addEventListener('install', event => event.waitUntil((async()=>{
+ const existed=await caches.has(version)
+ try{await prepare()}catch(err){if(!existed)await caches.delete(version).catch(()=>{});throw err}
+})()))
 self.addEventListener('activate', event => event.waitUntil((async()=>{
  const keys=await caches.keys()
  await Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==version).map(k=>caches.delete(k)))
@@ -69,8 +72,11 @@ self.addEventListener('message',event=>{
   let ok=false
   try{
    if(event.data==='repair')await prepare()
-   const keys=new Set((await (await caches.open(version)).keys()).map(r=>r.url))
-   ok=[...urls.keys()].every(url=>keys.has(url))
+   const cache=await caches.open(version)
+   ok=true
+   for(const [url,hash] of urls){
+    if(!await matches(await cache.match(url),hash)){ok=false;break}
+   }
   }catch{}
   event.ports[0]?.postMessage({ok,version:version.slice(-8)})
  })())

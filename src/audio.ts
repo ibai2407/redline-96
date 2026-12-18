@@ -15,6 +15,12 @@ interface Voice {
 const voices: Record<string, Voice> = {
   i4: { pulses: [1, 0.84, 0.92, 0.8], delays: [0, 0.04, 0, -0.02], brightness: 1.12, growl: 0.6 },
   boxer: { pulses: [1, 0.76, 0.9, 0.8], delays: [0, 0.26, -0.05, 0.18], brightness: 0.9, growl: 0.85 },
+  i5: {
+    pulses: [1, 0.72, 0.96, 0.68, 0.88],
+    delays: [0, 0.08, -0.04, 0.11, -0.02],
+    brightness: 1.06,
+    growl: 0.79,
+  },
   i6: {
     pulses: [1, 0.9, 1, 0.91, 0.94, 0.9],
     delays: [0, 0.014, -0.01, 0, 0, 0.014],
@@ -41,15 +47,16 @@ const voices: Record<string, Voice> = {
 function timbre(sound:string,car?:Car){
  const source=car?.swap?swaps.find(m=>m.id===car.swap):cars.find(m=>m.id===car?.id)
  const id=source?.engine||sound, base=voices[sound]||voices.i4
- const diesel=/ASZ|M57/.test(id)
+ const diesel=/ASZ|M57|BPX/.test(id)
  const cc=source?.cc||2000
  const displacement=Math.sqrt(cc/2500)
- const bank=/2JZ|1JZ|RB26/.test(id)?1.16:/M52|M54/.test(id)?.87:/S50|S54/.test(id)?1.32:1
+ const vtec=/B16|B18|K20|K24|F20C|S50|S54|S38/.test(id)
+ const bank=/2JZ|1JZ|RB26|S38/.test(id)?1.18:/M52|M54|M104/.test(id)?.91:/S50|S54|F20C/.test(id)?1.32:/C20XE|F7R|XU10|XU9|TU2|KR/.test(id)?1.14:1
  const tone=Array.from(id).reduce((n,c)=>(n*11+c.charCodeAt(0))%37,1)/36
  const voice={brightness:base.brightness*bank*(.9+.2*tone)*(diesel?.8:1),growl:base.growl*displacement*(diesel?1.26:1),
    pulses:base.pulses.map((x,i)=>x*(1+.11*Math.cos(i*1.7+tone*6))),
    delays:base.delays.map((x,i)=>x+.022*Math.sin(i+tone*5)*(diesel?2:1))}
- return {voice,diesel,cc,bank,tone}
+ return {voice,diesel,cc,bank,tone,vtec}
 }
 const signatures=new Map<string,ReturnType<typeof timbre>>()
 
@@ -224,17 +231,19 @@ class Mixer {
     const [ex, body, intake, spool, air, mechanical] = this.motorBank
     const key=car?.swap||car?.id||sound
     if(!signatures.has(key))signatures.set(key,timbre(sound,car))
-    const {voice,diesel,cc,bank,tone}=signatures.get(key)!
-    const intakeMod=(car?.parts.intake||0)+(car?.parts.filter||0)*.4
+    const {voice,diesel,cc,bank,tone,vtec}=signatures.get(key)!
+    const intakeMod=(car?.parts.intake||0)+(car?.parts.filter||0)*.4+(car?.parts.cams||0)*.35
+    const blower=!!(car?.parts.supercharger||car?.id==='polo')&&!car?.parts.turbo&&!car?.parts.twin
     const fault=Math.max(0,...Object.values(car?.wear||{}).map(v=>(v-50)/50))
+    const timingWear=Math.max(0,((car?.wear?.timing||0)-45)/55,((car?.wear?.gasket||0)-45)/55)
     const cut=!!car&&rpm>car.tune.limit*.992&&load>.45
-    if((diesel||fault||cut)&&now>this.nextKnock){
-      this.note('noise',fault?1750:800,.04+.18*fault+(cut?.11:0),.066,now,360)
-      if(fault>.45)this.note('triangle',180,.09*fault,.043,now,66)
+    if((diesel||fault||cut||timingWear>.2)&&now>this.nextKnock){
+      this.note('noise',fault||timingWear?1650:800,.04+.16*Math.max(fault,timingWear)+(cut?.11:0),.066,now,340)
+      if(fault>.45||timingWear>.35)this.note('triangle',170,.09*Math.max(fault,timingWear),.045,now,64)
       this.nextKnock=now+Math.max(.038,60/rpm)
     }
     const gate=cut?.6+.37*Math.sin(now*93):1
-    ex.filter.Q.value=.4+tone*.95+exhaust*.12
+    ex.filter.Q.value=.4+tone*.95+exhaust*.12+(vtec&&rpm>5800?.35:0)
     intake.filter.Q.value=1.2+intakeMod*.28
     body.filter.frequency.value=310+180*tone+cc*.04
     const pipe = ex.source as OscillatorNode
@@ -245,14 +254,15 @@ class Mixer {
     }
     const accel = clamp(load)*gate
     const speed = clamp((rpm - 800) / 7000)
+    const camKick = (vtec || (car?.parts.cams || 0) > 0) && rpm > 5600 ? clamp((rpm - 5600) / 1400) : 0
     const flow = clamp(boost / 1.6)
     const open = clamp(exhaust / 3)
-    const jitter = 1 + (.018*fault+(diesel?.005:0)+0.003 + (1 - speed) * 0.006) * Math.sin(37 * now)
+    const jitter = 1 + (.018*Math.max(fault,timingWear)+(diesel?.005:0)+0.003 + (1 - speed) * 0.006) * Math.sin(37 * now)
     const hz = Math.max(4, rpm / 120) * jitter
     const lag = now - this.rev > 0.2 ? 0.003 : 0.02
     follow(pipe.frequency, hz, now, lag)
-    follow(ex.level, 0.17 + accel * 0.21 + speed * 0.065 + open * 0.055, now)
-    follow(ex.filter.frequency, voice.brightness * (310 + 1450 * speed + 1200 * accel + open * 1600), now)
+    follow(ex.level, 0.17 + accel * 0.21 + speed * 0.065 + open * 0.055 + camKick * 0.04, now)
+    follow(ex.filter.frequency, voice.brightness * (310 + 1450 * speed + 1200 * accel + open * 1600 + camKick * 950), now)
     follow((body.source as OscillatorNode).frequency, hz * (diesel?1.997:2.003), now, lag)
     follow(body.level, (0.115 + 0.12 * accel + 0.04 * open) * voice.growl, now)
     // Los puertos de un rotativo producen un armónico agudo sostenido distinto
@@ -260,15 +270,23 @@ class Mixer {
     const rotary = sound === 'rotary'
     const order = rotary ? 15.981 : voice.pulses.length * 3.004
     follow((mechanical.source as OscillatorNode).frequency, hz * order, now, lag)
-    follow(mechanical.level, (0.014 + 0.034 * speed + 0.026 * accel) * (rotary ? 1.53 : 0.56), now)
-    follow(intake.filter.frequency, (220 + 880 * speed + 300 * accel+intakeMod*130)*bank, now)
-    follow(intake.level, 0.045 + (0.23+.065*intakeMod) * accel + 0.062 * speed, now)
-    follow((spool.source as OscillatorNode).frequency, 530 + 1550 * speed + 1300 * flow, now, 0.12)
-    follow(spool.level, 0.028 * flow, now, 0.08)
+    follow(mechanical.level, (0.014 + 0.034 * speed + 0.026 * accel) * (rotary ? 1.53 : 0.56 + 0.22 * camKick), now)
+    follow(intake.filter.frequency, (220 + 880 * speed + 300 * accel + intakeMod * 130 + camKick * 420)*bank, now)
+    follow(intake.level, 0.045 + (0.23+.065*intakeMod) * accel + 0.062 * speed + 0.045 * camKick, now)
+    follow(
+      (spool.source as OscillatorNode).frequency,
+      blower ? 340 + 2550 * speed + 550 * flow : 530 + 1550 * speed + 1300 * flow,
+      now,
+      blower ? 0.035 : 0.12,
+    )
+    follow(spool.level, blower ? (0.018 + 0.036 * accel) * (0.35 + speed) : 0.028 * flow, now, blower ? 0.03 : 0.08)
     follow(air.level, 0.064 * flow * accel, now)
     if (now - this.rev < 0.2 && accel < 0.25 && this.throttle > 0.55) {
-      if (this.pressure > 0.2) this.effect('blowoff')
-      if (!diesel&&(speed > 0.51 || (open > 0 && speed > 0.32))) this.effect('pop')
+      if (!blower && this.pressure > 0.2) this.effect('blowoff')
+      if (!diesel && (speed > 0.51 || (open > 0 && speed > 0.32))) {
+        this.effect('pop')
+        if (open >= 0.65 || (car?.parts.ecu || 0) >= 1) this.effect('crackle')
+      }
     }
     this.rev = now
     this.pressure = boost
@@ -300,6 +318,9 @@ class Mixer {
         n('noise', 540, 0.88, 0.18, t, 160)
         n('sine', 196, 0.49, 0.19, t, 51)
         n('noise', 1220, 0.27, 0.12, t + 0.088, 165)
+        return
+      case 'crackle':
+        for (let i = 0; i < 3; i++) n('noise', 980 - 190 * i, 0.24 - 0.04 * i, 0.07, t + 0.05 + i * 0.075, 290)
         return
       case 'blowoff':
         n('noise', 6800, 0.32, 0.67, t, 1300, this.effects, 0.05)

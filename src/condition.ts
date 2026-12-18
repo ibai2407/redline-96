@@ -17,6 +17,10 @@ const service: Record<string, [name: string, code: string, symptom: string, cost
   cams: ['Árboles de levas', 'R12', 'Menor llenado del cilindro', 510],
   pump: ['Bomba de combustible', 'R13', 'Caída de caudal en alta', 290],
   crank: ['Cigüeñal', 'R14', 'Régimen seguro reducido', 880],
+  gasket: ['Junta de culata', 'R15', 'Fuga de compresión y mezcla refrigerante', 640],
+  timing: ['Distribución', 'R16', 'Desfase de calado y riesgo mecánico', 580],
+  head: ['Culata y válvulas', 'R17', 'Pérdida de estanqueidad y flujo de válvulas', 790],
+  block: ['Bloque motor', 'R18', 'Holgura estructural y menor resistencia', 960],
 }
 export const componentIds = Object.keys(service)
 export const engineParts = [
@@ -29,6 +33,10 @@ export const engineParts = [
   'cams',
   'pump',
   'crank',
+  'gasket',
+  'timing',
+  'head',
+  'block',
 ]
 
 export function diagnosis(car: Car) {
@@ -37,7 +45,7 @@ export function diagnosis(car: Car) {
     .filter(
       (id) =>
         !(id === 'turbo' && s.boost === 0) &&
-        !(s.sound === 'rotary' && ['rods', 'pistons', 'cams'].includes(id)),
+        !(s.sound === 'rotary' && ['rods', 'pistons', 'cams', 'timing'].includes(id)),
     )
     .map((id) => {
       const [name, code, fault, price] = service[id]
@@ -108,4 +116,8 @@ export function wearAfterRace(car: Car, result: Result, meters = 402.336) {
   add('brakes', 0.44 * speed ** 2)
   add('pump', load * (0.2 + lean * 3) + s.risk)
   add('crank', load * 0.15 + over * 2.8 + heat * 0.3)
+  add('gasket', load * (0.14 + s.boost * 0.45 + lean * 2.5) + heat * 1.6 + 2 * s.risk)
+  if (s.sound !== 'rotary') add('timing', load * 0.16 + over * 2.2 + 0.8 * s.risk)
+  add('head', load * (0.14 + lean * 2) + over * 1.9 + heat * 0.8 + s.risk)
+  add('block', load * (0.1 + strain * 3.2) + heat * 0.6 + 2.2 * s.risk)
 }

@@ -30,3 +30,52 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 ## 14 de diciembre · Navegación de encargos y presupuestos
 - Encargos paginados (12), contador de progreso, filtros de listos y bloqueados; los listos se muestran primero. Validación de capítulo y cobro único desde el estado actual. No cambian los índices de guardado.
 - Los presupuestos de clientes se recalculan al entregar; callbacks antiguos no pueden duplicar compras de equipo ni modificar un encargo distinto. Regresión de desbloqueo y cobro añadida. Pendiente ejecución CI y validación visual antes de publicar.
+
+## 15 de diciembre · Actualizaciones PWA, estabilidad 3D y recuperación en carrera
+- Corregido el botón **Comprobar** en `src/app.ts` para buscar nuevas versiones de `sw.js` sin bloquear la reparación de la caché activa.
+- Reforzado `scripts/worker.js` para verificar SHA-256 en cada comprobación de integridad y limpiar cachés parciales cuando falla una actualización dañada.
+- Corregido el corte por pérdida de sincronía en carrera online (`src/multiplayer.ts` y `src/network.ts`): el anfitrión conserva la sala abierta y los 45 s de espera cubren el barrido del servidor WebSocket.
+- Ampliado `tests/update.mjs`, corregida la condición de carrera en `tests/engine-browser.mjs` y preparado `npm run build:preview` para generar `preview/` aislado sin tocar `src/`.
+
+## Bloque 2 · Mecánica avanzada, laboratorio 3D y tienda de swaps
+- Ampliado el diagnóstico y desgaste persistente de 14 a **18 sistemas** (`R15` junta de culata, `R16` distribución, `R17` culata/válvulas, `R18` bloque) afectando a flujo, compresión, refrigeración, régimen seguro y resistencia estructural.
+- Añadidos 10 motores donantes al catálogo (**30 swaps en total**): `b18c`, `f7r`, `z20let`, `4g63`, `ej20`, `n5e`, `m102`, `13b`, `asj` y `s62`, junto con cálculo de masa por arquitectura (rotativo 42 kg, bóxer 66 kg).
+- Mejorado el visor 3D (`src/engineModel.ts`, `src/engine3d.ts`): junta de culata y distribución inspeccionables por separado, conjunto enfriador de aceite, compresor volumétrico Roots con correa y polea, acción **VACIAR** para despiece completo y lecturas vivas de temperatura y presión de aceite.
+- Rediseñada la tienda de swaps en **cuadrícula visual de tarjetas** (`src/stock.ts`, `src/stock.css`) con ilustración vectorial por arquitectura, potencia, par, cilindrada, masa del motor, fiabilidad, ficha técnica de 6 métricas y compatibilidad con los coches del garaje.
+- Verificados en local (`dist/` servido por HTTP): compilación `tsc + vite`, `physics.mjs` (1326 combinaciones), `engine-model.mjs`, `stock.mjs` en Chromium y WebKit, `engine-browser.mjs software`, `economy.mjs` y `comparison.mjs`.
+
+## Bloque 3 · Vehículos, gráficos pixel art, físicas y sonido sintetizado
+- Ampliado el catálogo de **43 a 58 vehículos** documentados en `src/cars.json` (`BMW M5 E34`, `Opel Manta B GSi`, `VW Corrado VR6`, `VW Polo G40`, `Audi Ur-Quattro 20V`, `Audi TT 1.8T Quattro`, `SEAT Córdoba SX 16V`, `Ford Sierra RS Cosworth`, `Ford Fiesta XR2i 16V`, `Peugeot 306 GTI-6`, `Renault Mégane 2.0 16V`, `Honda S2000 AP1`, `Nissan 350Z Z33`, `Toyota Celica GT-Four` y `Mercedes-Benz C36 AMG`), ampliando el máximo de plazas del garaje de 50 a 70.
+- Añadidos **15 perfiles pixel art** originales y diferenciados (`src/profiles/bmw.ts`, `opel.ts`, `japan.ts`, `euro.ts`, `src/sprite.ts`), soporte generalizado de roadsters sin capota (`s2000`, `mx5`), bisagras de portón/capó en `lids` y protección contra coordenadas no finitas en `line()`.
+- Implementada arquitectura de **5 cilindros en línea (`i5`)** con orden de encendido real `1-2-4-5-3` (144°) en el visor 3D (`src/engineModel.ts`), masa en `src/physics.ts`, tarjeta SVG en `src/stock.ts` y síntesis acústica en `src/audio.ts`.
+- Refinada la física en pista (`src/race.ts`): carga aerodinámica progresiva dependiente de velocidad, reglaje de alerón y alerón estético, respuesta instantánea para compresor mecánico/G40 e influencia de la presión de neumáticos sobre rodadura y calentamiento.
+- Mejorada la síntesis Web Audio (`src/audio.ts`): silbido de compresor volumétrico proporcional al régimen, realce de distribución/VTEC a altas vueltas, petardeos y burbujeo en retención según escape/ECU y fallos de encendido por desgaste de junta o distribución.
+- Verificados: `npm run build`, `physics.mjs` (1796 combinaciones), `autovia-physics.mjs` (58 vehículos detenidos en tramo de seguridad), `engine-model.mjs` (58 vehículos y 30 donantes), `sprites.mjs` (58 modelos, 4988 variantes, `missing: []`, `dupes: []`, `hover: []`), `play.mjs`, `economy.mjs`, `garage.mjs`, `comparison.mjs`, `engine-browser.mjs software` y `stock.mjs`.
+
+## Bloque 4 · Campaña (50 etapas), carreras por clase, mundo abierto y restauración
+- Validación automatizada integral de las **50 etapas narrativas** (`tests/story-50.mjs`): 5 etapas de Salitre + 45 órdenes de capítulos 2–10 recorriendo ramas de decisión alternativas (`Puertas abiertas` y `La furgoneta`), entregas en Urdibai/Costa de Lur, prueba en banco (`dynoMatches`) y requisitos mecánicos.
+- Ampliado `src/career.ts`: rival dinámico **Adaptado** desde todo el catálogo de 58 coches según clase (`D..S`) y preparación, **Copa por Categoría (`Clase D..S`)** de 3 rondas con trofeos/coronas acumulables en **Marcas** y premios escalados sin romper la Copa Regional clásica.
+- Enriquecido el mundo abierto (`src/world.ts`): 3.ª actividad en el **Encuentro de Urdibai** (`[W] Sprint al Muelle · 34 s` punto a punto hasta Muelle 3), dos nuevos destinos activos en Costa de Lur (**Mirador · Subida al Faro** y **Varadero** con reparación/reserva de urgencia en ruta) y dos rutas de tráfico adicionales.
+- Reequilibrada la economía de restauración y negocio (`src/workshop.ts`, `src/clients.ts`): compras en **Desguace** al 42 % con desgaste mecánico real, prima de reventa tras restauración limpia hasta un máximo estricto del 85 % (sin margen de reventa especulativa desde Mercado nuevo) y 3.er nivel de equipamiento en **Negocio** (**Elevador · 1.600 €**, 30 % de ahorro).
+- Verificados: `npm run build`, `story-50.mjs`, `physics.mjs`, `routes.mjs`, `campaign.mjs`, `clients.mjs`, `play.mjs`, `economy.mjs` y `autovia.mjs`.
+
+## Bloque 5 · Catálogo a 70 vehículos, 34 swaps y endurecimiento multijugador
+- Ampliado el catálogo de **58 a 70 vehículos** (`BMW 2002 Turbo`, `Opel Lotus Omega`, `VW Scirocco II 16V`, `Audi RS2 Avant` I5 turbo, `SEAT Ibiza Cupra TDI` diésel `BPX`, `Ford Focus RS MK1`, `Peugeot 405 Mi16`, `Renault 21 Turbo`, `Honda CRX 1.6i-VT`, `Nissan 300ZX Z32 TT`, `Toyota MR2 Turbo SW20` con faros escamoteables y `Mercedes-Benz 500E` V8), ampliando el máximo del garaje y almacenamiento a **75 plazas**.
+- Incorporados 4 motores donantes adicionales (**34 swaps en total**): `bpx` (TDI 160 CV transversal), `s38` (340 CV), `rr` (Audi 20V I5 turbo) y `m119` (V8 326 CV), con soporte diésel `BPX` en física, audio y visor 3D.
+- Endurecido el servidor de salas (`online-server/hub.mjs`, `server.mjs`, `hub.test.mjs`) con validación de longitud mínima de paquete, expiración automática de salas inactivas y métricas en `/health`, además de comparativa de clase (`D..S`) y `CV/t` en sala (`src/multiplayer.ts`) y margen de espera realista en `tests/duels.mjs` para sondeos en vivo en Render.
+- Verificada la regresión completa en local (`dist/`): `physics.mjs` (2454 configuraciones), `autovia-physics.mjs` (70 vehículos), `engine-model.mjs` (70×34), `story-50.mjs`, `sprites.mjs` (70 modelos, 6020 variantes, `missing: []`, `dupes: []`, `hover: []`), `online-server` (2/2), todas las pruebas Playwright en Chromium y WebKit (17/17 en verde) y ambas pruebas online reales contra Render (`WebKit ↔ Chromium DROP=1` + `DROP_DURING_RACE=1`).
+
+## 15 de diciembre · Recuperación Gemini y revisión de publicación
+- Conservados los ocho commits locales de desarrollo de Gemini y el commit local de la demo. Rama Gemini independiente; paquete experimental de 70 vehículos y 34 donantes.
+- Corregida la discrepancia SHA-256 de manifest.json tras la conversión CRLF/LF de Git en Windows. `.gitattributes` protege los bytes de `preview/` y normaliza la fuente del manifiesto y del worker. Regenerado el identificador de caché del paquete.
+- Añadidos `scripts/verify-preview.mjs` y `tests/preview-package.mjs`: comprobación de hashes en el árbol de trabajo e índice/commit, guardado aislado, URL del servidor, corrupción y reparación de caché, rechazo de actualización dañada, reutilización de recursos y navegación offline simulada.
+- TypeScript 5.8.3 y pruebas del hub superadas; pruebas de física (2454 configuraciones), autovía (70 coches), modelos 3D (70×34), historia (50 etapas), rutas y clientes superadas usando un cargador TS de prueba alternativo. No se recompiló Vite: el archivo contiene bindings nativos de Windows, no Linux, y el entorno no puede descargar dependencias. Chromium bloqueó la navegación local; pendiente repetir las pruebas completas de navegador, PWA y Render en un entorno con acceso.
+- La demo Gemini utiliza claves de guardado exclusivas `redline96.gemini.*` y `r96.gemini.dyno.*` para convivir con la beta anterior; fuentes de compilación, pruebas y paquete estático actualizados. Se conserva la compilación original salvo las claves y los metadatos de identidad; las firmas del paquete se han recalculado.
+
+## Gemini · Corrección de carga del visor 3D
+- El módulo de Three.js conservaba una importación al nombre original del bundle tras aislar las claves de guardado de Gemini. Añadido un módulo puente que reexporta el mismo bundle activo (sin inicializar una segunda partida), incorporado al manifiesto SHA-256 y nueva versión de caché. El verificador comprueba imports relativos y la entrada HTML real. Se mantienen los modelos, la física y los guardados. Pendiente prueba física en iPhone.
+
+## Recuperación en preview-urdibai
+- Desde b8a514d se incorporan las fuentes y pruebas de dc0099b, incluidas las de 6de7c52. Se reconstruye desde TypeScript con las claves de la beta existente. Se comprueban los imports relativos del visor, sin renombrar paquetes compilados.
+- Pasan compilación, integridad de 25 recursos, recuperación PWA, 2454 configuraciones, 70 modelos, 34 donantes, 50 etapas, 100 encargos, rutas y pruebas del hub. Chromium con y sin WebGL y WebKit con WebGL pasan diagnóstico y reparación. La prueba espera la rotación real del lienzo antes de tocar.
+- El RAR mencionado no está disponible en el entorno. Pendiente cotejar cambios ajenos a GitHub.

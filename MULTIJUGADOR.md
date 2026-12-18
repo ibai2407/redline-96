@@ -46,3 +46,25 @@ URL=http://localhost:3000/ OFFLINE=1 node tests/duels.mjs
 ```
 
 `DROP=1` interrumpe la red del invitado en la sala y comprueba la recuperación del clima y los dos vehículos. `MOBILE=1` cambia las dimensiones de pantalla durante la sesión y utiliza gas táctil en Chromium. La emulación no prueba la cobertura, el cambio de antena o el consumo en un teléfono físico.
+
+### Pruebas entre navegadores y con redes desiguales
+
+`BROWSER` elige el motor de J1 y `GUEST_BROWSER` el de J2. Por defecto ambos usan Chromium. También se admiten `webkit` y `firefox` instalados en Playwright. `CHROME` y `WEBKIT` permiten indicar rutas alternativas a los ejecutables.
+
+```sh
+# J1 en WebKit y J2 en Chromium, con cambio de orientación y recuperación de la sala
+URL=https://ibai2407.github.io/redline-96/preview/ FRONT_DIR=dist \
+  BROWSER=webkit GUEST_BROWSER=chromium MOBILE=1 DROP=1 GUEST_DELAY_MS=80 \
+  node tests/duels.mjs online
+
+# Cortar la conexión del invitado durante una manga y comprobar que se anula
+URL=https://ibai2407.github.io/redline-96/preview/ FRONT_DIR=dist \
+  MOBILE=1 DROP_DURING_RACE=1 GUEST_DELAY_MS=60 node tests/duels.mjs online
+```
+
+- El segundo cliente retrasa cada envío en los milisegundos indicados en `GUEST_DELAY_MS`. La prueba cuenta los mensajes retrasados. Cada sala, emparejamiento, trama de entrada y resultado sigue pasando por el WebSocket de Render.
+- Los dos clientes utilizan perfiles de navegador distintos en un mismo equipo. El modo móvil toca los menús y la parrilla. Para mantener el acelerador pisado, Chromium usa una pulsación táctil prolongada, WebKit y Firefox usan teclado.
+- `DROP_DURING_RACE` corta la conexión al encenderse el verde. Comprueba que se recuperan los ajustes y que el historial permanece intacto. Luego se inicia una manga nueva.
+- La prueba local en Chromium también mantiene un dedo sobre el lienzo durante una transición al garaje. Comprueba que el audio está activo, que al levantar el dedo no se pulsa accidentalmente otro botón y que los controles siguen respondiendo.
+- La sala privada (`RoomHub`) valida longitudes de paquete, limita ráfagas y expira automáticamente salas en espera inactivas. El punto `/health` informa del número de salas y clientes activos, y las tarjetas de sala muestran la categoría (`D..S`) y relación peso/potencia (`CV/t`) de cada vehículo antes de salir.
+- Faltan verificaciones en teléfonos físicos con dos operadores independientes, conmutación WiFi/4G/5G y gestión de energía de iOS y Android.

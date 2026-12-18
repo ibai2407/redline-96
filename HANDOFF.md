@@ -1,0 +1,4 @@
+# Entrega de REDLINE / 96
+Estado y siguiente acción en [NEXT_SESSION.md](NEXT_SESSION.md). Rama preview-urdibai, último punto anterior b8a514d. Integración de dc0099b verificada en pruebas locales. Falta publicar y comprobar la demo. Resolver el identificador de esta revisión con git rev-parse HEAD. Detalles de pruebas en PROGRESS.md.
+
+Para publicar desde la raíz de preview-urdibai tras compilar, probar, subir y comprobar el commit fuente, ejecutar node scripts/stage-preview.mjs dist . local con el árbol limpio. Comprobar npm run verify:preview y el índice con node scripts/verify-preview.mjs preview --index. Subir el paquete a preview-urdibai. En un worktree limpio separado y desacoplado de origin/main, preparar solo preview/ mediante node scripts/stage-preview.mjs preview RUTA_WORKTREE HEAD. Comprobar el diff, los hashes y que ningún otro directorio cambia antes de publicar solo esa carpeta y leer deployment-info.json en Pages.

@@ -386,7 +386,7 @@ export function step(
   r.rpm = Math.min(s.limit, r.rpm)
   const spool = fed ? boostAt(s, r.rpm) : 0
   const lag = fed
-    ? p.supercharger
+    ? p.supercharger || r.car.id === 'polo'
       ? 0.02
       : (0.19 + 0.21 * s.boost) * (p.twin ? 0.59 : 1)
     : 0.12 + 0.08 * (p.blowoff || 0)
@@ -416,12 +416,19 @@ export function step(
       : s.drive === 'RWD'
         ? 1 - (s.frontLoad ?? 0.48) + transfer
         : 0.95
+  const downforce =
+    0.5 *
+    1.225 *
+    (0.05 + Math.max(0, ((car.tune.aero ?? 50) - 50) / 50) * 0.24 + (car.look?.wing || 0) * 0.08) *
+    r.v *
+    r.v
   const grip = clamp(1 - Math.abs(r.tyre - 67) * 0.0057, 0.58, 1)
-  const traction = s.kg * 9.81 * driven * s.grip * grip * (rain ? 0.77 : 1)
+  const traction = (s.kg * 9.81 * driven + downforce * driven) * s.grip * grip * (rain ? 0.77 : 1)
   // Extra wheel speed means smoke, heat and reduced friction past peak grip.
   r.slip += (clamp(force / traction - 1, 0, 1) - r.slip) * dt * 13
   const tractionForce = Math.min(force, traction * (1 - r.slip * 0.19))
-  const rolling = s.kg * 0.014 * 9.81
+  const pFactor = (2.2 / Math.max(1.2, car.tune.pressure || 2.2)) ** 0.35
+  const rolling = s.kg * 0.014 * 9.81 * pFactor
   const drag = 0.5 * 1.225 * s.cd * 2.03 * r.v * r.v
   const brake = !gas && coupled ? Math.min(r.v * 110, ratio * 45) : 0
   const a = (tractionForce - drag - rolling - brake) / (s.kg * 1.045)
@@ -430,7 +437,7 @@ export function step(
   if (coupled && fed && linked < launch)
     r.wear += (dt * (1 - linked / launch) * 3) / (1 + 0.5 * (p.clutch || 0))
   r.turn += dt * (r.v / radius + r.slip * 38)
-  r.tyre += dt * (r.slip * 15 + r.v * 0.018 - (r.tyre - 27) * (rain ? 0.04 : 0.02))
+  r.tyre += dt * (r.slip * 15 + r.v * 0.018 * pFactor - (r.tyre - 27) * (rain ? 0.04 : 0.02))
   r.x += dt * (r.v + prev) * 0.5
   r.top = Math.max(r.top, r.v)
   return feedback

@@ -1,10 +1,10 @@
 import {chromium,webkit} from 'playwright'
 import assert from 'node:assert/strict'
-import {mkdirSync} from 'node:fs'
+import {mkdirSync,existsSync} from 'node:fs'
 const root=process.env.URL||'http://localhost:3000/'
-const key=root.includes('/preview/')?'redline96.preview.urdibai.1':'redline96.urdibai.1'
+const key=(root.includes('/preview/'))?'redline96.preview.urdibai.1':'redline96.urdibai.1'
 const kind=process.argv[2]||'chromium'
-const browser=await ({chromium,webkit}[kind]).launch({executablePath:process.env.BROWSER_PATH||(kind==='chromium'?'/usr/bin/chromium':undefined)})
+const browser=await ({chromium,webkit}[kind]).launch({executablePath:process.env.BROWSER_PATH||(kind==='chromium'&&existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)})
 const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true})
 const failures=[]
 p.on('pageerror',e=>failures.push(e.message))

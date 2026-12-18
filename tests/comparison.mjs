@@ -1,9 +1,9 @@
 import { chromium, webkit, firefox } from 'playwright'
 import assert from 'node:assert/strict'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, existsSync } from 'node:fs'
 
 const kind=process.argv[2]||'chromium'
-const browser=await ({chromium,webkit,firefox}[kind]).launch({headless:true,executablePath:process.env.BROWSER_PATH||process.env.CHROME||(kind==='chromium'?'/usr/bin/chromium':undefined)})
+const browser=await ({chromium,webkit,firefox}[kind]).launch({headless:true,executablePath:process.env.BROWSER_PATH||process.env.CHROME||(kind==='chromium'&&existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)})
 const phone={width:390,height:844},wide={width:844,height:390}
 const page=await browser.newPage({viewport:phone,hasTouch:true,isMobile:kind!=='firefox'})
 const errors=[]

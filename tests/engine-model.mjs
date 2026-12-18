@@ -8,7 +8,7 @@ try {
  const {cars,swaps,baseTune,parts}=await server.ssrLoadModule('/src/physics.ts')
  const {powerplant}=await server.ssrLoadModule('/src/engineModel.ts')
  const unit=(id,swap='',parts={})=>powerplant({id,swap,tune:baseTune(id,swap),parts,damage:0})
- const count={i4:4,boxer:4,v6:6,i6:6,v8:8,rotary:2}
+ const count={i4:4,i5:5,boxer:4,v6:6,i6:6,v8:8,rotary:2}
  for(const spec of [...cars,...swaps]){
    const m=cars.includes(spec)?unit(spec.id):unit('e30',spec.id)
    assert.equal(new Set(m.pieces.map(p=>p.node.material)).size,m.pieces.length,'El resaltado debe pertenecer a la pieza seleccionada')
@@ -49,7 +49,10 @@ try {
    m.dispose()
  }
  const full=unit('e30','',Object.fromEntries(parts.map(p=>[p.id,3])))
- for(const id of ['exhaust','filter','wastegate','blowoff','intercooler','radiator','nitro','ecu'])assert.ok(full.pieces.some(p=>p.id===id),id)
+ for(const id of ['exhaust','filter','wastegate','blowoff','intercooler','radiator','nitro','ecu','gasket','timing','oil'])assert.ok(full.pieces.some(p=>p.id===id),id)
  full.dispose()
+ const blown=unit('e30','',{supercharger:2})
+ assert.ok(blown.pieces.some(p=>p.name==='Compresor')&&blown.pieces.some(p=>p.name==='Polea compresor'))
+ blown.dispose()
  console.log('Cinemática, fases, despiece y válvulas correctos en '+cars.length+' vehículos y '+swaps.length+' donantes.')
 }finally{await server.close()}

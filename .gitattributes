@@ -1,0 +1,8 @@
+# The service worker verifies the exact bytes of the static package.
+# Git must never convert line endings in published builds.
+preview/** -text
+public/manifest.json text eol=lf
+scripts/worker.js text eol=lf
+
+# Separate public Gemini directory if it is staged in a Pages worktree.
+gemini/** -text

@@ -8,7 +8,7 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Cache-Control','no-store')
   if(req.url==='/health'||req.url==='/'){
     res.writeHead(200,{'Content-Type':'application/json'})
-    res.end(JSON.stringify({ok:true,protocol:1}))
+    res.end(JSON.stringify({ok:true,protocol:1,rooms:hub.rooms.size,clients:hub.clients.size}))
   }else{res.writeHead(404);res.end()}
 })
 const wss=new WebSocketServer({noServer:true,maxPayload:16384,perMessageDeflate:false})
@@ -35,6 +35,6 @@ const timer=setInterval(()=>{
     if(!ws.alive){ws.terminate();continue}
     ws.alive=false;ws.ping()
   }
-},20000)
+},10000)
 timer.unref()
 server.listen(Number(process.env.PORT)||8080,'0.0.0.0')
