@@ -34,9 +34,18 @@ jobs:
           sdkmanager "platform-tools" "emulator" "$image" > "$RUNNER_TEMP/sdk.log"
           echo no | avdmanager create avd --force -n redline -k "$image" --device pixel_6
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd redline -no-snapshot -no-boot-anim -no-window -gpu swiftshader -noaudio -no-metrics -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          trap 'tail -25 "$RUNNER_TEMP/emulator.log"' ERR
-          timeout 150 adb wait-for-device
+          emulator="$ANDROID_HOME/emulator/emulator"
+          "$emulator" -list-avds
+          "$emulator" -accel-check
+          "$emulator" -avd redline -port 5554 -no-snapshot -no-boot-anim -no-window -gpu swiftshader_indirect -noaudio -camera-back none -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
+          trap 'tail -35 "$RUNNER_TEMP/emulator.log"' ERR
+          for tick in {1..60}; do
+            kill -0 "$pid"
+            if adb devices | grep -qE "^emulator-[0-9]+[[:space:]]+device"; then break; fi
+            sleep 2
+          done
+          timeout 15 adb wait-for-device
           timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell input keyevent 82
           adb shell cmd connectivity airplane-mode enable
@@ -46,14 +55,14 @@ jobs:
       - name: Check offline startup, touch, Android back and restart
         run: python3 tests/android-device.py
       - name: Collect diagnostics
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p screenshots
-          adb logcat -d -s AndroidRuntime:E Capacitor/Console:E chromium:E > screenshots/device.log || true
+          timeout 8 adb logcat -d -s AndroidRuntime:E Capacitor/Console:E chromium:E > screenshots/device.log || true
           tail -10 screenshots/device.log
-          adb emu kill || true
+          timeout 8 adb emu kill || true
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: ${{ !cancelled() }}
         with:
           name: android-device-${{ github.run_number }}
           path: screenshots/
