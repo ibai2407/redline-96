@@ -68,3 +68,8 @@ URL=https://ibai2407.github.io/redline-96/preview/ FRONT_DIR=dist \
 - La prueba local en Chromium también mantiene un dedo sobre el lienzo durante una transición al garaje. Comprueba que el audio está activo, que al levantar el dedo no se pulsa accidentalmente otro botón y que los controles siguen respondiendo.
 - La sala privada (`RoomHub`) valida longitudes de paquete, limita ráfagas y expira automáticamente salas en espera inactivas. El punto `/health` informa del número de salas y clientes activos, y las tarjetas de sala muestran la categoría (`D..S`) y relación peso/potencia (`CV/t`) de cada vehículo antes de salir.
 - Faltan verificaciones en teléfonos físicos con dos operadores independientes, conmutación WiFi/4G/5G y gestión de energía de iOS y Android.
+
+## Compatibilidad del servidor público
+El relay usa la rama independiente online-websocket, puerto de Render y ruta /ws. La lista de orígenes permitidos en el servicio incluye https://ibai2407.github.io y https://redline96.localhost. El segundo es el origen local de Capacitor. No se admiten comodines. Un primer intento sin respuesta de ingreso se abandona a los 20 segundos dentro del plazo total. La reapertura no crea otra invitación.
+
+Comprobar el arranque en frío y la cancelación con node tests/relay-retry.mjs. Para probar dos navegadores sobre el servidor público, usar URL=https://ibai2407.github.io/redline-96/preview/ MOBILE=1 DROP=1 DROP_DURING_RACE=1 GUEST_BROWSER=webkit node tests/duels.mjs online. No automatizar sondeos periódicos para mantener activa la instancia gratuita.

@@ -41,7 +41,9 @@ export class Room {
     if (!this.giveUpAt) this.giveUpAt = Date.now() + 60000
     const left = this.giveUpAt - Date.now()
     if (left <= 0) return this.fail('El servidor de salas no responde. Comprueba tu conexión.')
-    this.deadline = window.setTimeout(() => this.fail('El servidor de salas no responde.'), left)
+    // A cold instance can accept TCP but never complete the upgrade or join.
+    // Retry that socket within the same overall deadline and keep the invitation.
+    this.deadline = window.setTimeout(() => this.retry(), Math.min(20000, left))
     this.state = 'opening'
     void this.open().catch(() => this.fail('No se pudo acceder al servidor online.'))
     if (this.failures) this.change()
@@ -53,11 +55,13 @@ export class Room {
     this.release()
     if (!this.giveUpAt) this.giveUpAt = Date.now() + 60000
     const left = this.giveUpAt - Date.now()
-    if (left <= 0) return this.fail('No se pudo recuperar la sala. Reconecta o crea otra sala.')
+    if (left <= 0) return this.fail(this.admitted
+      ? 'No se pudo recuperar la sala. Reconecta o crea otra sala.'
+      : 'El servidor de salas no responde. Vuelve a intentarlo o juega en Local.')
     this.state = 'retry'
     this.rtt = -1
     this.problem = navigator.onLine
-      ? 'Conexión interrumpida. Reintentando…'
+      ? this.admitted ? 'Conexión interrumpida. Reintentando…' : 'Esperando al servidor de salas. Nuevo intento automático…'
       : 'Sin conexión. Recuperaremos la sala cuando vuelva la red.'
     const delay = Math.min(8000, 1000 * 2 ** this.failures++)
     this.wakeTimer = window.setTimeout(
@@ -88,7 +92,7 @@ export class Room {
     }
     if (this.closed) return
     this.problem = this.failures
-      ? 'Recuperando conexión con la sala…'
+      ? this.admitted ? 'Recuperando conexión con la sala…' : 'Conectando al servidor REDLINE · Intento ' + (this.failures + 1)
       : 'Conectando al servidor REDLINE… Puede estar arrancando.'
     const socket = (this.socket = new WebSocket(endpoint))
     socket.onopen = () => {

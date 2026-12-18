@@ -75,3 +75,6 @@
 
 ## Perfiles de serie
 - Revisión individual de BMW, Opel, Golf, Civic, Supra y Skyline. Se distinguen las carrocerías del E36 y las generaciones de cada modelo. Llantas y neumáticos de serie específicos y captura por variante.
+
+## Catálogo completo y salas
+- Segunda tanda de 42 perfiles ajustados con referencias, correcciones de portones y 23 enlaces de fichas. El servidor de salas se puede volver a solicitar si la primera conexión se bloquea, conservando código y plazo.

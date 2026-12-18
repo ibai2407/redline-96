@@ -885,11 +885,11 @@ const lids:Record<string,number[]> = {
  ibiza:[24,-5,20,-2,7,21],leon:[41,-1,35,2,8,23],
  civic:[28,1,24,3,14,24],civic2:[23,0,19,2,8,23],
  integra:[77,7,61,11,22,25,7,27],s13:[37,24,6,27],s14:[30,24,7,27],
- s15:[30,25,6,28],r32:[33,23,7,25],r33:[31,23,7,26],r34:[36,21,5,23],
+ s15:[31,24,7,30],r32:[33,23,7,25],r33:[31,23,7,26],r34:[36,21,5,23],
  supra:[90,11,53,20,25,26,8,28],ae86:[66,3,24,25,8,27],
  mx5:[51,28,21,30,7,32],rx7:[87,10,49,23,22,29,6,31],
  evo:[35,21,6,23],sti:[37,20,6,24],
- r5:[20,-10,15,-8,6,15],clio:[24,-6,19,-4,7,23],
+ r5:[20,-10,12,-8,6,7,2,22],clio:[24,-6,19,-4,7,23],
  '106':[29,-10,23,-6,8,23],'205':[27,-7,22,-5,8,23],
  escort:[47,1,20,24,6,26],s3:[31,-1,22,5,8,23],
  rs4:[29,6,24,9,8,23],'190e':[31,22,5,24],
@@ -897,11 +897,11 @@ const lids:Record<string,number[]> = {
  polo:[34,-7,28,-4,7,20],quattro:[68,2,32,20,7,24],tt:[76,3,48,14,22,25,6,27],
  cordoba:[31,23,6,25],sierra:[50,1,28,22,7,25],fiesta:[27,-6,22,-3,7,23],
  '306':[30,-3,23,0,7,24],megane:[32,23,6,26],s2000:[51,26,21,28,6,30],
- '350z':[72,3,46,16,22,26,6,28],celica:[70,4,46,15,21,25,6,27],c36:[31,22,5,25],
+ '350z':[81,6,47,18,8,29],celica:[78,7,44,19,7,26],c36:[31,22,5,25],
  '2002':[37,22,6,25],omega:[33,22,6,26],scirocco:[66,3,26,23,6,26],
- rs2:[28,4,22,8,7,24],ibiza6l:[29,-3,23,0,7,23],focus:[29,-4,23,-1,7,23],
- '405':[32,22,6,26],r21:[31,21,6,25],crx:[43,-1,18,16,7,25],
- '300zx':[70,4,45,15,22,26,6,28],mr2:[33,22,6,26],e500:[34,22,6,25],
+ rs2:[28,4,22,8,7,24],ibiza6l:[29,-3,23,0,7,23],focus:[29,-4,16,-2,9,6,3,23],
+ '405':[32,22,6,26],r21:[31,21,6,25],crx:[57,0,35,7,8,22],
+ '300zx':[79,10,61,13,28,25,7,28],mr2:[35,24,7,28],e500:[34,22,6,25],
 }
 function contour(ctx:Ctx,p:number[]){
  ctx.moveTo(p[0],p[1])
@@ -973,23 +973,34 @@ function drawBonnet(ctx:Ctx,car:Car,p:Shape,t:number){
   // The cutaway reveals the high points visible above the wing line.
   poly(ink,left,leftY+2,left+4,leftY-3,right-7,rightY-7,right,rightY)
   const h=leftY-6
-  const w=longBlock?27:18,cap=has(motor,'k20 k24 civic civic2 integra rb26 r34 evo c20xe astraf s2000 megane 306 cordoba crx 405')?'#c32931':'#46546b'
-  box(ink,167,h,w+2,11)
-  box(cap,168,h+1,w,6)
-  box(ice,170,h+1,w-4)
-  box('#9aa8bf',171,h+3,w-7)
-  box(ink,169,h-1,4,2)
-  for(let i=0;i<(longBlock?6:4);i++)box(steel,168+i*4,h+5,3,5)
-  if(car.parts.supercharger){
-    box(ink,171,h-4,17,5)
-    box(steel,172,h-3,15,3)
-    for(let i=0;i<5;i++)box('#b0bfc9',174+i*2,h-3,1,3)
-    disc(steel,188,h,4)
-    disc(ink,188,h,2)
-  } else if(turbo){
-   disc(ink,196,h+5,6);disc('#a7b3bd',196,h+5,5)
-   disc(steel,196,h+5,3);disc(ink,196,h+5,2)
-   box('#a2acba',195,h,10,2);box('#ed344d',200,h,2,2)
+  if(car.id==='mr2'){
+    // SW20: the engine sits behind the seats. Only the front luggage well
+    // and the upper edge of its spare are visible over the front wing.
+    poly(trim,156,leftY,160,h+2,182,h+4,200,rightY-5,201,rightY)
+    line(steel,160,h+3,178,h+5,200,rightY-4)
+    disc(ink,177,leftY+7,11)
+    disc(trim,177,leftY+7,9)
+    line(steel,172,leftY-1,177,leftY-2,182,leftY-1)
+    box(steel,158,h,4,6);box('#e4e6d9',158,h,4,2)
+  } else {
+    const w=longBlock?27:18,cap=has(motor,'k20 k24 civic civic2 integra rb26 r34 evo c20xe astraf s2000 megane 306 cordoba crx 405')?'#c32931':'#46546b'
+    box(ink,167,h,w+2,11)
+    box(cap,168,h+1,w,6)
+    box(ice,170,h+1,w-4)
+    box('#9aa8bf',171,h+3,w-7)
+    box(ink,169,h-1,4,2)
+    for(let i=0;i<(longBlock?6:4);i++)box(steel,168+i*4,h+5,3,5)
+    if(car.parts.supercharger){
+      box(ink,171,h-4,17,5)
+      box(steel,172,h-3,15,3)
+      for(let i=0;i<5;i++)box('#b0bfc9',174+i*2,h-3,1,3)
+      disc(steel,188,h,4)
+      disc(ink,188,h,2)
+    } else if(turbo){
+     disc(ink,196,h+5,6);disc('#a7b3bd',196,h+5,5)
+     disc(steel,196,h+5,3);disc(ink,196,h+5,2)
+     box('#a2acba',195,h,10,2);box('#ed344d',200,h,2,2)
+    }
   }
   box(ink,206,rightY-7,5,9);box(steel,207,rightY-6,3,9)
   box('#ffe29b',207,rightY-8,3,2)

@@ -28,3 +28,5 @@
 - Completados navegación y configurador de carrera. Tienda de 34 donantes, ficha 3D y simulación integradas. Revisar perfiles por modelo y registrar fuentes, después completar validación en equipos reales y entre operadores.
 - 28/70 perfiles revisados y documentados. Completar segundo lote japonés y europeo, comprobar anclajes y actualizar fichas que apuntaban a otro coche. Pendiente comprobar la conexión pública del relay desde distintas redes.
 - Pasan duelo local sin conexión y reconexión entre navegadores con el servidor local. Pendiente comprobar disponibilidad del relay público.
+- Revisión inicial de perfil 70/70 completada. Próximas pasadas de fidelidad con atención a interiores y detalles de llantas. Probar todos los modos en hardware móvil y con mandos físicos.
+- Servicio gratuito en Render activo y duelo web completado. Preparar APK e infraestructura para Play en android-release, mantener la distribución separada del canal web.
