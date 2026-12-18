@@ -127,7 +127,10 @@ async function checkHeldTouch(page) {
   await page.locator('nav').waitFor()
   await page.waitForTimeout(420)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await cdp.detach()
+  // Detaching this auxiliary CDP session resets Chromium network emulation.
+  // In the offline case the browser owns it until the test context closes.
+  if (process.env.OFFLINE !== '1') await cdp.detach()
+  else assert.equal(await page.evaluate(() => navigator.onLine), false)
   await page.waitForTimeout(350)
   assert(await page.locator('nav').isVisible(), 'Soltar el dedo no debe activar Jugar')
   await page.setViewportSize({ width: 390, height: 844 })

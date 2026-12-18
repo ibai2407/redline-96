@@ -27,3 +27,4 @@
 - Siguiente objetivo, probar tienda con motor interactivo e inventario reversible, revisar perfiles de carrocerías por lotes y comprobar funcionamiento offline tras cada publicación.
 - Completados navegación y configurador de carrera. Tienda de 34 donantes, ficha 3D y simulación integradas. Revisar perfiles por modelo y registrar fuentes, después completar validación en equipos reales y entre operadores.
 - 28/70 perfiles revisados y documentados. Completar segundo lote japonés y europeo, comprobar anclajes y actualizar fichas que apuntaban a otro coche. Pendiente comprobar la conexión pública del relay desde distintas redes.
+- Pasan duelo local sin conexión y reconexión entre navegadores con el servidor local. Pendiente comprobar disponibilidad del relay público.
