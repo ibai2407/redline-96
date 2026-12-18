@@ -21,7 +21,7 @@ def start():
     sleep(8)
 
 
-def capture(name, expected):
+def capture(name, expected, retries=3):
     sleep(2)
     raw = adb('exec-out', 'screencap', '-p')
     (shots / (name + '.png')).write_bytes(raw)
@@ -38,6 +38,15 @@ def capture(name, expected):
     nodes = list(ElementTree.fromstring(xml).iter('node'))
     labels = [(n.get('text') or n.get('content-desc') or '').strip().lower() for n in nodes]
     print('UI', [t for t in labels if t][:20], flush=True)
+    if retries and not any(expected in label for label in labels):
+        # Pixel Launcher may stall during cold boot on the hosted runner.
+        # Wait only for that system app. Never dismiss a game ANR or crash.
+        if any("pixel launcher isn't responding" == t for t in labels):
+            tap((im, nodes, labels), 'wait')
+            sleep(6)
+            return capture(name, expected, retries - 1)
+        if not any(labels) or (len(nodes) < 10 and all(n.get('package') == APP for n in nodes)):
+            return capture(name, expected, retries - 1)
     assert any(expected in label for label in labels), expected
     return im, nodes, labels
 

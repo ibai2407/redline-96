@@ -46,7 +46,7 @@ jobs:
           emulator="$ANDROID_HOME/emulator/emulator"
           "$emulator" -list-avds | grep -Fx redline
           "$emulator" -accel-check
-          "$emulator" -avd redline -port 5554 -no-snapshot -no-boot-anim -no-window -gpu swiftshader_indirect -noaudio -camera-back none -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          "$emulator" -avd redline -port 5554 -no-snapshot -no-boot-anim -no-window -gpu swiftshader_indirect -noaudio -camera-back none -cores 4 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           trap 'tail -35 "$RUNNER_TEMP/emulator.log"' ERR
           for tick in {1..60}; do
@@ -56,7 +56,11 @@ jobs:
           done
           timeout 15 adb wait-for-device
           timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          for animation in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb shell settings put global "$animation" 0
+          done
           adb shell input keyevent 82
+          sleep 12
           adb shell cmd connectivity airplane-mode enable
           adb shell svc wifi disable
           adb install REDLINE-96.apk
