@@ -106,3 +106,8 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 - Fuentes 38f7bd2, paquete 5089e41, Pages 1963dd5. SHA de los 25 recursos y del worker coinciden. El cambio está limitado a /preview/. El servidor gratuito responde en /health con protocolo 1. Tras activar el origen de Android se completó otra carrera desde la URL pública con Chromium y WebKit en dos perfiles, cortes de red en sala y en carrera, anulación sin registrar marcas, tiempos idénticos en la carrera válida y revancha.
 - Pasan las diez tarjetas en cuatro tamaños y navegación de regreso con controles táctiles y mando simulado, ambos navegadores. Se mantiene la copia offline ante actualizaciones corruptas.
 - android-release parte de 38f7bd2. APK de prueba, AAB para futura firma y configuración de Capacitor en esa rama. Primera ejecución de Actions corregida para usar platforms;android-37.0.
+
+## Almacén completo e importación de copias
+- Chromium y WebKit en Pages. Con 75 motores se ha montado el número 75 filtrando por M43. Se conserva el resto de las plazas, el biturbo y su desgaste del 77 %. La importación JSON de 76 unidades se rechaza sin modificar la partida y la de 75 se acepta. El sandbox conserva su copia independiente.
+- Compilación, verificación de paquete, rollback PWA y cotejo de 25 recursos y worker en Pages correctos. No cambió ningún archivo del juego.
+- GitHub Actions 50409863193 publicó el APK 0.96.2 de la rama independiente android-release. Se han verificado el APK y el AAB sin firma, incluidos sus módulos 3D. Duelo real en Render entre Pages y el juego Android servido en navegador, con caídas en la sala y en la manga y revancha. Registro de instalación nativa en esa rama.

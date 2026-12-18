@@ -254,7 +254,41 @@ try {
   await tap(/^Comprar y montar/)
   await page.getByText(/Deja espacio/).waitFor()
   assert.deepEqual(await read(true),full)
+  // Replacing an owned unit at capacity must reuse the exact slot and retain
+  // the outgoing engine's kit and wear, even when the catalogue is filtered.
+  await tap('‹ Volver')
+  await tap(/^Almacén 75/)
+  await page.getByLabel('Buscar motor').fill('M43')
+  await tap(/^#75 · BMW M43/)
+  await tap('Montar')
+  await page.locator('button.pause').waitFor()
+  const exchanged = await read(true)
+  assert.equal(exchanged.owned[0].swap, 'm43')
+  assert.equal(exchanged.motors.length, 75)
+  assert.deepEqual(exchanged.motors.slice(0, 74), full.motors.slice(0, 74))
+  assert.equal(exchanged.motors[74].swap, full.owned[0].swap)
+  assert.equal(exchanged.motors[74].parts.twin, 1)
+  assert.equal(exchanged.motors[74].wear.turbo, 77)
   assert.deepEqual(await read(),state)
+  await shot('almacen-75')
+  // Validate a real JSON import separately from the shop's admission rules.
+  await page.reload()
+  await tap('Ajustes')
+  const upload = async (sample) => {
+    const chooser = page.waitForEvent('filechooser')
+    await tap('Importar partida')
+    await (await chooser).setFiles({
+      name:'redline-96.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(sample)),
+    })
+  }
+  const backup = { ...state, motors: exchanged.motors }
+  await upload({ ...backup, motors: [...backup.motors, backup.motors[0]] })
+  await page.getByText('Archivo incompatible o dañado').waitFor()
+  assert.deepEqual(await read(),state)
+  await upload(backup)
+  await page.getByText('Partida restaurada').waitFor()
+  assert.deepEqual((await read()).motors, backup.motors)
+  assert.deepEqual(await read(true),exchanged)
   assert.deepEqual(errors, [])
   console.log(
     kind,
