@@ -1,0 +1,60 @@
+name: Android offline installation
+on:
+  push:
+    branches: [android-release]
+    paths:
+      - '.github/workflows/android-device.yml'
+      - 'tests/android-device.py'
+      - 'tests/android-release.txt'
+permissions:
+  contents: read
+jobs:
+  emulator:
+    if: github.repository == 'ibai2407/redline-96' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Download public prerelease and validate checksum
+        run: |
+          tag=$(cat tests/android-release.txt)
+          [[ "$tag" =~ ^android-preview-[0-9]+-[0-9]+$ ]]
+          for file in REDLINE-96.apk REDLINE-96.apk.sha256; do
+            curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$file" -o "$file"
+          done
+          sha256sum --check REDLINE-96.apk.sha256
+      - name: Start Android 15 phone with KVM
+        run: |
+          sudo chown "$USER" /dev/kvm
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager "platform-tools" "emulator" "$image" > "$RUNNER_TEMP/sdk.log"
+          echo no | avdmanager create avd --force -n redline -k "$image" --device pixel_6
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd redline -no-snapshot -no-boot-anim -no-window -gpu swiftshader -noaudio -no-metrics -cores 2 -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'tail -25 "$RUNNER_TEMP/emulator.log"' ERR
+          timeout 150 adb wait-for-device
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb install REDLINE-96.apk
+          python3 -m pip install -q Pillow
+      - name: Check offline startup, touch, Android back and restart
+        run: python3 tests/android-device.py
+      - name: Collect diagnostics
+        if: always()
+        run: |
+          mkdir -p screenshots
+          adb logcat -d -s AndroidRuntime:E Capacitor/Console:E chromium:E > screenshots/device.log || true
+          tail -10 screenshots/device.log
+          adb emu kill || true
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: android-device-${{ github.run_number }}
+          path: screenshots/
+          retention-days: 3
