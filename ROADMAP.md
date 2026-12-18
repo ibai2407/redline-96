@@ -23,3 +23,5 @@
 ## Urdibai · Demo
 - Base integrada y compilada en preview-urdibai. Comprobar la publicación limitada a /preview/, incluidos los módulos 3D.
 - Siguiente bloque de navegación horizontal, selección visual y configuración real por modo. Después, catálogo de motores, detalle técnico, revisión de mecánica y carrocerías por modelo.
+- Demo de recuperación verificada. Implementados garaje y Jugar con diez modos, cinco configuraciones en recta y acceso a pruebas de Urdibai. Completar la regresión de navegador antes de actualizar la demo.
+- Siguiente objetivo, probar tienda con motor interactivo e inventario reversible, revisar perfiles de carrocerías por lotes y comprobar funcionamiento offline tras cada publicación.

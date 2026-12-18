@@ -1409,11 +1409,13 @@ function trial(car: Car, wet: boolean) {
   return { update, render, done: () => !!done }
 }
 
-export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: string) => void): Scene {
+export type DriveStart = {track:'explore'|'drift'|'circuit'|'hill', weather:number, clock:number}
+export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: string) => void, setup?:DriveStart): Scene {
   const unlocked = sandbox || stage() >= 15
   const to = destination()
   const fast = () => unlocked && !!p.journey.coast
-  let district = drawDistrict(fast() && coastGoal(to))
+  let district = drawDistrict(setup && setup.track!=='explore'?unlocked&&setup.track==='circuit':fast() && coastGoal(to))
+  const isWet = ()=>setup?.weather?setup.weather===2:Math.cos(elapsed / 15 + Math.PI) > 0.62
   elapsed = p.journey.clock || 0
   let reportDue = !!(to && p.journey.handoff === stage() + 1)
   let spec: Stats = stats(car)
@@ -1423,7 +1425,7 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       notice('Reposta antes de entrar en la autovía')
       return
     }
-    session = trial(car, Math.cos(elapsed / 15 + Math.PI) > 0.62)
+    session = trial(car, isWet())
     velocity = follow = steer = 0
     expanded = false
     hit = summaryUntil = 0
@@ -1577,7 +1579,33 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       driftLeft = 0
     }
   }
+  function startDrift(){
+    x = driftX - 18
+    y = driftY + 16
+    yaw = heading = 0
+    velocity = follow = zonePoints = drift = steer = 0
+    target = undefined
+    driftLeft = 20
+  }
+  function startCourse(){
+    courseMode = coast ? 'circuit' : 'hill'
+    hillCourse = coast ? circuit.slice(1) : roads[11].slice(2)
+    if (coast) {
+      x = 1850
+      y = 810
+      yaw = heading = velocity = follow = steer = 0
+    }
+    penalty = 0
+    cut = false
+    startTime = elapsed
+    nextGate()
+  }
   if (coast) reset()
+  if(setup?.track==='drift')startDrift()
+  if(setup?.track==='hill'||(setup?.track==='circuit'&&unlocked)){
+    if(!coast){x=2200;y=440;yaw=heading=-Math.PI/4}
+    startCourse()
+  }
   function frame(dt: number, input: Input) {
     if (!running) return
     dt = Math.min(0.05, dt)
@@ -1663,7 +1691,7 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
     const right = key('KeyD', 'ArrowRight') || activeBtn('right')
     const near = active.find((p) => Math.hypot(x - p.x, y - p.y) < 73)
     if (!expanded && near?.id === 'delivery') return leave('delivery')
-    const now = (17 * 60 + 32 + elapsed * 4) % 1440
+    const now = setup?.clock ? (setup.clock===1?720:1350) : (17 * 60 + 32 + elapsed * 4) % 1440
     if (!expanded && coast && !p.journey.shell && Math.hypot(x - 170, y - 300) < 49) {
       p.journey.shell = 1
       save()
@@ -1737,12 +1765,7 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
       }
       summaryUntil = 0
       if (interaction === 'drift') {
-        x = driftX - 18
-        y = driftY + 16
-        yaw = heading = 0
-        velocity = follow = zonePoints = drift = steer = 0
-        target = undefined
-        driftLeft = 20
+        startDrift()
       } else if (interaction === 'mirador') {
         courseMode = 'mirador'
         hillCourse = [
@@ -1759,24 +1782,14 @@ export function world(ctx: Ctx, car: Car, delivery: boolean, visit: (place: stri
         startTime = elapsed
         nextGate()
       } else if (interaction === 'hill' || interaction === 'circuit') {
-        courseMode = coast ? 'circuit' : 'hill'
-        hillCourse = coast ? circuit.slice(1) : roads[11].slice(2)
-        if (coast) {
-          x = 1850
-          y = 810
-          yaw = heading = velocity = follow = steer = 0
-        }
-        penalty = 0
-        cut = false
-        startTime = elapsed
-        nextGate()
+        startCourse()
       } else return leave(interaction)
     }
     if (!expanded && gate >= 0 && target && Math.hypot(x - target.x, y - target.y) < 66) nextGate()
     const visible = driftLeft > 0 ? [] : gate >= 0 && target ? [target] : active
 
     const night = clamp(Math.max(420 - now, now - 1100) / 165, 0, 1)
-    const rain = Math.cos(elapsed / 15 + Math.PI) > 0.62
+    const rain = isWet()
     const road = onRoad(x, y)
     const grass = (coast || !inPort(x, y)) && !road
     if (!expanded && coast && gate >= 0 && courseMode === 'circuit') {

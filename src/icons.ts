@@ -6,6 +6,11 @@ const white = '#f4fbff',
   gold = '#ffc343',
   dark = '#141828'
 const shapes: Record<string, string[]> = {
+  dealer: [
+    gold, 'M3 3h18v2h2v5H1V5h2z', red,'M4 3h3v7H3V6h1zM10 3h4v7h-4zM17 3h3v3h1v4h-4z',
+    blue,'M2 11h20v10H2z',dark,'M4 12h16v7H4z',white,'M5 16h2v-2h10v2h2v3H5z',red,'M8 16v-1h8v1z',
+  ],
+  profile: [blue,'M4 1h16v22H4z',dark,'M6 3h12v18H6z',gold,'M9 5h6v2h1v4h-2v2h-4v-2H8V7h1z',white,'M9 14h6v1h2v4H7v-4h2z',red,'M16 20h6v2h-6z'],
   garage: [
     blue,
     'M2 8h20v13H2z',

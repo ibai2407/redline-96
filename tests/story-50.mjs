@@ -289,9 +289,10 @@ try {
 
   state.p.active = 'supra'
   state.p.slot = state.p.owned.findIndex((c) => c.id === 'supra')
-  const raceHtml = career('race', () => {}, () => {}, () => {})
+  const raceHtml = career('quick', () => {}, () => {}, () => {})
   assert.ok(raceHtml.includes('Adaptado'), 'Selector de rival adaptado disponible')
-  assert.ok(raceHtml.includes('Copa del norte'), 'Copa del norte disponible')
+  const cupHtml = career('cup', () => {}, () => {}, () => {})
+  assert.ok(cupHtml.includes('Copa del norte'), 'Copa del norte disponible')
   const rankHtml = ranking(() => {}, () => {})
   assert.ok(rankHtml.includes('Coronas:'), 'Panel de marcas muestra coronas por categoría')
 

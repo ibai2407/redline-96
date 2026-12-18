@@ -1,3 +1,4 @@
+import { channel } from './channel.mjs'
 import {chromium} from 'playwright'
 import {mkdirSync,existsSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -14,8 +15,11 @@ page.setDefaultTimeout(22000)
 mkdirSync('screenshots',{recursive:true})
 const shot=async n=>{await page.waitForTimeout(500);await page.screenshot({path:'screenshots/campaign-'+n+'.png'})}
 const btn=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first()
-const story=()=>page.locator('.mission').tap()
-const key=(url.includes('/preview/'))?'redline96.preview.urdibai.1':'redline96.urdibai.1'
+const story=async()=>{
+ await btn('Jugar').tap()
+ await btn('Historia').tap()
+}
+const key = channel(url).profile
 const state=()=>page.evaluate(k=>JSON.parse(localStorage[k]),key)
 const toEpisode=async(journey)=>{
  await page.evaluate(({key,journey})=>{

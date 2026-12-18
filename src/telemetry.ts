@@ -305,7 +305,7 @@ function details(pass: Pass, other: Trace, compared: boolean, mode: number, tips
   )
 }
 export function telemetry(go: (page: string) => void, history = false): string {
-  const passes = pastPasses()
+  const passes = pastPasses(!history)
   const back = btn(history ? 'Trayectoria' : 'Resultados', () => go(history ? 'profile' : 'result'))
   if (!passes.length)
     return panel(

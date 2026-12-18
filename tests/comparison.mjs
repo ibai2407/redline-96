@@ -1,3 +1,4 @@
+import { channel } from './channel.mjs'
 import { chromium, webkit, firefox } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdirSync, existsSync } from 'node:fs'
@@ -12,7 +13,8 @@ page.on('console',e=>{if(e.type()==='error')errors.push(e.text())})
 page.setDefaultTimeout(15000)
 const tap=name=>page.getByRole('button',{name,exact:typeof name==='string'}).first().tap()
 const values=async key=>page.locator('[data-metric="'+key+'"] summary span').allTextContents()
-const save=()=>page.evaluate(()=>localStorage.getItem('redline96.urdibai.1'))
+const url=process.env.URL||'http://localhost:5194/'
+const save=()=>page.evaluate(key=>localStorage.getItem(key),channel(url).profile)
 const graph=page.locator('#curve')
 const shot=async label=>{
  await page.waitForTimeout(170)
@@ -38,7 +40,7 @@ const verifyPlot=async()=>{
 }
 try{
  mkdirSync('screenshots',{recursive:true})
- await page.goto(process.env.URL||'http://localhost:5194/')
+ await page.goto(url)
  await tap('Taller')
  await verifyPlot()
  await shot('banco')

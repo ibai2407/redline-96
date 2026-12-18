@@ -1,3 +1,4 @@
+import { channel } from './channel.mjs'
 import { chromium, webkit } from 'playwright'
 import { mkdirSync, existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -6,7 +7,7 @@ const browser = await { chromium, webkit }[kind].launch({
   executablePath: process.env.BROWSER_PATH || (kind === 'chromium' && existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
 })
 const root = process.env.URL || 'http://localhost:3000/'
-const key = (root.includes('/preview/')) ? 'redline96.preview.urdibai.1' : 'redline96.urdibai.1'
+const key = channel(root).profile
 const page = await browser.newPage({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true })
 const failures = []
 page.on('pageerror', (e) => failures.push(e.message))
@@ -25,7 +26,8 @@ try {
     }
   })
   await page.goto(root)
-  await page.getByText('Conducir', { exact: true }).tap()
+  for (const name of ['Jugar', 'Mundo abierto', 'Conducir'])
+    await page.getByRole('button', { name, exact: true }).tap()
   const { x, y, width, height } = await page.locator('#art').boundingBox()
   const pt = (px, py) => ({ x: x + (px * width) / 1280, y: y + (py * height) / 720 })
   const tap = async (px, py) => {

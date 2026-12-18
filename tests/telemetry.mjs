@@ -1,3 +1,4 @@
+import { channel } from './channel.mjs'
 import { chromium } from 'playwright'
 import { existsSync, mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -12,7 +13,7 @@ page.on('console', (e) => {
   if (e.type() === 'error') errors.push(e.text())
 })
 const url = process.env.URL || 'http://localhost:3000/'
-const key = 'redline96.traces.1'
+const key = channel(url).traces
 const traces = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '[]'), key)
 const click = (s) =>
   page
@@ -67,7 +68,8 @@ page.setDefaultTimeout(15000)
 mkdirSync('screenshots', { recursive: true })
 try {
   await page.goto(url)
-  await click('Correr')
+  await click('Jugar')
+  await click('Drag Racing')
   await click('100 m')
   await click('Manual')
   await click('Ir a la parrilla')
@@ -83,14 +85,14 @@ try {
   await page.getByText('Sobrerégimen', { exact: true }).waitFor()
   await click('Resultados')
   await click('Garaje')
-  await click('Correr')
+  await click('Jugar')
+  await click('Drag Racing')
   await click('Automático')
   await click('Ir a la parrilla')
   await go(false)
   assert.equal((await traces()).length, 2)
   await page.reload()
-  await click('Ajustes')
-  await click('Trayectoria')
+  await click('Perfil')
   await click(/Historial|Telemetría/i)
   await page.locator('.trc-opponent').selectOption('1')
   await page.getByText('Anterior', { exact: true }).waitFor()
@@ -110,9 +112,9 @@ try {
   await shot('landscape')
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
-  await click(/Sandbox/)
   await click('Ajustes')
-  await click('Trayectoria')
+  await click(/Sandbox/)
+  await click('Perfil')
   await click(/Historial|Telemetría/i)
   await page.getByText(/Completa una carrera/).waitFor()
   assert.equal((await traces()).length, 2)

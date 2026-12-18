@@ -66,3 +66,6 @@
 
 ## Urdibai · Base recuperada
 - Integración de los 70 vehículos, 34 donantes, historia de 50 etapas, taller y mundo ampliados. Vite aísla los datos de preview antes de calcular los nombres de módulos y la caché. El CI comprueba la compilación sin reescribir fuentes ni publicar automáticamente.
+
+## Urdibai · Jugar
+- Nuevo garaje y diez modos ilustrados. Drag Racing configura pista, hora, ayudas, transmisión, dificultad, rivales y distancias. El entrenamiento conserva la partida. Se puede entrar a Drift y al cronómetro desde el menú.

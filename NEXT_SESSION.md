@@ -1,5 +1,6 @@
-# Continuar en preview-urdibai
-- Base segura previa b8a514d. Fuentes recuperadas de dc0099b, que incluye 6de7c52. Determinar HEAD exacto con git log -1. Publicación de partida en main/preview/ con código 045cd94 y compilación 2567a72.
-- Objetivo actual de recuperación y rediseño horizontal. Se ha recompilado la base con 70 coches, 34 swaps y 50 etapas, claves redline96.preview y comprobación de imports estáticos y dinámicos, conservando el servidor de Render.
-- Pasan física, modelos, rutas, historia, encargos, hub, integridad, actualización y PWA Chromium. Motor WebKit y Chromium con WebGL y Chromium alternativo probados. Pendientes equipos reales, mando y dos conexiones móviles. No se pudo montar el RAR. No sobrescribir novedades si aparece.
-- Siguiente paso exacto tras verificar el paquete de preview y Pages, rediseñar src/main.ts, src/workshop.ts y Jugar. Después swaps, motores y perfiles según ROADMAP.md y AGENTS.md. Mantener aislamiento de versiones y fallback sin WebGL.
+# REDLINE / 96 · preview-urdibai
+- Última demo comprobada en Pages, fuente bf9679a, paquete 7cb2798, publicación 3b30043. Consultar git log -2 para la revisión local y git ls-remote origin refs/heads/preview-urdibai antes de publicar.
+- Integradas las fuentes dc0099b con 70 coches, 34 swaps y 50 etapas. Se preservan claves redline96.preview, multijugador de Render y PWA con imports verificados.
+- En curso, validar el nuevo garaje, selector de diez modos, configurador de drag, entrenamientos, contrarreloj y accesos a drift, montaña y pista de Lur. Ver src/main.ts, driveMenu.ts, dragSetup.ts, race.ts y world.ts. Pruebas de compilación, física, 50 etapas, rutas, selección de carreras, PWA simulada y navegación Chromium superadas. Falta completar regresión WebKit y remota de este bloque.
+- Siguiente acción exacta, ejecutar npm run build:preview y pruebas de navegador sobre /preview/ con URL configurada. Publicar solo tras revisar hashes, guardado y capturas. Consultar HANDOFF.md.
+- Después integrar y comprobar la tienda de swaps con ficha 3D y los perfiles por modelo. Falta probar en móviles y mando físicos y entre redes. RAR no disponible. No cambiar Gemini ni producción. No usar push forzado.

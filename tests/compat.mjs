@@ -1,3 +1,4 @@
+import { channel } from './channel.mjs'
 import { firefox, webkit } from 'playwright'
 import assert from 'node:assert/strict'
 const kind = process.argv[2] || 'firefox',
@@ -10,8 +11,10 @@ const screenshot = async (name) => {
   await page.screenshot({ path: 'screenshots/r96-' + kind + '-' + name + '.png' })
   console.log(name, (await page.locator('#ui').innerText()).slice(0, 160).replaceAll('\n', ' '))
 }
-const tap = async (text) => page.getByText(text, { exact: true }).first().tap()
-const user = async () => page.evaluate(() => JSON.parse(localStorage['redline96.urdibai.1']))
+const tap = (name) => page.getByRole('button', { name, exact: true }).first().tap()
+const url = process.env.URL || 'http://localhost:3000/'
+const { profile, dyno } = channel(url)
+const user = () => page.evaluate((key) => JSON.parse(localStorage[key]), profile)
 try {
   console.log(kind, browser.version())
   page.setDefaultTimeout(30000)
@@ -22,12 +25,12 @@ try {
   page.on('console', (e) => {
     if (e.type() === 'error') warnings.push(e.text())
   })
-  await page.goto(process.env.URL || 'http://localhost:3000/')
+  await page.goto(url)
   await page.locator('nav').waitFor()
   await screenshot('casa')
-  await tap('Garaje')
+  await tap('Concesionario')
   await screenshot('mercado')
-  assert((await page.locator('[data-mini]').count()) >= 40)
+  assert.equal(await page.locator('[data-mini]').count(), 70)
   await page.keyboard.press('Escape')
   await tap('Taller')
   await tap('Flujo')
@@ -47,12 +50,14 @@ try {
   await page.reload()
   await page.locator('nav').waitFor()
   assert.equal((await user()).owned[0].parts.intake, 1)
-  await tap('Banco')
+  await tap('Taller')
+  await tap('Banco de potencia')
   await page.touchscreen.tap(239, 647)
   await screenshot('banco')
-  await page.waitForFunction(() => localStorage['r96.dyno.v1.e30'])
+  await page.waitForFunction((key) => localStorage[key], dyno + 'e30')
   await page.keyboard.press('Escape')
-  await tap('Correr')
+  await tap('Jugar')
+  await tap('Drag Racing')
   await tap('100 m')
   await screenshot('previa')
   await tap('Ir a la parrilla')
@@ -74,6 +79,8 @@ try {
   await screenshot('resultados')
   assert(Object.keys((await user()).records).length > 0)
   await tap('Garaje')
+  await tap('Jugar')
+  await tap('Mundo abierto')
   await tap('Conducir')
   await page.keyboard.down('w')
   await page.waitForTimeout(1100)

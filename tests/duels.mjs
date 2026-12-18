@@ -1,3 +1,4 @@
+import { channel } from './channel.mjs'
 import { chromium, firefox, webkit } from 'playwright'
 import { resolve, sep } from 'node:path'
 import { mkdirSync, existsSync } from 'node:fs'
@@ -23,8 +24,7 @@ const guestDelay = Number(process.env.GUEST_DELAY_MS || 0)
 assert(Number.isInteger(guestDelay) && guestDelay >= 0 && guestDelay <= 1000)
 const browser = await launchBrowser(hostKind)
 let guestBrowser = browser
-const usePreview = ((url.includes('/preview/')) && !process.env.FRONT_DIR) || process.env.PREVIEW === '1'
-const key = usePreview ? 'redline96.preview.duels.v1' : 'redline96.duels.v1'
+const key = process.env.FRONT_DIR && process.env.PREVIEW !== '1' ? 'redline96.duels.v1' : channel(url).duels
 const failures = []
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first()
 async function shot(page, name) {
@@ -106,17 +106,18 @@ async function client(driver = 0) {
     await page.reload()
   }
   if (!online) await checkHeldTouch(page)
-  for (const name of ['Correr', '1 contra 1']) await button(page, name).tap()
+  for (const name of ['Jugar', 'Multijugador']) await button(page, name).tap()
   return page
 }
 // A release over a brand-new menu used to activate the button under the finger.
 // Exercise the same scene transition as a finish without waiting for a full race.
 async function checkHeldTouch(page) {
   await page.setViewportSize({ width: 844, height: 390 })
-  const box = await button(page, 'Correr').boundingBox()
+  const box = await button(page, 'Jugar').boundingBox()
   const x = Math.round(box.x + box.width / 2) - 5
   const y = Math.round(box.y + box.height / 2)
-  await button(page, 'Banco').tap()
+  await button(page, 'Taller').tap()
+  await button(page, 'Banco de potencia').tap()
   await page.locator('.pause').waitFor()
   await page.waitForFunction(() => window.duelAudio?.state === 'running')
   const cdp = await page.context().newCDPSession(page)
@@ -128,7 +129,7 @@ async function checkHeldTouch(page) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await cdp.detach()
   await page.waitForTimeout(350)
-  assert(await page.locator('nav').isVisible(), 'Soltar el dedo no debe activar Correr')
+  assert(await page.locator('nav').isVisible(), 'Soltar el dedo no debe activar Jugar')
   await page.setViewportSize({ width: 390, height: 844 })
   console.log('Audio y liberación del pedal sin clic residual')
 }
@@ -315,7 +316,7 @@ async function network() {
     await button(guest, 'Salir').tap()
     await host.locator('.mp-key').waitFor()
     assert.equal(await host.locator('.mp-key').innerText(), code)
-    await button(guest, '1 contra 1').tap()
+    await button(guest, 'Multijugador').tap()
     await button(guest, 'En línea').tap()
     await join()
     await shot(host, 'reconnected')

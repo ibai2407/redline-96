@@ -1,3 +1,4 @@
+import { channel } from './channel.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdirSync, existsSync } from 'node:fs'
@@ -26,7 +27,12 @@ const shot = async (n) => {
   await p.waitForTimeout(420)
   await p.screenshot({ path: 'screenshots/' + n + '.png' })
 }
-const state = () => p.evaluate(() => JSON.parse(localStorage.getItem('redline96.urdibai.1')))
+const { profile, dyno } = channel(root)
+const state = () => p.evaluate((key) => JSON.parse(localStorage.getItem(key)), profile)
+const story = async () => {
+  await click('Jugar')
+  await click('Historia')
+}
 const esc = () => p.keyboard.press('Escape')
 const text = async (s) => p.getByText(s, { exact: false }).first().waitFor()
 const gas = async () => {
@@ -51,8 +57,8 @@ try {
   await click('Ajustes')
   await click('Controles')
   await esc()
-  await click('Trayectoria')
   await esc()
+  await click('Perfil')
   await esc()
   await click('Garaje')
   await click('Desguace')
@@ -82,14 +88,16 @@ try {
   await esc()
   await text('176 CV')
   console.log('Compra, estética, recarga y mejora OK')
-  await click('Banco')
+  await click('Taller')
+  await click('Banco de potencia')
   await p.touchscreen.tap(232, 645)
-  await p.waitForFunction(() => Object.keys(localStorage).some((k) => k.includes('dyno')), null, {
+  await p.waitForFunction((key) => localStorage[key], dyno + 'e30', {
     timeout: 25000,
   })
   await shot('dyno')
   await esc()
-  await click(/Primer encargo/i)
+  await story()
+  await text('Primer encargo')
   await shot('story')
   await click('Aceptar entrega')
   await shot('world')
@@ -99,12 +107,14 @@ try {
   await click(/Admisión/)
   await click('Avisar a Unai')
   await esc()
+  await esc()
   await click('Taller')
   await click('Presión')
   await click(/Instalar/)
   await esc()
   console.log('Muelle y primer encargo OK')
-  await click(/Duelo en la ría/i)
+  await story()
+  await text('Duelo en la ría')
   await click(/Correr/)
   await shot('grid')
   await gas()
@@ -134,7 +144,7 @@ try {
   await click('Continuar')
   await text('Completado')
   await esc()
-  await click('Correr')
+  await click('Drag Racing')
   await click('100 m')
   await click('Manual')
   await click('Ir a la parrilla')
@@ -154,11 +164,14 @@ try {
   await release()
   await click('Garaje')
   await p.reload()
+  await story()
   await text('La copa del norte')
+  await esc()
   assert.equal((await state()).races, 3)
   const fuelBeforeDrive = (await state()).owned[0].fuel
   await p.setViewportSize({ width: 844, height: 390 })
-  await p.getByRole('button', { name: 'Conducir' }).tap()
+  for (const name of ['Mundo abierto', 'Conducir'])
+    await p.getByRole('button', { name, exact: true }).tap()
   const client = await p.context().newCDPSession(p)
   await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 710, y: 342 }] })
   await p.waitForTimeout(2200)

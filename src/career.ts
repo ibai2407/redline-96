@@ -1,10 +1,12 @@
 import { stats, category, cars } from './physics'
-import { notice, current, p, save, createCar, euro, clamp } from './state'
+import { notice, current, p, save, select, createCar, euro, clamp } from './state'
 import { btn, hot, panel, face, field, tabs } from './ui'
 import { fuelUse, wearAfterRace } from './condition'
 import { activeOrder, chapterNr, enterJourney, ongoing, eventForOrder, finishOrder, journal } from './journey'
 import { sfx } from './audio'
 import type { Car, Result } from './types'
+import type { DragOptions } from './race'
+import { conditions, distances, lengths, league, dragSetup, initialSetup, type DragPage } from './dragSetup'
 
 export const chapters = [
   'Primer encargo',
@@ -18,10 +20,16 @@ export const storyLabel = () => activeOrder()?.title ?? (ongoing() ? 'Epílogo' 
 export const storyNumber = () => String(ongoing() ? chapterNr() : 1).padStart(2, '0')
 export const speaker = () => activeOrder()?.from ?? [0, 0, 2, 0, 1, 0][p.mission]
 const names = ['June · Taller Itsas', 'Unai · Marea Roja', 'Koldo · Astilleros']
-export type Event = { rival: Car; meters: number; rolling: boolean; night: boolean; rain: boolean }
-const distances = [100, 201.168, 402.336, 804.672, 1609.344]
-const lengths = ['100 m', '1/8 mi', '1/4 mi', '1/2 mi', '1 mi']
-const league = ['compact', 'golf', 'civic', '325i', 'r34', 'supra']
+export type Event = {
+  rival: Car
+  meters: number
+  rolling: boolean
+  night: boolean
+  rain: boolean
+  car?: Car
+  auto?: boolean
+  options?: DragOptions
+}
 const classPrizes: Record<string, [number, number]> = {
   D: [1100, 3200],
   C: [1400, 4000],
@@ -29,14 +37,15 @@ const classPrizes: Record<string, [number, number]> = {
   A: [2200, 6200],
   S: [2900, 8200],
 }
-let mode = 0,
-  distance = 2,
-  rolling = 0,
-  night = 0,
-  rain = 0,
-  opponent = 1,
-  cupMode = 0,
-  round = 0
+type RaceMode = DragPage | 'salitre' | 'journey'
+let mode: RaceMode = 'dragSetup'
+let setup = initialSetup('dragSetup')
+let round = 0
+// Local ranking filters do not change a race that is already in progress.
+let distance = 3, rolling = 0, rain = 0
+function recordKey(c: Car, meters: number, rolling: boolean, rain: boolean) {
+  return [category(stats(c)), c.id, meters, rolling, rain].join('-')
+}
 function adaptiveRival(playerCar: Car, step = 0) {
   const cls = category(stats(playerCar))
   const bands = ['D', 'C', 'B', 'A', 'S']
@@ -99,38 +108,46 @@ export function ranking(go: (page: string) => void, render: () => void) {
         .join('') || '<p>Sin tiempos en esta categoría.</p>') +
       '</div><br>' +
       hot('Correr', () => {
-        mode = 0
-        go('race')
+        setup = { ...initialSetup('dragSetup'), distance, rolling: !!rolling, rain: !!rain }
+        go('dragSetup')
       }),
   )
 }
 let rank = 'C'
 const sec = (n: number) => (n ? n.toFixed(3) + ' s' : '—')
 export function finish(r: Result) {
-  const c = current()
-  const key = [category(stats(c)), c.id, event.meters, event.rolling, event.rain].join('-')
+  const c = event.car ?? current()
+  const key = recordKey(c, event.meters, event.rolling, event.rain)
   const best = p.records[key] || Infinity
-  const record = !r.falseStart && r.time > 0 && r.time < best
+  const record = mode !== 'training' && !r.falseStart && r.time > 0 && r.time < best
   if (record) p.records[key] = r.time
+  if (mode === 'training' || mode === 'timeTrial') {
+    // No race wins, money, reputation or wear for laps against the clock.
+    stageResult = undefined
+    report = { result: r, reward: 0, rep: 0, best: p.records[key], record }
+    if (record) save()
+    sfx(r.falseStart ? 'lose' : 'win')
+    return
+  }
   if (!r.falseStart && c.used)
     for (const part of Object.keys(c.used)) c.used[part] = Math.min(65, c.used[part] + 1)
-  const chapter = mode === 2
+  const chapter = mode === 'salitre'
   const cls = category(stats(c))
-  const [cupStep, cupFinal] = cupMode ? classPrizes[cls] : [1100, 3900]
-  const cupFresh = mode === 1 && !!cupMode && round === 2 && r.won && !r.falseStart && !p.journey['cup_' + cls]
+  const [cupStep, cupFinal] = setup.cupByClass ? classPrizes[cls] : [1100, 3900]
+  const cupFresh = mode === 'cup' && setup.cupByClass && round === 2 && r.won && !r.falseStart && !p.journey['cup_' + cls]
   const reward =
-    r.falseStart || mode === 3
+    r.falseStart || mode === 'journey'
       ? 0
       : r.won
         ? chapter
           ? 2800
-          : mode === 1
+          : mode === 'cup'
             ? round === 2
               ? cupFinal + (cupFresh ? 1500 : 0)
               : cupStep
             : prize()
         : 250
-  const rep = r.falseStart || mode === 3 ? 0 : r.won ? (chapter ? 150 : 30 + round * 10 + (cupFresh ? 60 : 0)) : 5
+  const rep = r.falseStart || mode === 'journey' ? 0 : r.won ? (chapter ? 150 : 30 + round * 10 + (cupFresh ? 60 : 0)) : 5
   wearAfterRace(c, r, event.meters)
   c.damage = clamp(c.damage + r.damage, 0, 100)
   c.fuel = Math.max(0, c.fuel - (r.falseStart ? 0 : fuelUse(c, event.meters)))
@@ -142,7 +159,7 @@ export function finish(r: Result) {
   }
   p.money += reward
   p.rep += rep
-  stageResult = mode === 3 ? finishOrder(r) : undefined
+  stageResult = mode === 'journey' ? finishOrder(r) : undefined
   report = {
     result: r,
     reward: stageResult?.pay ?? reward,
@@ -154,12 +171,39 @@ export function finish(r: Result) {
   sfx((stageResult?.passed ?? r.won) ? 'win' : 'lose')
 }
 function prize() {
-  if (mode === 1) {
-    const [cupStep] = cupMode ? classPrizes[category(stats(current()))] : [1100, 3900]
-    return cupStep
+  const { car, opponent, skill, distance } = setup
+  const bonus = opponent >= league.length
+    ? ['D', 'C', 'B', 'A', 'S'].indexOf(category(stats(car))) * 180 + 300
+    : opponent * 150
+  // Keep the 1/8 mile payout and above unchanged. 200 m has its own record.
+  return 700 + [0, 170, 170, 340, 510, 680][distance] + bonus + [-200, 0, 300][skill]
+}
+function opponentCar(c: Car) {
+  if (mode === 'salitre') {
+    const rival = createCar('golf3')
+    rival.look.color = '#fafafa'
+    return rival
   }
-  const bonus = opponent >= league.length ? ['D', 'C', 'B', 'A', 'S'].indexOf(category(stats(current()))) * 180 + 300 : opponent * 150
-  return 700 + distance * 170 + bonus
+  if (mode === 'timeTrial') {
+    const color = c.look.color === '#ffb627' ? '#48afff' : '#ffb627'
+    return { ...c, look: { ...c.look, color, livery: undefined } }
+  }
+  if (mode === 'cup' && setup.cupByClass) return adaptiveRival(c, round)
+  if (mode !== 'cup' && setup.opponent >= league.length) return adaptiveRival(c)
+  const rival = createCar(mode === 'cup' ? ['golf', 'civic', '325i'][round] : league[setup.opponent])
+  rival.look.color = '#48afff'
+  return rival
+}
+function stakes(c: Car, best: number) {
+  if (mode === 'training') return '<strong>Práctica libre</strong>Sin gasto, desgaste ni récords'
+  if (mode === 'timeTrial') return '<strong>' + (best ? 'Objetivo · ' + sec(best) : 'Primera marca') + '</strong>Sin premio ni desgaste'
+  if (mode === 'cup') {
+    const cls = category(stats(c))
+    const [step, final] = setup.cupByClass ? classPrizes[cls] : [1100, 3900]
+    const extra = setup.cupByClass && !p.journey['cup_' + cls] ? 1500 : 0
+    return '<strong>Copa · ' + euro(step * 2 + final + extra) + '</strong>' + (extra ? 'Incluye primera corona' : 'Tres victorias')
+  }
+  return '<strong>Victoria · ' + euro(prize()) + '</strong>+30 REP'
 }
 export function delivered() {
   if (p.mission === 1) {
@@ -183,42 +227,46 @@ export function career(
     save()
     render()
   }
+  const target = () => p.records[recordKey(setup.car, distances[setup.distance], setup.rolling, setup.rain)]
   const start = () => {
-    if (c.fuel < 1) {
+    const story = mode === 'journey' || mode === 'salitre'
+    const free = mode === 'training' || mode === 'timeTrial'
+    const driver = story ? current() : setup.car
+    if (!free && driver.fuel < 1) {
       notice('Depósito vacío. Reposta en el taller.')
       return
     }
-    if (mode === 3) {
-      event = eventForOrder()
-      run(event)
-      return
-    }
-    const rival =
-      mode === 2
-        ? createCar('golf3')
-        : mode === 1
-          ? cupMode
-            ? adaptiveRival(c, round)
-            : createCar(['golf', 'civic', '325i'][round])
-          : opponent >= league.length
-            ? adaptiveRival(c, 0)
-            : createCar(league[opponent])
-    if (mode === 2) rival.look.color = '#fafafa'
-    else if (mode === 0 && opponent < league.length) rival.look.color = '#48afff'
-    else if (mode === 1 && !cupMode) rival.look.color = '#48afff'
-    event = {
-      rival,
-      meters: mode === 2 ? distances[2] : distances[distance],
-      rolling: !mode && !!rolling,
-      night: mode === 2 || !!night,
-      rain: mode !== 2 && !!rain,
+    if (mode === 'journey') event = eventForOrder()
+    else if (mode === 'salitre') {
+      event = { rival: opponentCar(driver), meters: 402.336, rolling: false, night: true, rain: false }
+    } else {
+      if (!free) {
+        select(driver)
+        setup.baseCar = driver
+        p.auto = setup.auto
+        save()
+      }
+      event = {
+        car: driver,
+        rival: opponentCar(driver),
+        meters: distances[setup.distance],
+        rolling: setup.rolling,
+        night: setup.hour === 2,
+        rain: setup.rain,
+        auto: setup.auto,
+        options: { ...conditions(setup), target: mode === 'timeTrial' ? target() : undefined },
+      }
+      distance = setup.distance
+      rolling = +setup.rolling
+      rain = +setup.rain
+      rank = category(stats(driver))
     }
     run(event)
   }
   if (page === 'story') {
     if (ongoing())
       return journal(go, render, () => {
-        mode = 3
+        mode = 'journey'
         round = 0
         start()
       })
@@ -266,7 +314,7 @@ export function career(
       buttons =
         btn(p.auto ? 'Automático' : 'Manual', () => set(() => (p.auto = !p.auto))) +
         hot('Correr · 2.800 €', () => {
-          mode = 2
+          mode = 'salitre'
           round = 0
           start()
         })
@@ -277,50 +325,32 @@ export function career(
           render()
         }) +
         btn('Copa del norte', () => {
-          mode = 1
-          round = 0
-          go('race')
+          go('cup')
         })
     return panel(
       `<div class="row" style="gap:32px">${face(i, true)}<div><div class="kicker">Capítulo 01 · ${n === 5 ? 'Completado' : 'Salitre'}</div><h1>${chapters[n]}</h1><h3>${names[i]}</h3><p>${text}</p><div class="row wrap">${buttons}</div></div></div>`,
     )
   }
-  if (page === 'race') {
-    if (mode >= 2) mode = 0
+  if (page === 'dragSetup' || page === 'quick' || page === 'cup' || page === 'timeTrial' || page === 'training') {
+    mode = page
     round = 0
-    const opts = (k: string, a: string[], n: number, f: (n: number) => void) =>
-      '<div class="item"><span>' + k + '</span>' + tabs(a, n, (i) => set(() => f(i))) + '</div>'
-    const cls = category(stats(c))
-  const [cupStep, cupFinal] = cupMode ? classPrizes[cls] : [1100, 3900]
-  const cupTotal = cupStep * 2 + cupFinal
-  return panel(`<div class="split"><h2>Recta del puerto · ${cls}</h2>${tabs(
-      ['Duelo', 'Copa del norte', 'Marcas', '1 contra 1'],
-      mode,
-      (i) => {
-        if (i === 3) return go('multi')
-        if (i === 2) {
-          rank = cls
-          go('ranking')
-        } else set(() => (mode = i))
-      },
-    )}</div>
-  ${opts('Distancia', lengths, distance, (i) => (distance = i))}
-  ${!mode ? opts('Salida', ['Parado', 'Lanzada'], rolling, (i) => (rolling = i)) : opts('Nivel', ['Regional', 'Clase ' + cls], cupMode, (i) => (cupMode = i))}
-  ${opts('Cambio', ['Automático', 'Manual'], +!p.auto, (i) => (p.auto = !i))}
-  ${opts('Hora', ['Atardecer', 'Noche'], night, (i) => (night = i))}
-  ${opts('Pista', ['Seca', 'Lluvia'], rain, (i) => (rain = i))}
-  ${!mode ? opts('Rival', ['316i', 'GTI', 'Civic', '325i', 'R34', 'Supra', 'Adaptado'], opponent, (i) => (opponent = i)) : '<div class="item">' + (cupMode ? 'Tres rondas adaptadas a Clase ' + cls : 'Tres rondas seguidas · GTI → Civic → 325i') + '</div>'}
-  <p>Calienta con GAS y pulsa LISTO. Espera al verde para acelerar. En manual cambia con ← / →. Usa N para el nitro.</p>
-  <div class="split"><span class="green">${mode ? 'Copa · ' + euro(cupTotal) : 'Victoria · ' + euro(prize())}</span>${hot('Ir a la parrilla', start)}</div>`)
+    if (setup.page !== page || !p.owned.includes(setup.car)) setup = initialSetup(page)
+    if (setup.baseCar !== c) { setup.car = c; setup.baseCar = c }
+    return dragSetup(setup, opponentCar(setup.car), stakes(setup.car, target()), render, start)
   }
   const { result: r, best, record, rep, reward } = report
-  const next = mode === 1 && r.won && round < 2
-  return panel(`<div class="kicker">${stageResult?.title ?? (mode === 2 ? 'Salitre' : mode === 1 ? 'Copa · Ronda ' + (round + 1) : 'Duelo')} · ${Math.round(event.meters)} m · ${stats(event.rival).name}</div>
- <div class="split"><h1>${r.falseStart ? 'Salida falsa' : stageResult ? (stageResult.passed ? 'Prueba superada' : 'Objetivo pendiente') : r.won ? (mode === 1 && round === 2 ? '¡Copa ganada!' : '¡Victoria!') : 'Derrota'}</h1><h2 class="green">+${euro(reward)}　+${rep} REP</h2></div>
- <div class="grid">${field('Tiempo total', sec(r.time))}${field('Rival', sec(r.rival))}${field('Reacción', r.falseStart ? '—' : r.reaction.toFixed(3) + ' s')}${field(record ? 'Nuevo récord' : 'Mejor marca', sec(best))}
+  const next = mode === 'cup' && r.won && round < 2
+  const practice = mode === 'training', trial = mode === 'timeTrial'
+  const timed = practice || trial
+  const timedTitle = practice ? 'Práctica completada' : record ? '¡Nueva marca!' : 'Pasada completada'
+  const raceName = practice ? 'Entrenamiento' : trial ? 'Contrarreloj' : mode === 'quick' ? 'Carrera rápida' : 'Duelo'
+  const badge = timed ? sec(r.time) : '+' + euro(reward) + '　+' + rep + ' REP'
+  return panel(`<div class="kicker">${stageResult?.title ?? (mode === 'salitre' ? 'Salitre' : mode === 'cup' ? 'Copa · Ronda ' + (round + 1) : raceName)} · ${Math.round(event.meters)} m · ${stats(event.rival).name}</div>
+ <div class="split"><h1>${r.falseStart ? 'Salida falsa' : timed ? timedTitle : stageResult ? (stageResult.passed ? 'Prueba superada' : 'Objetivo pendiente') : r.won ? (mode === 'cup' && round === 2 ? '¡Copa ganada!' : '¡Victoria!') : 'Derrota'}</h1><h2 class="green">${badge}</h2></div>
+ <div class="grid">${field('Tiempo total', sec(r.time))}${field(trial ? 'Referencia IA' : 'Rival', sec(r.rival))}${field('Reacción', r.falseStart ? '—' : r.reaction.toFixed(3) + ' s')}${field(record ? 'Nuevo récord' : 'Mejor marca', sec(best))}
  ${field('0 – 100 km/h', sec(r.t100))}${field('100 – 200 km/h', sec(r.t200))}${field('Paso por meta', Math.round(r.speed) + ' km/h')}${field('Máxima', Math.round(r.top) + ' km/h')}</div>
  <p>${r.falseStart ? 'Mantén el embrague al acelerar antes del verde.' : (stageResult ? stageResult.goal + ' · ' : '') + r.splits.join('　')}</p>
- <div class="split">${fields('Estado', Math.round(100 - c.damage) + ' %')}<div class="row">${btn('Garaje', () => go('garage'))}${r.time > 0 && !r.falseStart ? btn('Telemetría', () => go('telemetry')) : ''}
+ <div class="split">${fields('Estado', Math.round(100 - (event.car ?? c).damage) + ' %')}<div class="row">${btn('Garaje', () => go('garage'))}${r.time > 0 && !r.falseStart ? btn('Telemetría', () => go('telemetry')) : ''}
  ${
    next
      ? hot('Siguiente ronda', () => {
@@ -328,10 +358,10 @@ export function career(
          round++
          start()
        })
-     : (mode === 2 && r.won) || stageResult?.passed
+     : (mode === 'salitre' && r.won) || stageResult?.passed
        ? hot('Continuar', () => go('story'))
-       : mode === 1
-         ? hot('Volver a la copa', () => go('race'))
-         : hot('Repetir', start)
+       : mode === 'cup'
+         ? hot('Volver a la copa', () => go('cup'))
+         : (mode === 'salitre' || mode === 'journey' ? '' : btn('Configurar', () => go(mode))) + hot('Repetir', start)
  }</div></div>`)
 }

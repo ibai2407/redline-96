@@ -42,7 +42,7 @@ export function resetWorkshop(page: string) {
   profile=0
   resetStock()
   editing=false
-  tab = page === 'market' ? 1 : page === 'scrap' ? 2 : 0
+  tab = page === 'dealer' ? 1 : page === 'scrap' ? 2 : 0
   group = sel = 0
   draft = clone(current())
 }

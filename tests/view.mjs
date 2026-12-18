@@ -1,27 +1,114 @@
-import { chromium } from 'playwright'
-import { existsSync } from 'node:fs'
-const b = await chromium.launch({
-  executablePath: process.env.CHROME || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
-  args: ['--no-sandbox'],
+import { chromium, webkit } from 'playwright'
+import { existsSync, mkdirSync } from 'node:fs'
+import assert from 'node:assert/strict'
+
+const kind = process.argv[2] || 'chromium'
+const browser = await { chromium, webkit }[kind].launch({
+  executablePath: process.env.BROWSER_PATH ||
+    (kind === 'chromium' ? process.env.CHROME || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined) : undefined),
 })
-const p = await b.newPage({ viewport: { width: 1366, height: 768 } })
-p.on('pageerror', console.error)
-p.on('console', (e) => {
-  if (e.type() === 'error') console.log(e.text())
+const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, hasTouch: true })
+const errors = []
+page.on('pageerror', (err) => errors.push(err.message))
+page.on('console', (e) => {
+  if (e.type() === 'error') errors.push(e.text())
 })
-await p.goto(process.env.URL || 'http://localhost:3000/')
-await p.waitForTimeout(900)
-async function shot(name) {
-  await p.waitForTimeout(500)
-  await p.screenshot({ path: '/tmp/' + name + '.png' })
+page.setDefaultTimeout(10000)
+mkdirSync('screenshots', { recursive: true })
+const shot = async (label) => {
+  await page.waitForTimeout(420)
+  await page.screenshot({ path: 'screenshots/view-' + kind + '-' + label + '.png' })
 }
-await shot('garage')
-console.log((await p.locator('body').innerText()).slice(0, 250))
-for (const x of ['Garaje', 'Estética', 'Taller', 'Correr', 'Historia', 'Banco', 'Conducir']) {
-  await p.getByText(x, { exact: false }).first().click({ timeout: 2000 })
-  await shot('v' + x)
-  await p.keyboard.press('Escape')
+const tap = (name) => page.getByRole('button', { name, exact: true }).first().tap()
+const back = () => page.keyboard.press('Escape')
+const home = () => page.locator('nav.pit-nav').waitFor()
+// Exercise the game's real gamepad polling loop, with a release between frames.
+const pad = (index) => page.evaluate(async (index) => {
+  const buttons = Array.from({ length: 16 }, () => ({ pressed: false }))
+  const frame = () => new Promise(requestAnimationFrame)
+  Object.defineProperty(navigator, 'getGamepads', {
+    configurable: true,
+    value: () => [{ buttons, axes: [0, 0] }],
+  })
+  try {
+    buttons[index].pressed = true
+    await frame()
+    buttons[index].pressed = false
+    await frame()
+  } finally {
+    Reflect.deleteProperty(navigator, 'getGamepads')
+  }
+}, index)
+const modes = [
+  'Historia', 'Carrera rápida', 'Drag Racing', 'Mundo abierto', 'Drift',
+  'Circuito', 'Contrarreloj', 'Campeonatos', 'Multijugador', 'Entrenamiento',
+]
+try {
+  await page.goto(process.env.URL || 'http://localhost:3000/')
+  await home()
+  await shot('inicio')
+  const play = page.getByRole('button', { name: 'Jugar', exact: true })
+  const limit = await page.getByRole('button').count()
+  for (let n = 0; n < limit && !await play.evaluate((b) => b === document.activeElement); n++) {
+    await pad(15) // D-pad right
+  }
+  assert(await play.evaluate((b) => b === document.activeElement))
+  await pad(0) // Confirm
+  await page.locator('.drive-grid').waitFor()
+  await pad(1) // Back
+  await home()
+  for (const section of ['Garaje', 'Concesionario', 'Estética', 'Taller', 'Perfil', 'Ajustes']) {
+    await tap(section)
+    await shot(section)
+    if (section === 'Taller') {
+      await tap('Banco de potencia')
+      await page.locator('.pause').waitFor()
+      await shot('banco')
+    }
+    await back()
+    await home()
+  }
+  for (const [width, height] of [[667, 375], [844, 390], [390, 844], [1280, 720]]) {
+    await page.setViewportSize({ width, height })
+    await shot('inicio-' + width)
+    await tap('Jugar')
+    await shot('jugar-' + width)
+    const grid = page.locator('.drive-grid')
+    assert.equal(await grid.getByRole('button').count(), modes.length)
+    const art = await grid.locator('canvas').evaluateAll((scenes) => new Set(scenes.map((c) => c.toDataURL())).size)
+    assert.equal(art, modes.length, 'Cada modo debe tener una ilustración distinta')
+    if (width > height) {
+      const covered = await grid.getByRole('button').evaluateAll((buttons) =>
+        buttons.filter((button) => {
+          const { left, top, width, height } = button.getBoundingClientRect()
+          return !button.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+        }).map((button) => button.getAttribute('aria-label')),
+      )
+      assert.deepEqual(covered, [], 'Las tarjetas deben ser accesibles en horizontal')
+    }
+    if (width === 844) {
+      for (const mode of modes) {
+        await tap(mode)
+        await grid.waitFor({ state: 'hidden' })
+        await shot(mode)
+        await back()
+        await grid.waitFor()
+      }
+      await tap('Mundo abierto')
+      await tap('Conducir')
+      await page.locator('.pause').waitFor()
+      await shot('conducir')
+      await back()
+      await tap('Salir al garaje')
+    } else await back()
+    await home()
+  }
+  assert.deepEqual(errors, [])
+  console.log(kind, 'Inicio, diez modos, navegación de vuelta y capturas en cuatro tamaños OK')
+} catch (error) {
+  await shot('error')
+  console.error(errors, (await page.locator('#ui').innerText()).slice(0, 250))
+  throw error
+} finally {
+  await browser.close()
 }
-await p.setViewportSize({ width: 390, height: 844 })
-await shot('mob')
-await b.close()

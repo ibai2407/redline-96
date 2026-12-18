@@ -4,15 +4,17 @@ import {initApp,appPage} from './app'
 import {multiplayer,leaveMultiplayer} from './multiplayer'
 import './tuning.css'
 import { toggleSandbox,sandbox,select,p, current, notice, save, parse, restore, warning } from './state'
-import { stats } from './physics'
+import { cars, stats } from './physics'
 import { drawCar } from './sprite'
 import { ui, actions, btn, hot, panel, face, title, money, field } from './ui'
 import { icon } from './icons'
 import { workshop, resetWorkshop, preview, service } from './workshop'
-import { career, ranking, storyLabel,storyNumber, speaker, delivered, finish } from './career'
+import { career, ranking, storyLabel,storyNumber, delivered, finish } from './career'
 import { ambient, sfx, unlock, volume } from './audio'
 import { dyno } from './dyno'
-import { world } from './world'
+import { driveSetup, modeLabels, playMenu } from './driveMenu'
+import './navigation.css'
+import { world, type DriveStart } from './world'
 import { race } from './race'
 import type { Scene, Input,Car } from './types'
 
@@ -36,18 +38,18 @@ let w = 1280,
 const input: Input = { keys: new Set(), pressed: new Set(), pointers: [], taps: [] }
 const pointers = new Map<number, { x: number; y: number }>()
 const labels: Record<string, string> = {
-  multi:'1 contra 1',
+  ...modeLabels,
   ranking: 'Marcas',
   market: 'Garaje',
   shop: 'Taller',
   style: 'Estética',
-  race: 'Carreras',
+  race: 'Jugar',
   result: 'Resultados',
   telemetry:'Telemetría',history:'Historial',app:'Instalación',
   settings: 'Ajustes',
   story: 'Historia',
   controls: 'Controles',
-  profile: 'Trayectoria',
+  profile: 'Perfil',
 }
 const split = () => ['market', 'shop', 'style'].includes(page)
 const sound = () => volume(p.muted ? 0 : p.fx, p.muted ? 0 : p.music)
@@ -116,7 +118,17 @@ async function viewMotor(car:Car){
    notice('No se pudo cargar el motor 3D. Vuelve a intentarlo.')
  }finally{loadingMotor=false;btns.forEach(b=>b.disabled=false)}
 }
-function go(next: string) {
+let roadScreen: ReturnType<typeof driveSetup> | undefined
+let dealership = false
+let lastMenu = ''
+function go(next: string, drive?: DriveStart) {
+  lastMenu=page
+  if (next==='dealer') {
+    next='market'
+    dealership=true
+  } else dealership=false
+  roadScreen=['explore','drift','circuit'].includes(next)
+    ? driveSetup(next, render, state=>go('world',state)) : undefined
   if (['multi','versus','online'].includes(page)&&next!=='multi')leaveMultiplayer()
   const returnToShop=page==='motor'&&next==='shop'
   scene?.dispose?.()
@@ -134,12 +146,12 @@ function go(next: string) {
   if (next === 'dyno') return launch(next, () => dyno(ctx, current()))
   if (next === 'world')
     return launch(next, () =>
-      world(ctx, current(), p.mission === 1, (place) => {
+      world(ctx, current(), p.mission === 1 && (!drive||drive.track==='explore'), (place) => {
         if (place === 'delivery') {
           delivered()
           go('story')
         } else go(place)
-      }),
+      },drive),
     )
   if (next === 'scrap') {
     page = 'market'
@@ -148,7 +160,7 @@ function go(next: string) {
     page = 'shop'
     resetWorkshop(page)
     service()
-  } else if (split()&&!returnToShop) resetWorkshop(page)
+  } else if (split()&&!returnToShop) resetWorkshop(dealership?'dealer':page)
   render()
   if(returnToShop)ui.querySelector('.list')?.scrollTo(0,shopScroll)
 }
@@ -179,15 +191,6 @@ function garage() {
     '<div class="carname">' +
     title(stats(c)) +
     '</div>' +
-    btn(
-      face(speaker()) +
-        '<div><span class="kicker">Historia · '+storyNumber()+'</span>' +
-        storyLabel() +
-        '</div>' +
-        icon('arrow', 21),
-      () => go('story'),
-      'mission',
-    ) +
     (p.owned.length > 1
       ? btn(icon('arrow', 35), cycle(-1), 'cycle back left', 'aria-label="Coche anterior"') +
         btn(icon('arrow', 35), cycle(1), 'cycle right', 'aria-label="Coche siguiente"')
@@ -201,19 +204,16 @@ function garage() {
     icon('engine', 24) +
     Math.round(100 - c.damage) +
     '%</div>' +
-    '<nav>' +
+    '<nav class="pit-nav" aria-label="Principal">' +
     [
-      ['garage', 'Garaje'],
-      ['shop', 'Taller'],
-      ['style', 'Estética'],
-      ['dyno', 'Banco'],
-      ['world', 'Conducir'],
-      ['race', 'Correr'],
-    ]
-      .map(([i, label]) =>
-        btn(icon(i, 46) + label, () => go(i === 'garage' ? 'market' : i), i === 'race' ? 'hot' : ''),
-      )
-      .join('') +
+      ['race','Jugar','race'],
+      ['market','Garaje','garage'],
+      ['shop','Taller','shop'],
+      ['style','Estética','style'],
+      ['dealer','Concesionario','dealer'],
+      ['profile','Perfil','profile'],
+      ['settings','Ajustes','settings'],
+    ].map(([id,label,image])=>btn(icon(image,44)+label,()=>go(id),id==='race'?'hot':'')).join('') +
     '</nav>'
   )
 }
@@ -263,7 +263,7 @@ function options() {
         '</div><h1>Piloto de Urdibai</h1>' +
         field('Reputación', p.rep + ' REP') +
         field('Victorias', p.wins + ' / ' + p.races) +
-        field('Modelos', new Set(p.owned.map(c=>c.id)).size + ' / 43')+btn('Historial de carreras',()=>go('history')) +
+        field('Modelos', new Set(p.owned.map(c=>c.id)).size + ' / '+cars.length)+btn('Historial de carreras',()=>go('history')) +
         field('Marcas personales', Object.keys(p.records).length + '') +
         '<h3 style="margin:22px 0">Logros</h3>' +
         ['Primer podio', 'Coleccionista', 'Salitre', 'Piloto local']
@@ -349,11 +349,17 @@ function back() {
   if (scene) return toggle()
   if(page==='telemetry')return go('result')
   if(page==='history')return go('profile')
-  if (page === 'ranking'||page==='multi') return go('race')
-  go(['app','profile', 'controls'].includes(page) ? 'settings' : 'garage')
+  if(page==='shop' && ui.querySelector('.swap-sheet')){
+    ui.querySelector<HTMLButtonElement>('.swap-return')?.click()
+    return
+  }
+  if(page==='ranking'||page in modeLabels)return go('race')
+  if(page==='profile')return go(lastMenu==='settings'?'settings':'garage')
+  go(['app','controls'].includes(page) ? 'settings' : 'garage')
 }
 function render() {
-  const old = ui.querySelector('.list')?.scrollTop || 0
+  const old = ui.dataset.page===page ? ui.querySelector('.list')?.scrollTop || 0 : 0
+  ui.dataset.page=page
   actions.length = 0
   if (scene) {
     ui.innerHTML = paused
@@ -377,9 +383,11 @@ function render() {
       ? '<div class="logo">REDLINE<i></i><b>96</b></div>'
       : btn(icon('arrow'), back, 'square back', 'aria-label="Volver"') +
         '<strong>' +
-        labels[page] +
+        (dealership?'Concesionario':labels[page]) +
         '</strong>') +
-    '<div class="flex"></div><div class="icons"><span>' +
+    '<div class="flex"></div>'+
+    (page==='race'?btn(icon('star')+'Marcas',()=>go('ranking'),'bar-tool'):page==='shop'?btn(icon('dyno')+'Banco de potencia',()=>go('dyno'),'bar-tool'): '')+
+    '<div class="icons"><span>' +
     (sandbox?'SANDBOX ∞':money()) +
     '</span><span>' +
     icon('star', 28) +
@@ -396,25 +404,27 @@ function render() {
       '',
       'aria-label="Sonido"',
     ) +
-    btn(icon('settings', 30), () => go('settings'), '', 'aria-label="Ajustes"') +
+    (home||page==='settings'?'':btn(icon('settings', 30), () => go('settings'), '', 'aria-label="Ajustes"')) +
     '</div></div>'
   ui.innerHTML =
     bar +
     (home
       ? garage()
+      : page==='race'?playMenu(go,storyNumber(),storyLabel())
+      : roadScreen?roadScreen()
       : page === 'ranking'
         ? ranking(go, render)
         : split()
           ? workshop(page, go, render,viewMotor)
-          : ['race', 'result', 'story'].includes(page)
+          : ['result','story','quick','dragSetup','timeTrial','cup','training'].includes(page)
             ? career(page, go, render, (e) =>
                 launch('drag', () =>
                   race(
                     ctx,
-                    current(),
+                    e.car ?? current(),
                     e.rival,
                     e.meters,
-                    p.auto,
+                    e.auto ?? p.auto,
                     e.rolling,
                     (r) => {
                       finish(r)
@@ -422,11 +432,11 @@ function render() {
                     },
                     e.night,
                     e.rain,
+                    e.options,
                   ),
                 ),
               )
             : page==='multi'?multiplayer(go,render,(id,factory)=>launch(id,()=>factory(ctx))):options())
-  if (page === 'race') ui.querySelector('.panel')?.classList.add('options')
   const list = ui.querySelector('.list')
   if (list) list.scrollTop = old
 }
@@ -449,8 +459,8 @@ ui.addEventListener('click', (e) => {
 function draw(now: number) {
   const side = split(),
     car = side ? preview : current()
-  const floor = tall ? (side ? h * 0.47 - 155 : h * 0.7) : h * 0.742
-  const width = page==='photo'?Math.min(w*.92,h*1.35):tall ? Math.min(w * 0.88, 810) : Math.min(w * (side ? 0.47 : 0.56), h * 1.08)
+  const floor = tall ? (side ? h * 0.47 - 155 : Math.min(h * 0.7,h-378)) : h * (page==='garage'?.707:.742)
+  const width = page==='photo'?Math.min(w*.92,h*1.35):tall ? Math.min(w * 0.88, 810) : Math.min(w * (side ? 0.47 : 0.61), h * 1.14)
   const x = side && !tall ? w * 0.29 : w / 2
   ctx.fillStyle = '#101321'
   ctx.fillRect(0, 0, w, h)
@@ -506,7 +516,7 @@ function tick(now: number) {
       save()
       lastSave = now
     }
-  } else if (!scene && page!=='shop') draw(now)
+  } else if (!scene && !['shop','race','quick','dragSetup','cup','training','timeTrial'].includes(page) && !roadScreen) draw(now)
   input.taps = []
   input.pressed.clear()
   requestAnimationFrame(tick)
@@ -545,7 +555,7 @@ function pollPad() {
   if (!scene || paused) {
     for (const key of next)
       if (!padKeys.has(key)) {
-        const entries = Array.from(ui.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+        const entries = Array.from(ui.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')).filter(el=>el.getClientRects().length>0)
         const n = entries.indexOf(document.activeElement as HTMLButtonElement)
         if (['KeyN', 'Escape'].includes(key)) back()
         else if (key === 'Enter' && n >= 0) entries[n].click()

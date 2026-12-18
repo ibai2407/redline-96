@@ -79,3 +79,9 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 - Desde b8a514d se incorporan las fuentes y pruebas de dc0099b, incluidas las de 6de7c52. Se reconstruye desde TypeScript con las claves de la beta existente. Se comprueban los imports relativos del visor, sin renombrar paquetes compilados.
 - Pasan compilación, integridad de 25 recursos, recuperación PWA, 2454 configuraciones, 70 modelos, 34 donantes, 50 etapas, 100 encargos, rutas y pruebas del hub. Chromium con y sin WebGL y WebKit con WebGL pasan diagnóstico y reparación. La prueba espera la rotación real del lienzo antes de tocar.
 - El RAR mencionado no está disponible en el entorno. Pendiente cotejar cambios ajenos a GitHub.
+
+## Navegación horizontal y pruebas de conducción
+- Verificados en Pages el paquete 7cb2798 y su worker. La publicación 3b30043 afectó únicamente a preview/.
+- Garaje con siete accesos, diez tarjetas de pixel art, retorno por modo y acceso al banco desde Taller. Garaje abre la colección y Concesionario el mercado. El contador de Perfil usa el catálogo actual.
+- Configuración específica de drag, rápida, copa, contrarreloj y entrenamiento. Se mantienen los récords de 1/8 de milla además de los 200 m. Inicio directo de drift y trazados, hora y lluvia en Urdibai. Lur conserva su requisito de progreso.
+- Pasan compilación, física, autovía, historia, rutas, drag-setup, revisión de imports y caché simulada. Chromium, diez tarjetas distintas, controles de mando simulados, navegación y capturas de 667×375 a 1280×720 y vertical, accesos a zonas y meteorología.

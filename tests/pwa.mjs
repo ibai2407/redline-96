@@ -1,3 +1,4 @@
+import { channel } from './channel.mjs'
 import { chromium, devices } from 'playwright'
 import { existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
@@ -19,7 +20,7 @@ const tap = (name) =>
     .getByRole('button', { name, exact: typeof name === 'string' })
     .first()
     .tap()
-const key = (url.includes('/preview/')) ? 'redline96.preview.urdibai.1' : 'redline96.urdibai.1'
+const { profile: key, preview } = channel(url)
 const read = () => page.evaluate((k) => JSON.parse(localStorage[k]), key)
 try {
   await page.goto(url)
@@ -34,7 +35,7 @@ try {
   console.log('Instalabilidad Chromium', result.installabilityErrors)
   assert.deepEqual(result.installabilityErrors, [])
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 45000 })
-  if ((url.includes('/preview/')))
+  if (preview)
     assert.equal(await page.evaluate(() => localStorage.getItem('redline96.urdibai.1')), null)
   await tap('Ajustes')
   await tap(/Instalar y jugar/)
@@ -61,6 +62,8 @@ try {
   await page.screenshot({ path: 'screenshots/offline-motor.png' })
   await tap('Volver')
   await tap('Volver')
+  await tap('Jugar')
+  await tap('Mundo abierto')
   await tap('Conducir')
   await page.locator('.pause').waitFor()
   await page.waitForTimeout(350)
@@ -68,7 +71,7 @@ try {
   await tap('Pausa')
   await tap('Salir al garaje')
   await page.locator('nav').waitFor()
-  if ((url.includes('/preview/')))
+  if (preview)
     assert.equal(await page.evaluate(() => localStorage.getItem('redline96.urdibai.1')), null)
   assert.deepEqual(errors, [])
   console.log('Manifest, control, recarga offline, compra persistente, motor bajo demanda y mapa sin red OK')

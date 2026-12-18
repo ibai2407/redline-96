@@ -5,7 +5,18 @@ type Ctx = CanvasRenderingContext2D
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(v, hi))
 const tau = Math.PI * 2
 
-export function estuary(night: boolean) {
+export type DragOptions = {
+  day?: boolean
+  airfield?: boolean
+  skill?: number
+  tractionControl?: boolean
+  launchAssist?: boolean
+  training?: boolean
+  timeTrial?: boolean
+  target?: number
+}
+
+export function estuary(night: boolean, { day, airfield }: DragOptions = {}) {
   let seed = 33909
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const int = (n: number) => Math.floor(n * rand())
@@ -34,7 +45,7 @@ export function estuary(night: boolean) {
   const gradient = g.createLinearGradient(0, 0, 0, 105)
   ;(night
     ? ['#0b1130', '#262855', '#514775', '#e68984']
-    : ['#514a87', '#dd7193', '#ff9869', '#ffde87']
+    : day ? ['#266ca9', '#4ca8ce', '#a8d7e3', '#ffe6ad'] : ['#514a87', '#dd7193', '#ff9869', '#ffde87']
   ).forEach((col, i) => gradient.addColorStop(i / 3, col))
   g.fillStyle = gradient
   g.fillRect(0, 0, 480, 108)
@@ -59,7 +70,7 @@ export function estuary(night: boolean) {
   g = strip(960)
   const hills = g.canvas
   for (let layer = 0; layer < 3; layer++) {
-    const color = (night ? ['#423d65', '#322e57', '#252648'] : ['#bc6683', '#995879', '#764c72'])[layer]
+    const color = (night ? ['#423d65', '#322e57', '#252648'] : day ? ['#89a5b0', '#5a8797', '#376472'] : ['#bc6683', '#995879', '#764c72'])[layer]
     for (let x = 0; x < 960; x++) {
       const a = (x * tau) / 960 + layer * 0.8
       const y =
@@ -183,6 +194,57 @@ export function estuary(night: boolean) {
   box(595, 91, 30, 6, dark)
   for (let i = 0; i < 9; i++) box(597 + i * 3, 92, 2, 2, '#ffcd94')
   box(0, 105, 1072, 7, dark)
+  if (airfield) {
+    // Replace the harbour silhouette with hangars, a windsock and the control tower.
+    g.clearRect(0, 0, docks.width, docks.height)
+    const metal = night ? '#384263' : day ? '#91b5c3' : '#9a7182'
+    const glass = night ? '#a5d6e8' : day ? '#235467' : '#423650'
+    box(0, 99, docks.width, 13, dark)
+    for (const x of [10, 391, 505, 803, 923]) {
+      box(x, 78, 100, 23, light)
+      for (let i = 0; i < 9; i++) box(x + i * 5, 78 - i, 100 - 10 * i, 1, metal)
+      for (let i = 0; i < 9; i++) {
+        const a = x + 5 + i * 10
+        box(a, 81, 9, 17, dark)
+        box(a + 1, 82, 8, 3, glass)
+        box(a, 87, 2, 10, metal)
+      }
+      box(x + 49, 68, 2, 2, glint)
+    }
+    for (const x of [160, 723]) {
+      box(x - 9, 53, 18, 46, light)
+      box(x - 8, 51, 5, 48, metal)
+      for (let j = 0; j < 5; j++) box(x + 1, 59 + j * 8, 6, 3, glass)
+      box(x - 16, 47, 32, 7, dark)
+      for (let j = 0; j < 10; j++) box(x - 20 + j / 2, 37 + j, 40 - j, 1, light)
+      for (let j = 0; j < 6; j++) box(x - 17 + j * 6, 38, 4, 7, glass)
+      box(x - 23, 34, 46, 3, metal)
+      box(x - 6, 30, 12, 4, dark)
+      line(x, 17, x, 29, light)
+      box(x - 1, 16, 3, 2, '#ff555f')
+      box(x + 41, 68, 2, 31, metal)
+      for (let j = 0; j < 8; j++)
+        box(x + 43 + j * 3, 68 + Math.floor(j / 3), 3, 7 - Math.floor(j / 2), j % 2 ? '#f5ebca' : '#fa574d')
+    }
+    // Parked twin-engine commuter aircraft, in profile.
+    for (const x of [262, 596]) {
+      const paint = night ? '#8385a6' : '#ebdfcc'
+      for (let j = 0; j < 12; j++) box(x + j, 68 + 12 - j, 17 - j, j + 2, glint)
+      box(x + 7, 81, 91, 10, paint)
+      line(x + 96, 81, x + 107, 88, paint, 3)
+      box(x + 97, 86, 9, 5, paint)
+      box(x + 4, 81, 10, 6, paint)
+      box(x + 90, 83, 8, 2, glass)
+      for (let j = 0; j < 16; j++) box(x + 13 + j * 5, 84, 3, 2, glass)
+      box(x + 22, 87, 36, 3, metal)
+      box(x + 44, 90, 15, 5, light)
+      for (const offset of [31, 83]) {
+        box(x + offset, 91, 2, 7, metal)
+        disc(x + offset + 1, 97, 2, '#181423')
+      }
+    }
+    for (let x = 0; x < docks.width; x += 16) box(x, 101, 2, 2, '#7ce5ff')
+  }
   // Barriers, sodium lamps, road.
   g = strip(768)
   const fence = g.canvas
@@ -240,6 +302,18 @@ export function estuary(night: boolean) {
     box(i + 24, 126, 24, 2, '#eee1c6')
     box(i, 202, 24, 3, '#d64850')
     box(i + 24, 202, 24, 3, '#eee1c6')
+  }
+  if (airfield) {
+    for (let x = 0; x < 720; x += 120) {
+      box(x, 127, 6, 7, '#c6e7ed')
+      box(x, 194, 6, 5, '#c6e7ed')
+      box(x, 159, 79, 4, '#e8e2cd')
+      box(x, 143, 2, 8, '#d7c8ae')
+    }
+    for (let x = 0; x < 720; x += 24) {
+      box(x, 126, 24, 2, '#f4cc4b')
+      box(x, 202, 24, 3, '#f4cc4b')
+    }
   }
   return (ctx: Ctx, x: number, start: number, finish: number) => {
     ctx.drawImage(sky, 0, 0)
@@ -344,6 +418,7 @@ export function step(
   auto: boolean,
   rain: boolean,
   ai: boolean,
+  tractionControl = false,
 ) {
   const { s, car } = r,
     p = car.parts
@@ -425,8 +500,10 @@ export function step(
   const grip = clamp(1 - Math.abs(r.tyre - 67) * 0.0057, 0.58, 1)
   const traction = (s.kg * 9.81 * driven + downforce * driven) * s.grip * grip * (rain ? 0.77 : 1)
   // Extra wheel speed means smoke, heat and reduced friction past peak grip.
-  r.slip += (clamp(force / traction - 1, 0, 1) - r.slip) * dt * 13
-  const tractionForce = Math.min(force, traction * (1 - r.slip * 0.19))
+  // A soft torque cut targets low slip without increasing the tyre's grip.
+  const delivered = tractionControl ? Math.min(force, traction * 1.035) : force
+  r.slip += (clamp(delivered / traction - 1, 0, 1) - r.slip) * dt * 13
+  const tractionForce = Math.min(delivered, traction * (1 - r.slip * 0.19))
   const pFactor = (2.2 / Math.max(1.2, car.tune.pressure || 2.2)) ** 0.35
   const rolling = s.kg * 0.014 * 9.81 * pFactor
   const drag = 0.5 * 1.225 * s.cd * 2.03 * r.v * r.v
@@ -518,6 +595,7 @@ export type Trace = {
 }
 export type Pass = {
   stamp: number
+  training?: boolean
   meters: number
   auto: boolean
   rolling: boolean
@@ -529,7 +607,7 @@ export type Pass = {
 const historyKey = () => 'redline96.traces.1' + (sandbox ? '.sandbox' : '')
 let sessionLast: Pass | undefined,
   sessionKey = ''
-export function pastPasses() {
+export function pastPasses(includePractice = false) {
   const key = historyKey()
   const records: Pass[] = []
   // Storage is independent of the save. Malformed samples must never affect progress.
@@ -583,7 +661,7 @@ export function pastPasses() {
   } catch {
     /* Private mode or invalid history */
   }
-  if (key === sessionKey && sessionLast && sessionLast.stamp !== records[0]?.stamp)
+  if (key === sessionKey && sessionLast && (includePractice || !sessionLast.training) && sessionLast.stamp !== records[0]?.stamp)
     records.unshift(sessionLast)
   return records.slice(0, 8)
 }
@@ -592,6 +670,7 @@ function archive(pass: Pass) {
   const rows = [pass, ...pastPasses().slice(0, 7)]
   sessionKey = key
   sessionLast = pass
+  if (pass.training) return
   try {
     localStorage.setItem(key, JSON.stringify(rows))
   } catch {
@@ -681,12 +760,17 @@ export function race(
   finish: (r: Result) => void,
   night = false,
   rain = false,
+  options: DragOptions = {},
 ): Scene {
-  const drawStrip = estuary(night)
+  const drawStrip = estuary(night, options)
   const me = racer(car, rolling),
     other = racer(rival, rolling)
-  const aiDelay = 0.27 + Math.random() * 0.19
-  other.tyre = 48
+  // Same vehicle and physics at every level. Only reaction time, tyre prep
+  // and traction management depend on the driver's experience.
+  const skill = options.skill ?? 1
+  const aiDelay = skill === 0 ? 0.66 + Math.random() * 0.26
+    : skill === 2 ? 0.12 + Math.random() * 0.075 : 0.27 + Math.random() * 0.19
+  other.tyre = skill === 0 ? 29 : skill === 2 ? 65 : 48
   const splits: string[] = []
   const splitMeters = [18.288, 100, 201.168, 402.336, 804.672].filter((x) => x + 1 < meters)
   const playerLog = recorder(me, splitMeters),
@@ -743,7 +827,7 @@ export function race(
     if (t >= aiDelay || rolling) {
       if (t >= aiDelay && other.reaction < 0) other.reaction = t
       const rpm = other.rpm
-      const feedback = step(other, dt, t >= aiDelay, false, other.v > 23, true, rain, true)
+      const feedback = step(other, dt, t >= aiDelay, false, other.v > 23, true, rain, true, skill === 2)
       if (feedback) rivalLog.mark(t, rpm, feedback)
       if (other.x >= meters) other.end = t + (dt * (meters - prev)) / (other.x - prev)
     }
@@ -755,7 +839,7 @@ export function race(
     const prev = me.x,
       v0 = me.v,
       rpm = me.rpm
-    const feedback = step(me, dt, gas, clutch, nitro, auto, rain, false)
+    const feedback = step(me, dt, gas, clutch, nitro, auto, rain, false, options.tractionControl)
     if (feedback) {
       playerLog.mark(clock, rpm, feedback)
       announce(feedback)
@@ -782,7 +866,8 @@ export function race(
   function tick(dt: number, input: Input) {
     worldTime += dt
     const gasRaw = active(input, 'gas'),
-      clutch = active(input, 'clutch')
+      clutch = active(input, 'clutch') ||
+        (!!options.launchAssist && !rolling && (phase === 'tree' || (phase === 'grid' && active(input, 'ready', true))))
     if (!gasRaw || clutch) ignoreGas = false
     const gas = gasRaw && !ignoreGas
     const nitro = active(input, 'nos')
@@ -969,11 +1054,11 @@ export function race(
     rect(0, 0, 1280, 82, '#0b101ef5')
     rect(0, 82, 1280, 2, '#77819a66')
     rect(27, 21, 6, 40, red)
-    text('DRAG', 49, 40, 39, white, 'left', true)
+    text(options.timeTrial ? 'CRONO' : options.training ? 'TEST' : 'DRAG', 49, 40, options.timeTrial ? 31 : 39, white, 'left', true)
     text(Math.round(meters) + ' M', 141, 42, 29, gray, 'left', true)
     const width = 536
     for (const [r, y, col, label] of [
-      [other, 27, gold, 'RIVAL'],
+      [other, 27, gold, options.timeTrial ? 'REF.' : 'RIVAL'],
       [me, 57, cyan, 'TÚ'],
     ] as const) {
       const offset = clamp(r.x / meters, 0, 1) * width
@@ -984,7 +1069,8 @@ export function race(
     }
     for (let i = 0; i < 6; i++)
       for (let j = 0; j < 3; j++) rect(911 + j * 8, 18 + i * 8, 8, 8, (i + j) % 2 ? white : '#343c54')
-    text(timeStr(clock > 0 && phase === 'run' ? clock : 0) + ' s', 1058, 39, 37, white)
+    text(timeStr(clock > 0 && phase === 'run' ? clock : 0) + ' s', 1058, options.target ? 27 : 39, 37, white)
+    if (options.target) text('META  ' + timeStr(options.target) + ' s', 1058, 62, 18, gold)
   }
   function drawCue() {
     if (phase === 'grid') {
@@ -1030,7 +1116,7 @@ export function race(
             ? 'SUELTA EL GAS'
             : rolling
               ? 'ESPERA AL VERDE'
-              : 'ESPERA AL VERDE  ·  C PARA EMBRAGUE'
+              : options.launchAssist ? 'SALIDA ASISTIDA' : 'ESPERA AL VERDE  ·  C PARA EMBRAGUE'
       const hw = go ? 72 : foul ? 127 : rolling ? 142 : 239
       rect(640 - hw, 192, hw * 2, 48, bg)
       text(label, 640, 215, go ? 38 : 29, go ? green : foul ? red : gold, 'center', true)
@@ -1138,6 +1224,7 @@ export function race(
           finish(report)
           archive({
             stamp: Date.now(),
+            training: options.training,
             meters,
             auto,
             rolling,

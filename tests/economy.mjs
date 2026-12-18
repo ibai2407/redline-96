@@ -1,3 +1,4 @@
+import { channel } from './channel.mjs'
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
@@ -14,7 +15,7 @@ const click = (s) =>
     .getByRole('button', { name: s, exact: typeof s === 'string' })
     .first()
     .click({ timeout: 8000 })
-const read = () => p.evaluate(() => JSON.parse(localStorage['redline96.urdibai.1']))
+const read = () => p.evaluate((key) => JSON.parse(localStorage[key]), channel(root).profile)
 const back = () => p.keyboard.press('Escape')
 try {
   await p.goto(root)
@@ -28,7 +29,7 @@ try {
   const saved = await read()
   const [dl] = await Promise.all([p.waitForEvent('download'), click('Exportar partida')])
   await back()
-  await click('Garaje')
+  await click('Concesionario')
   await click('Subasta')
   for (let i = 0; i < 8; i++) {
     await click(/Pujar/)
@@ -43,11 +44,11 @@ try {
   await click('Taller')
   await click('Swaps')
   await click(/BMW M50/)
-  await click(/Montar/)
+  await click(/^(Comprar y montar|Montar ·)/i)
   await p.reload()
   await p.locator('nav').waitFor()
   assert.equal((await read()).owned[0].swap, 'm50')
-  await click('Correr')
+  await click('Jugar')
   await click('Marcas')
   await click('Correr')
   await back()
