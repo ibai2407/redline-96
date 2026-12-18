@@ -28,88 +28,156 @@ function aerial(p:Detail,x:number,y:number){
 export const opel:Record<string,Shape>={
  // First-generation GSi. Almost vertical hatch, straight sill, box flares.
  corsaa:{
-  top:[3,42,4,23,12,-10,15,-13,36,-14,102,-14,111,-12,116,-8,147,21,186,23,216,26,220,28,220,41],
+  top:[3,42,4,21,12,-9,16,-13,33,-14,97,-14,109,-13,115,-10,148,21,188,23,216,26,220,28,220,41],
   bottom:[222,42,222,49,219,57,219,60,5,60,1,55,1,42],
-  wheels:[36,180],sill:23,spokes:9,
-  quarter:[14,21,23,-8,28,-10,79,-10,76,21],
-  door:[84,21,87,-10,102,-10,110,-6,139,21],
+  wheels:[36,180],sill:23,spokes:12,wheelFace:'cover',rimRadius:10,tyreRadius:17,
+  quarter:[16,20,25,-8,30,-10,74,-10,70,20],
+  door:[79,20,83,-10,106,-10,112,-7,140,21],
   screen:[111,-10,116,-7,148,21,144,21],
-  head:[206,27,220,28,220,39,207,38],tail:[5,17,11,17,14,25,14,40,4,40],
-  strip:[11,42,216,42],
+  head:[206,27,220,28,220,39,207,38],tail:[5,19,12,19,13,26,13,39,4,39],
+  strip:[],
   detail:p=>{
    const {box,line,poly,ink,trim,steel,amber,hot,ice,sun,mid,f}=p
-   spoiler(p,4,-15,17)
+   // The GSi has a short rubber lip, a black window surround and box flares.
+   if(!f.wing){poly(ink,7,-12,16,-13,17,-9,9,-9);line(steel,8,-11,15,-12)}
+   line(trim,14,20,23,-8,27,-11,76,-11,72,21)
+   line(steel,14,19,23,-8,27,-11)
+   line(ink,15,22,146,23)
+   line(hot,16,24,90,24)
+   line(trim,77,-10,73,20)
+   line(sun,18,-7,11,17)
+   box(ink,8,7,2,6)
    line(ink,13,-8,7,17)
    line(steel,14,-7,8,16)
    line(trim,116,2,115,21);line(steel,117,3,116,21)
-   if(!f.tail){box(amber,5,20,6,7);box(ice,5,29,7,3);box(trim,5,34,8)}
-   if(!f.lights){box(amber,207,28,6,10);box(ice,208,29,3);line(steel,214,29,214,37)}
+   if(!f.tail){
+    box(trim,5,20,7,18)
+    box('#a82230',6,21,6,4);box('#ff6e62',6,21,5)
+    box(amber,6,26,6,3);box(ice,6,30,6,2)
+    box('#cb1328',5,33,7,4);box('#ff422b',5,33,6)
+   }
+   if(!f.lights){
+    box(amber,207,28,6,10);box(ice,208,29,3)
+    box('#bc4021',207,36,6,2);line(ink,214,29,214,37)
+    box(steel,215,35,5,3);line(ice,215,36,219,34)
+   }
    if(!f.fender&&!f.kit)for(const x of [p.rear,p.front]){
     poly(mid,x-24,53,x-22,38,x-17,34,x+17,34,x+22,38,x+24,53)
+    poly(p.low,x-24,54,x-22,39,x-17,35,x+17,35,x+22,39,x+24,54,x+20,51,x+17,38,x-17,38,x-20,51)
     line(sun,x-24,52,x-22,38,x-17,34,x+17,34,x+22,38,x+24,52)
-    line(hot,x-16,34,x+16,34)
+    line(hot,x-24,51,x-22,38,x-17,34,x+17,34)
+    line(p.wine,x-23,54,x-20,39,x-16,36,x+16,36,x+20,39,x+23,54)
+    box(p.glint,x-16,34,16)
     line(ink,x-22,43,x-16,37,x+16,37,x+22,43)
    }
    if(!f.bumper){
     for(const [x,w] of [[1,15],[202,21]]){
-     box(ink,x,41,w,6);box(steel,x,42,w);box(trim,x,43,w,3)
+     box(p.low,x,41,w,6);box(hot,x,42,w);box(p.wine,x,45,w)
     }
     bumper(p,50,210)
    }
-   line(ink,64,43,145,43);line(steel,65,44,145,44)
-   box(ice,69,40,5);box(ice,75,40,3)
+   line(p.wine,60,45,156,45);line(sun,60,46,156,46)
+   if(!f.decal){
+    box(p.wine,137,47,14,4);box(ice,138,48,4);box(ice,143,48,3);box(ice,148,48,2)
+    box(steel,138,49,9)
+   }
+   if(!f.skirts){box(p.low,55,54,107,6);box(hot,58,54,101);box(sun,59,58,99)}
   }
  },
  // Rounded GSi, egg-shaped glass, narrow B-post and curved black arches.
  corsab:{
-  top:[3,43,4,29,6,19,14,1,20,-7,29,-11,48,-14,68,-15,95,-14,111,-10,125,-3,151,20,187,26,207,31,218,37,221,43],
+  top:[3,43,4,29,6,19,12,5,19,-5,28,-10,47,-14,65,-15,88,-14,104,-11,119,-5,130,2,151,20,175,24,196,29,210,34,218,39,221,44],
   bottom:[222,48,218,58,214,60,16,60,5,57,2,51,2,46],
-  wheels:[34,179],sill:23,spokes:5,
-  quarter:[15,13,22,0,29,-6,48,-10,68,-11,78,-11,74,20,31,17,18,15],
-  door:[81,20,85,-11,101,-9,113,-5,124,3,144,21],
-  screen:[114,-7,125,-1,152,20,147,20],
-  head:[201,32,206,32,215,35,221,41,220,44,205,41,201,37],
-  tail:[6,19,15,20,18,24,17,34,14,37,4,37,4,27],
-  strip:[16,38,151,40],
+  wheels:[33,178],sill:23,spokes:5,wheelFace:'turbine',rimRadius:10,tyreRadius:17,
+  quarter:[17,10,23,0,32,-6,45,-9,64,-11,75,-11,71,20,45,18,26,15,19,13],
+  door:[78,20,82,-11,96,-9,109,-5,121,2,143,21],
+  screen:[112,-7,128,2,152,20,147,20],
+  head:[200,37,203,34,209,34,216,37,220,42,220,44,206,43,201,41],
+  tail:[5,22,8,19,12,19,16,22,18,28,18,35,15,38,4,38,4,27],
+  strip:[],
   detail:p=>{
    const {line,box,ink,trim,steel,sun,ice,f}=p
    spoiler(p,12,-8,16)
-   aerial(p,53,-14)
+   aerial(p,103,-10)
+   line(trim,16,10,22,0,31,-6,45,-10,65,-12,78,-12)
+   line(steel,19,14,30,17,70,21)
+   line(p.low,19,27,64,29,74,29)
+   line(p.low,100,29,155,30)
+   line(p.hot,21,28,61,30,74,30)
+   line(p.wine,53,43,126,44,154,42)
+   line(sun,54,44,124,45,154,43)
    line(ink,15,1,12,15,14,19)
-   if(!f.tail){box('#ff6e36',6,23,9,4);box(ice,6,28,10,2)}
-   if(!f.lights)line(ice,205,34,213,36,218,40)
+   if(!f.tail){
+    line('#870e2f',5,26,15,26,17,28)
+    box('#c21332',5,28,12,8);box('#ff293f',6,29,10,5)
+    p.disc('#8d1022',13,31,3);p.disc('#ffd8c0',13,31,2)
+    line('#ff8c90',6,22,10,21,13,22)
+    line('#ff8670',5,35,15,35)
+   }
+   if(!f.lights){
+    line(steel,201,39,205,41,218,43)
+    p.disc(steel,209,38,3);p.disc('#c7d4e4',209,38,2)
+    line(ice,205,37,209,36,214,37,218,41)
+    box(ice,202,38,3,2)
+   }
    for(const x of [p.rear,p.front])if(!f.fender&&!f.kit){
-    for(let i=0;i<4;i++)line(i===1?steel:trim,x-22+i,54,x-21+i,45,x-15+i,37,x-9+i,32+i,x+9-i,32+i,x+15-i,37,x+21-i,45,x+22-i,54)
+    for(let i=0;i<4;i++)line([p.wine,p.hot,sun,p.mid][i],x-22+i,54,x-21+i,45,x-15+i,37,x-9+i,32+i,x+9-i,32+i,x+15-i,37,x+21-i,45,x+22-i,54)
    }
    signal(p,148,34)
-   if(!f.skirts){box(trim,54,55,104,4);box(steel,57,56,98)}
+   if(!f.skirts){box(p.mid,51,54,108,5);line(p.hot,52,54,67,56,144,56,157,53);box(p.wine,52,59,108)}
    if(!f.bumper){
     line(ink,201,44,222,46);line(sun,203,45,221,47)
-    bumper(p,50,209)
+    box(ink,211,52,10,3);box(steel,213,53,8)
+    p.disc(ink,205,51,4);p.disc(steel,205,51,3);p.disc(ice,205,51,2)
+    box(p.amber,212,48,9,2);box(ice,216,48,4)
+    line(p.hot,202,57,218,57)
+    line(sun,2,42,13,42);line(p.wine,2,45,11,45)
    }
   }
  },
  // Astra F GSi. Rear screen inset between painted pillars, smoked lamps,
  // slatted bonnet and deep body-coloured sills.
  astraf:{
-  top:[3,42,4,26,10,19,23,-2,31,-5,60,-7,91,-7,106,-5,117,-2,126,3,155,24,189,27,210,31,218,34,220,43],
+  top:[3,42,4,27,9,22,22,0,29,-5,52,-7,88,-7,104,-6,115,-3,127,3,154,23,180,25,200,28,215,32,220,36,221,43],
   bottom:[222,44,222,58,216,60,17,60,4,58,1,55,1,43],
-  wheels:[39,176],sill:25,spokes:6,
-  quarter:[19,19,32,1,39,-1,62,-3,78,-3,76,23,26,21],
-  door:[83,23,85,-3,103,-2,118,3,145,24],
+  wheels:[39,176],sill:25,spokes:5,wheelFace:'turbine',rimRadius:10,tyreRadius:15,
+  quarter:[21,21,32,2,38,-1,58,-3,75,-3,72,22,36,22],
+  door:[79,22,82,-3,100,-2,112,1,122,6,145,23],
   screen:[117,0,124,3,155,24,150,24],
-  head:[204,31,217,34,220,36,220,42,207,40],
-  tail:[5,27,21,28,21,37,4,37],
+  head:[201,35,204,32,211,32,219,35,220,40,208,40,203,39],
+  tail:[4,26,20,26,23,29,22,36,4,36],
   strip:[],
   detail:p=>{
    const {box,line,poly,ink,trim,steel,ice,mid,hot,sun,low,f}=p
-   spoiler(p,13,-5,20)
-   line(ink,25,-1,12,22,6,26);line(steel,25,1,13,22)
-   if(!f.tail){box(trim,5,28,14,4);box(steel,6,29,11);box('#e9323a',5,33,12,3)}
-   if(!f.hood){
-    for(let i=0;i<4;i++){const x=163+i*3;line(ink,x,25,x+1,23,x+2,25)}
-    line(steel,161,26,175,27)
+   if(!f.wing){
+    poly(ink,10,-4,25,-6,33,-5,28,-1,12,-1)
+    line(hot,11,-3,26,-5,32,-4);line(mid,13,-2,28,-3)
    }
+   line(trim,21,21,32,1,37,-2,56,-4,80,-4)
+   line(ink,21,23,75,24,143,25)
+   line(sun,21,25,75,26,114,27)
+   line(low,25,29,68,29,78,30)
+   line(hot,26,30,66,30)
+   // Broad flat shoulders above the rear wheel are characteristic of the F.
+   if(!f.fender&&!f.kit){
+    poly(mid,17,45,19,37,25,34,54,34,61,40,62,47,56,41,23,40)
+    line(low,18,44,21,38,26,36,52,36,57,38,60,45)
+    line(hot,17,44,19,37,25,34,54,34,61,40)
+    line(p.glint,26,34,49,34)
+   }
+   line(ink,25,-1,12,22,6,26);line(steel,25,1,13,22)
+   if(!f.tail){
+    box(trim,5,27,16,5);box(steel,6,28,13);box('#59404e',6,30,9)
+    box('#cb1225',5,32,16,3);box('#ff4147',5,32,13);box('#f58f83',6,33,4)
+   }
+   if(!f.hood){
+    line(ink,162,25,168,24,179,26)
+    line(p.wine,162,26,168,25,177,26)
+    line(hot,165,27,177,28)
+   }
+   line(low,60,44,137,44,156,43)
+   line(sun,61,45,137,45,156,44)
+   if(!f.mirrors){box(mid,133,19,9,3);box(hot,134,19,7)}
    signal(p,148,34)
    if(!f.skirts){
     poly(mid,57,51,106,52,124,54,156,54,156,60,57,60)
@@ -121,160 +189,310 @@ export const opel:Record<string,Shape>={
     line(ink,1,40,22,40);line(hot,2,41,20,41)
     line(ink,199,43,222,44);line(sun,198,44,221,45)
     line(low,2,53,19,53);line(sun,4,55,19,55)
-    bumper(p,50,207)
+    box(low,204,49,16,5);box(ink,207,50,12,3);box(steel,209,50,10)
+    box(ice,212,51,6)
+    line(hot,202,56,220,56);line(ink,201,60,220,60)
    }
-   if(!f.lights)box(ice,206,33,4,6)
+   if(!f.lights){
+    box(ice,204,34,6,4);box(steel,210,34,2,6)
+    line('#adc5d8',205,38,209,36);line(steel,212,39,219,38)
+   }
   }
  },
  // Astra G OPC. Steeper rear cut, short kidney-shaped third window,
  // thick arches, separate white reverse lens and tilted lower air intake.
  astrag:{
-  top:[3,42,4,24,11,14,24,-3,35,-6,57,-7,91,-7,108,-5,124,0,157,24,196,29,209,32,219,38,220,43],
+  top:[3,42,4,25,10,15,24,-2,32,-5,47,-7,85,-7,102,-6,115,-3,126,2,157,24,179,26,197,29,210,32,219,36,221,43],
   bottom:[222,46,222,59,216,61,23,61,5,60,1,55,1,43],
-  wheels:[36,177],sill:25,spokes:5,
-  quarter:[21,15,34,2,42,-1,60,-3,77,-3,74,21,42,18,24,17],
-  door:[81,22,84,-3,104,-1,118,3,146,24],
+  wheels:[36,177],sill:25,spokes:9,rimRadius:11,tyreRadius:16,
+  quarter:[17,18,28,6,38,0,45,-2,58,-3,72,-3,69,21,26,20,19,19],
+  door:[77,21,80,-3,94,-2,109,0,120,5,146,24],
   screen:[115,-1,125,2,157,24,152,24],
-  head:[199,31,210,33,218,37,220,42,202,39,198,35],
-  tail:[5,22,11,18,16,20,20,32,16,36,4,35],
-  strip:[17,36,151,40],
+  head:[199,33,203,31,211,33,219,36,220,41,204,40,199,38],
+  tail:[5,22,10,19,14,20,18,26,19,33,16,36,4,36],
+  strip:[],
   detail:p=>{
    const {box,line,poly,ink,trim,steel,ice,hot,mid,sun,f}=p
    if(!f.wing){
     poly(ink,7,-4,18,-6,31,-5,20,0,9,0)
     line(hot,9,-3,22,-5,29,-5);line(mid,10,-2,22,-3)
    }
-   aerial(p,53,-7)
+   aerial(p,51,-7)
+   line(ink,16,18,27,6,36,0,47,-3,71,-4)
+   line(steel,19,17,32,6,43,1,53,-1)
+   line(hot,15,22,38,23,73,24)
+   line(p.low,55,39,154,41,153,44,57,42)
+   line(sun,56,39,154,41);line(p.glint,59,39,88,40)
+   line(p.wine,118,49,144,48,154,45)
+   line(sun,120,50,142,49,154,46)
+   if(!f.mirrors){box(mid,134,19,9,3);line(hot,134,19,142,19)}
    line(trim,21,0,8,18)
-   if(!f.tail){line(ice,5,26,16,26);line(ice,5,27,17,27);box('#ff2339',6,30,11,3)}
-   if(!f.lights){box(steel,208,34,2,6);box(ice,203,34,3,4)}
-   signal(p,150,32)
+   if(!f.tail){
+    line(trim,6,25,16,25);box(ice,5,26,12,2);box(steel,5,28,12,2)
+    box('#c60733',5,30,13,5);box('#ff3d38',6,30,10);box('#ff9680',6,22,5)
+   }
+   if(!f.lights){
+    poly(trim,200,34,203,32,210,34,218,37,219,40,204,39,200,37)
+    p.disc(steel,205,36,3);p.disc(ice,205,36,2)
+    p.disc(steel,213,37,2);p.disc(ice,213,37,1)
+    box(p.amber,200,35,2,3);box(ice,208,35,3)
+   }
+   box(p.wine,149,32,6,3);box(ice,150,32,4,2)
    if(!f.skirts) {
     line(hot,55,52,86,55,136,55,157,51);line(ink,54,54,85,57,136,57,157,53)
     line(sun,54,60,157,60)
    }
    if(!f.bumper){
     line(ink,2,40,19,40);line(hot,2,41,17,41)
-    poly(ink,202,46,221,46,220,55,206,55)
+    poly(ink,202,46,221,46,220,55,205,55,202,52)
     line(steel,206,48,221,48);line(steel,207,51,221,51)
-    p.disc(steel,209,50,3);p.disc(p.lens,209,50,2)
+    p.disc(steel,208,50,3);p.disc(p.lens,208,50,2)
+    line(hot,205,56,220,56);box(ink,219,47,2,9)
     box(ink,198,59,25,2);box(sun,200,58,21)
    }
   }
  },
  // Calibra Turbo. Flush glazing, broad rear overhang and shallow headlamps.
+ // Calibra Turbo 4x4. Frameless side glass and low, narrow front light band.
  calibra:{
-  top:[3,42,4,27,7,25,24,23,63,9,77,6,90,5,111,5,120,7,130,12,156,28,193,31,215,35,221,38,221,44],
-  bottom:[222,48,219,56,214,58,29,59,4,55,1,51,1,45],
-  wheels:[48,177],sill:28,spokes:5,
-  quarter:[40,23,65,13,78,10,90,9,87,25,52,24],
-  door:[93,25,96,9,110,9,122,12,147,27],
-  screen:[120,8,130,13,157,28,153,28],
-  head:[201,34,214,36,221,38,221,41,203,39],
-  tail:[5,27,21,27,25,33,25,37,4,37],
+  top:[3,42,4,29,6,26,12,25,25,23,58,11,71,7,85,5,97,4,109,4,119,6,130,11,158,28,185,30,205,32,217,35,221,38,221,43],
+  bottom:[223,46,221,54,218,58,197,59,28,59,10,57,3,54,1,50,1,44],
+  wheels:[47,177],sill:28,spokes:9,rimRadius:10,tyreRadius:15,
+  quarter:[40,23,61,14,74,10,88,8,86,24,52,24],
+  door:[91,25,93,8,109,8,120,10,129,14,150,27],
+  screen:[120,7,130,12,158,28,153,28],
+  head:[202,34,214,35,221,38,221,41,213,40,204,38],
+  tail:[4,27,19,27,23,31,25,37,4,37],
   strip:[10,40,215,42],
   detail:p=>{
-   const {box,line,ink,trim,steel,ice,sun,glint,f}=p
-   line(ink,22,23,63,9,76,6)
-   line(steel,35,20,62,11);line(glint,41,24,87,26)
-   line(ink,90,9,87,25)
-   line(trim,93,9,90,25);line(steel,118,10,148,26)
-   if(!f.tail){box(trim,5,28,15,4);box(steel,5,30,15);box(ice,5,32,9);box('#f24946',6,34,17,2)}
-   if(!f.lights){box(ice,203,36,5,2);line(ice,211,37,220,39)}
-   p.disc(ink,31,33,4);p.disc(sun,31,33,3)
-   signal(p,146,35)
-   if(!f.bumper){
-    line(trim,1,42,27,42);line(sun,2,44,27,44)
-    line(ink,204,44,222,44)
-    line(steel,206,45,222,45)
-    box(trim,211,52,9,3);box(steel,213,52,7)
+   const {box,line,poly,ink,trim,steel,ice,mid,low,hot,sun,glint,f}=p
+   poly(ink,21,24,59,11,76,6,69,11,38,22)
+   line(steel,28,22,57,13,70,9)
+   line(glint,41,24,87,26)
+   line(ink,90,8,87,25)
+   line(trim,92,9,90,25)
+   line(steel,118,10,148,26)
+   if(!f.tail){
+    poly(trim,5,28,19,28,22,32,5,32)
+    line(steel,5,29,19,29,21,31)
+    box(ice,5,32,9)
+    line('#f24946',6,34,22,34,23,35)
+    box('#ff8c70',7,34,9)
    }
-   if(!f.skirts)line(glint,67,56,157,56)
+   if(!f.lights){
+    box(ice,204,36,5,2)
+    line(ice,211,37,220,39)
+    line(steel,202,34,215,35,221,38)
+   }
+   p.disc(ink,31,33,4)
+   p.disc(mid,31,33,3)
+   line(sun,29,31,33,31,34,33)
+   signal(p,146,35)
+   if(!f.decal){
+    line(sun,67,46,101,47,146,46)
+    line(low,66,47,100,48,146,47)
+   }
+   if(!f.bumper){
+    line(trim,1,42,27,42)
+    line(sun,2,44,27,44)
+    line(ink,199,44,222,44)
+    line(steel,202,45,222,45)
+    line(mid,202,48,221,48,220,51)
+    box(trim,211,52,9,3)
+    box(steel,213,52,7)
+   }
+   if(!f.skirts){
+    line(glint,66,56,157,56)
+    line(hot,68,57,156,57)
+    line(trim,68,59,156,59)
+   }
   }
  },
- // Kadett E. Deep C-pillar vents, triangular rear glass and tall rear lamps.
+ // Kadett E GSi. Painted hatch spoiler and smoked lamps below a wide C-pillar.
  kadett:{
-  top:[3,42,3,21,7,18,39,-5,47,-7,103,-7,114,-5,150,23,186,26,216,31,220,33,220,42],
-  bottom:[222,43,222,59,205,60,19,60,3,58,1,54,1,44],
-  wheels:[38,178],sill:24,spokes:12,
-  quarter:[23,17,46,-2,51,-3,76,-3,76,21,28,18],
-  door:[82,22,83,-3,102,-3,112,0,142,23],
-  screen:[112,-4,117,-2,151,23,147,23],
-  head:[205,31,220,33,220,40,205,39],
-  tail:[4,21,12,20,15,25,15,39,4,39],
+  top:[3,42,3,22,7,18,35,-4,43,-7,54,-8,104,-8,113,-6,121,-1,152,23,186,26,216,31,221,33,221,42],
+  bottom:[223,43,222,59,205,60,19,60,4,58,1,54,1,44],
+  wheels:[38,179],sill:24,spokes:14,rimRadius:10,tyreRadius:16,wheelFace:'cover',
+  quarter:[28,17,29,14,48,0,55,-3,78,-3,77,21,35,18],
+  door:[83,22,84,-3,103,-3,112,-1,119,3,143,23],
+  screen:[113,-5,119,-1,152,23,147,23],
+  head:[204,31,220,33,221,40,203,39],
+  tail:[4,21,12,21,15,26,15,39,4,39],
   strip:[8,41,216,42],
   detail:p=>{
    const {box,line,poly,ink,trim,steel,ice,hot,mid,sun,f,amber}=p
    if(!f.wing){
-    poly(ink,0,15,14,15,19,19,1,19)
-    line(hot,1,16,13,16);box(mid,3,17,11)
+    poly(ink,-1,14,14,15,18,19,2,20,-1,18)
+    line(hot,0,15,13,16)
+    box(mid,2,16,11,2)
+    box(trim,3,18,8)
    }
-   line(ink,9,16,39,-5);line(steel,13,15,35,-1)
+   line(ink,9,16,35,-4,42,-6)
+   line(steel,13,15,36,-2)
+   line(mid,16,16,40,-2,49,-5)
    for(let i=0;i<4;i++)line(trim,17+3*i,16-2*i,17+3*i,20-2*i)
-   if(!f.tail){box(amber,5,23,8,5);box(ice,5,29,8,3)}
-   if(!f.lights){box(amber,206,32,4,7);box(ice,211,33,8,3)}
+   line(steel,29,17,77,22)
+   line(sun,34,21,75,24)
+   if(!f.hood){
+    for(const x of [158,163,168]){
+     line(ink,x,25,x+2,25,x+3,26)
+     box(steel,x,26,3)
+    }
+   }
+   if(!f.tail){
+    box(trim,5,23,8,7)
+    box('#c56335',5,26,8,2)
+    box('#ed5441',5,30,8,4)
+    box(steel,5,35,8,3)
+    box(ice,6,36,6)
+   }
+   if(!f.lights){
+    box(amber,205,32,4,7)
+    box(ice,210,33,9,5)
+    box(steel,210,36,2,2)
+    line(trim,203,39,220,40)
+   }
    signal(p,149,35)
    if(!f.bumper){
     for(const [x,w] of [[1,17],[202,21]]){
-     box(ink,x,42,w,5);box(steel,x,43,w)
-     box(trim,x,44,w,2);box(sun,x,47,w)
+     box(ink,x,42,w,5)
+     box(steel,x,43,w)
+     box(trim,x,44,w,2)
+     box(sun,x,47,w)
     }
+    box('#9c1030',4,53,8,2)
     bumper(p,50,209)
    }
-   if(!f.skirts){box(trim,57,56,102,4);box(sun,57,55,101)}
-  }
- },
- // Manta B GT/E. Low fastback coupe, dual-slot nose grille and gloss black lower body strip.
- manta:{
-  top:[4,42,4,26,8,23,29,21,59,6,69,4,98,3,111,4,121,8,151,25,186,27,214,31,220,34,221,42],
-  bottom:[222,44,220,54,214,58,195,59,29,59,8,56,3,50,2,44],
-  wheels:[47,178],sill:25,saloon:true,spokes:5,
-  quarter:[46,21,65,8,74,6,94,6,92,22,53,22],
-  door:[98,23,100,6,113,7,121,10,145,25],
-  screen:[118,6,123,9,152,25,147,25],
-  head:[206,32,219,33,220,39,207,38],
-  tail:[4,26,15,26,17,34,4,35],
-  strip:[10,41,214,42],
-  detail:p=>{
-   const {box,line,poly,ink,trim,steel,ice,hot,mid,sun,f,amber,lens}=p
-   if(!f.wing){poly(ink,3,22,18,21,21,24,4,24);line(hot,4,22,17,22)}
-   if(!f.tail){box(amber,5,28,8,2);box('#ee2c38',5,31,9,3)}
-   if(!f.lights){box(lens,209,33,9,5);box(amber,205,34,4,4)}
-   box(ink,196,29,14,2);box(trim,219,34,2,6)
-   line(ice,31,21,59,7,70,5,110,5,120,9)
-   signal(p,152,36)
-   if(!f.decal){line(trim,24,44,190,45);line(sun,25,43,189,44)}
-   if(!f.bumper){
-    for(const [x,w] of [[2,20],[201,21]]){box(ink,x,42,w,5);box(trim,x+1,43,w-2,3);box(steel,x+1,42,w-2)}
-    box(ink,204,54,17,4);box(mid,206,55,13)
+   if(!f.skirts){
+    box(trim,57,56,102,4)
+    box(sun,57,55,101)
+    box(steel,61,57,94)
    }
-   if(!f.skirts){box(trim,65,55,91,4);box(ink,67,58,88)}
   }
  },
- // Lotus Omega, flared boxy saloon arches, rear deck wing and vented front bumper.
+ // Manta B2 GSi Coupé. Two doors, long nose, separate boot and rear quarter vent.
+ manta:{
+  top:[3,42,3,25,6,23,30,21,57,8,68,5,80,4,104,4,114,5,121,8,148,25,185,26,215,29,220,31,221,41],
+  bottom:[223,43,222,54,224,59,197,59,28,59,8,56,3,50,1,44],
+  wheels:[49,176],sill:25,spokes:6,rimRadius:9,tyreRadius:14,
+  quarter:[44,21,62,11,72,8,90,8,88,22,50,22],
+  door:[94,23,96,8,111,8,119,11,141,25],
+  screen:[119,7,124,10,149,25,144,25],
+  head:[205,31,220,32,221,40,204,39],
+  tail:[4,26,14,26,16,33,4,34],
+  strip:[13,42,206,42],
+  detail:p=>{
+   const {box,line,poly,ink,trim,steel,hot,mid,sun,f,amber,lens}=p
+   if(!f.wing){
+    poly(ink,1,19,13,20,20,23,3,24)
+    line(steel,3,20,13,21,17,22)
+   }
+   if(!f.tail){
+    box(trim,4,25,13,10)
+    box(amber,5,27,6,6)
+    box('#ee2c38',11,27,4,6)
+    box('#ffd69a',5,28,5)
+   }
+   if(!f.lights){
+    box(lens,209,33,10,6)
+    box(amber,205,33,4,6)
+    box(steel,209,33,1,6)
+    line(trim,204,39,220,40)
+   }
+   box(trim,220,34,2,6)
+   box(ink,216,30,5)
+   line(ink,31,21,57,8,69,5)
+   line(steel,32,21,59,9,75,6,110,6)
+   line(trim,45,22,88,23,90,8,94,8,92,23)
+   line(trim,36,21,50,15)
+   line(steel,120,10,140,24)
+   line(hot,146,26,187,27,214,30)
+   if(!f.decal){
+    line(trim,24,44,190,45)
+    line(sun,25,43,189,44)
+    box(trim,154,35,8,3)
+    box(steel,155,36,5)
+   }
+   if(!f.bumper){
+    for(const [x,w] of [[2,25],[197,26]]){
+     box(ink,x,42,w,5)
+     box(trim,x+1,43,w-2,3)
+     box(steel,x+1,42,w-2)
+    }
+    box(ink,208,51,13,5)
+    box(mid,209,52,10,2)
+    line(hot,201,57,222,57)
+   }
+   if(!f.skirts){
+    box(trim,67,55,91,4)
+    box(ink,68,58,88)
+   }
+  }
+ },
+ // Lotus Omega. Box flares, blacked-out window frames and vented front bumper.
  omega:{
-  top:[3,43,4,26,7,24,33,22,59,5,69,3,103,3,114,5,124,8,154,25,190,27,214,30,220,32,221,42],
-  bottom:[222,45,221,57,215,60,30,60,8,57,3,52,2,44],
-  wheels:[49,182],sill:25,saloon:true,spokes:5,
-  quarter:[47,22,65,6,75,4,100,4,98,23,55,23],
-  door:[104,24,106,5,117,6,125,9,147,25],
-  screen:[122,5,128,8,155,25,150,25],
-  head:[206,31,220,32,220,39,207,38],
-  tail:[4,27,16,26,18,35,4,35],
+  top:[3,43,4,26,7,24,32,22,54,9,63,5,73,3,88,2,105,2,117,4,126,8,156,25,190,27,214,30,220,32,221,42],
+  bottom:[223,45,222,57,217,60,30,60,8,57,3,52,2,44],
+  wheels:[51,179],sill:25,saloon:true,spokes:5,rimRadius:10,tyreRadius:15,
+  quarter:[48,21,61,11,72,7,84,6,102,6,100,23,53,22],
+  door:[106,24,108,6,117,7,125,10,149,25],
+  screen:[124,7,129,10,156,25,151,25],
+  head:[202,31,217,32,220,34,221,40,202,39],
+  tail:[4,25,16,26,18,32,18,37,4,37],
   strip:[11,40,213,42],
   detail:p=>{
-   const {box,line,poly,ink,trim,steel,ice,glint,hot,mid,amber,lens,f}=p
-   if(!f.wing){poly(ink,3,23,6,18,22,18,24,23,4,23);poly(mid,5,21,7,19,20,19,22,22);line(hot,6,19,19,19)}
-   if(!f.tail){box('#ef303c',5,28,10,4);box(amber,5,32,8,2)}
-   if(!f.lights){box(lens,209,32,9,5);box(amber,205,33,4,4)}
-   if(f.hood!==1){box(ink,165,24,12,2);box(ink,181,25,10,2)}
-   line(ice,35,21,60,5,70,3,112,3);line(glint,54,23,147,25)
-   signal(p,155,35)
-   if(!f.bumper){
-    box(ink,2,42,22,6);box(trim,3,43,20,4)
-    box(ink,202,43,21,11);box(steel,204,45,17,2);box(mid,204,48,17,4);box(ink,199,57,24,3)
+   const {box,line,poly,ink,trim,steel,ice,glint,hot,mid,low,sun,lens,f}=p
+   if(!f.wing){
+    poly(ink,1,18,23,18,25,22,21,23,18,21,9,21,8,24,4,24,4,21,1,21)
+    box(mid,3,19,19,2)
+    line(hot,4,19,20,19)
    }
-   if(!f.skirts){box(trim,67,55,93,5);line(steel,68,55,157,55)}
+   if(!f.tail){
+    box('#a72033',5,27,11,5)
+    box('#ff6555',6,28,7)
+    box(trim,5,32,12,3)
+    box('#ed2534',5,35,12)
+   }
+   if(!f.lights){
+    box(lens,209,33,9,5)
+    box('#a8b5c3',203,32,5,7)
+    box(ice,204,33,3,2)
+    line(trim,208,33,208,38)
+   }
+   if(!f.hood)for(const x of [163,177]){
+    const y=x===163?25:26
+    box(ink,x,y,10,2)
+    box(steel,x+1,y,8)
+   }
+   line(trim,34,22,57,9,72,5,102,4,118,6)
+   line(steel,48,22,68,8,80,6)
+   line(trim,68,9,67,22)
+   line(steel,69,9,68,22)
+   line(glint,54,23,147,25)
+   signal(p,153,34)
+   if(!f.fender&&!f.kit){
+    for(const x of [51,179]){
+     line(low,x-22,48,x-19,39,x-11,34,x+11,34,x+20,39,x+22,48)
+     line(sun,x-19,39,x-11,35,x+11,35,x+19,39)
+     line(hot,x-13,36,x+10,36)
+    }
+   }
+   if(!f.bumper){
+    box(ink,2,42,24,5)
+    box(trim,3,43,22,3)
+    box(ink,201,43,22,12)
+    box(steel,202,44,19)
+    box(mid,202,47,19,6)
+    box(ink,203,48,6,5)
+    box(trim,212,48,9,5)
+    box(lens,213,49,7,2)
+    box(ink,199,57,24,3)
+   }
+   if(!f.skirts){
+    poly(low,68,54,156,54,160,60,67,60)
+    line(sun,69,55,155,55,158,58)
+    line(ink,69,59,158,59)
+   }
   }
  },
 }

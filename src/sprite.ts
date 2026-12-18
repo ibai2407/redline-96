@@ -181,8 +181,9 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
   const body = [...top, ...profile.bottom ?? [ 222, 44, 221, 55, 218, 58, 210, 59, 25, 59, 4, 56, 1, 53, 1, 44]]
   // Shadowed chassis, exhaust, and base paint.
   box(ink, 21, 49, 185, 11)
-  const pipes = f.exhaust === 1 ? 2 : 1,
-    size = f.exhaust === 2 ? 5 : 3
+  const stockTwin = !f.exhaust && has(id,'e30 m3e30 m3e36 m3e46 325i 328i 330i m5 m5e34')
+  const pipes = f.exhaust === 1 || stockTwin ? 2 : 1,
+    size = f.exhaust === 2 ? 5 : stockTwin ? 2 : 3
   for (let i = 0; i < pipes; i++) {
     const y = 54 + i * 3
     box(ink, -2, y, 16, size + 1)
@@ -252,9 +253,11 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
   box(steel, seam + 6, s + 6, 8)
   box(ink, seam + 8, s + 9)
   box(hot, seam + 8, s + 10)
-  if (rear>40){
-    line(wine, 22, 33, 29, 33, 29, 38, 22, 38, 22, 33)
-    box(sun, 22, 39, 8)
+  if (rear>=49 || has(id,'325i 328i m3e36 330i 2002')){
+    // Keep the filler behind the arch on short rear overhangs.
+    const left=Math.min(22,rear-27)
+    line(wine, left, 32, left+7, 32, left+7, 37, left, 37, left, 32)
+    box(sun, left, 38, 8)
   }
   if (saloon) {
     const hinge = rear + 3
@@ -339,10 +342,28 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
   b.poly(shade('#e9a29e'), 0, 21, 91, 18, 119, 15, 163, 15, 163, 28, 0, 28)
   b.poly(shade('#363650'), 0, 18, 49, 21, 69, 21, 83, 23, 126, 21, 159, 18, 169, 30, 0, 30)
   b.line(shade('#9393af'), 98, 7, 128, 12, 151, 27)
-  b.poly(trim, 60, 26, 74, 20, 91, 20, 98, 25, 97, 28)
-  b.poly(trim, 99, 27, 105, 19, 104, 15, 105, 13, 112, 13, 114, 15, 112, 19, 118, 25)
-  b.line(shade('#676284'), 105, 14, 110, 14, 112, 16)
-  b.line(trim, 130, 21, 134, 25, 138, 26)
+  // Align the head restraints and far B-pillar to each actual door.
+  // This layer stays inside the tinted glass, behind optional cage bars.
+  if (q.length) {
+    const post = d[0] - 11, seat = d[0] + 8, h = s - 12
+    b.poly(shade('#42425c'), post, roofY, post+4, roofY, post+1, s, post-4, s)
+    b.line(shade('#a493a2'), post+4, roofY, post+1, s)
+    if (!has(id, 'mr2 crx 350z')) {
+      const back = Math.round(q[0] + (post-q[0])*.43)
+      b.poly(trim, q[0], s+1, back-6, s-5, back+6, s-5, back+18, s+1)
+      b.box(shade('#27263e'), back-4, s-9, 9, 5)
+      b.box(shade('#8e8198'), back-3, s-9, 7)
+      b.box(trim, back-2, s-4, 5, 2)
+    }
+    b.poly(trim, seat-7,s+1, seat-5,h+8, seat+3,h+7, seat+9,s+1)
+    b.box(trim, seat-4,h,9,6)
+    b.box(shade('#8a819a'), seat-3,h,7)
+    b.box(shade('#49435b'), seat-3,h+1,5,3)
+    b.box(trim,seat-2,h+6,5,2)
+    const dash = d[d.length-2] - 18
+    b.line(trim, dash,s-6, dash+3,s-1, dash+8,s)
+    b.line(shade('#928199'), dash+1,s-6,dash+4,s-2)
+  }
   if (f.cage) {
     const c = f.cage === 1 ? ice : '#ff3844'
     b.poly(c, 56, 4, 61, 4, 91, 26, 86, 26)
@@ -351,11 +372,11 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
   }
   g.globalAlpha = 0.45
   for (const [x, w] of [
-    [85, 6],
-    [94, 2],
-    [125, 6],
-    [134, 2],
-    [147, 14],
+    [d[0] - 21, 5],
+    [d[0] - 13, 2],
+    [d[0] + 30, 5],
+    [d[0] + 38, 2],
+    [screen[0] + 21, 12],
   ])
     b.poly(shade('#d0d5f7'), x, 3, x + w, 3, x + w - 26, 29, x - 26, 29)
   ctx.drawImage(glass, 0, -24)
@@ -380,12 +401,22 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
     }
   }
   const m = d[d.length - 2] - 10
-  poly(ink, m + 2, s, m + 2, s - 6, m + 11, s)
-  box(ink, m - 3, s - 7, 10, 6)
-  box([enamel, trim, '#9b909d'][f.mirrors], m - 2, s - 6, 9, 4)
-  box([hot, steel, ice][f.mirrors], m - 2, s - 6, 7)
-  box(ink, m - 2, s - 3, 6)
-  box(hot, m + 6, s - 3)
+  if (!f.mirrors && has(id, 'm3e36 m3e46 m5')) {
+    // Two narrow supports instead of the standard triangular plinth.
+    line(ink,m+1,s-3,m+7,s-1,m+10,s-1)
+    line(ink,m+2,s-6,m+7,s-5,m+9,s-2)
+    line(hot,m+3,s-5,m+6,s-4,m+8,s-2)
+    poly(ink,m-6,s-5,m-3,s-8,m+2,s-8,m+5,s-5,m+4,s-2,m-5,s-2)
+    poly(mid,m-5,s-5,m-2,s-7,m+2,s-7,m+4,s-5,m+3,s-3,m-5,s-3)
+    line(hot,m-4,s-5,m-2,s-7,m+2,s-7)
+  } else {
+    poly(ink, m + 2, s, m + 2, s - 6, m + 11, s)
+    box(ink, m - 3, s - 7, 10, 6)
+    box([enamel, trim, '#9b909d'][f.mirrors], m - 2, s - 6, 9, 4)
+    box([hot, steel, ice][f.mirrors], m - 2, s - 6, 7)
+    box(ink, m - 2, s - 3, 6)
+    box(hot, m + 6, s - 3)
+  }
   // Bumpers, tail lamps, fogs and headlamps.
   const amber = f.lights === 2 ? '#bbfaff' : '#ff922f'
   const lens = [ice, '#fff37c', '#86efff'][f.lights]
@@ -491,7 +522,9 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
     else line(enamel, l + 5, 54, l + 16, 58, r - 21, 58, r - 5, 54)
   }
   for (const x of [rear, front]) {
-    const radius = 18 + a
+    const tyre = profile.tyreRadius ?? 16
+    const lift = (16-tyre)*2
+    const radius = tyre + 2 + a
     const rim = [
       x - radius,
       59,
@@ -513,7 +546,7 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
       49,
       x + radius,
       59,
-    ]
+    ].map((v,i)=>i%2 && v<49 ? v+lift : v)
     poly(golf ? trim : low, ...rim)
     for (const [dy, c] of [
       [1, mid],
@@ -522,7 +555,7 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
     ] as const) {
       line(golf ? steel : c, ...rim.map((p, i) => (i % 2 ? p + dy : p)))
     }
-    if (!golf) line(hot, x - 13, 39, x - 7, 36, x + 6, 36, x + 10, 37)
+    if (!golf) line(hot, x - 13, 39+lift, x - 7, 36+lift, x + 6, 36+lift, x + 10, 37+lift)
     if (f.kit === 2) {
       line(ink, ...rim)
       for (const [dx, y] of [
@@ -610,12 +643,13 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
     }
     // Only the upper arch moves with the shell. The tyre itself must never
     // be duplicated below the contact patch by a lowered or pitching body.
-    for(let y=-17;y<0;y++){
-      const half=Math.round(Math.sqrt(289-y*y))
-      box(ink,x-half,55+y,half*2+1)
+    const opening=tyre+1
+    for(let y=-opening;y<0;y++){
+      const half=Math.round(Math.sqrt(opening*opening-y*y))
+      box(ink,x-half,71-tyre+y,half*2+1)
     }
-    box(ink, x - 17, 54, 35, kit ? 9 : 6)
-    if (kit) box(ink, x - 15, 60, 31, 3)
+    box(ink, x-opening, 70-tyre, opening*2+1, tyre-(kit ? 7 : 10))
+    if (kit) box(ink, x-(tyre-1), 60, tyre*2-1, 3)
   }
   // Factory lip, optional ducktail or supported track wing.
 
@@ -734,15 +768,16 @@ function drawPlate(ctx: Ctx, text: string, width: number) {
   ctx.restore()
 }
 
-function rim(ctx: Ctx, r: number, design: number, angle: number, width: number, offset: number,stock:number,gilded:boolean) {
+function rim(ctx: Ctx, r: number, design: number, angle: number, width: number, offset: number,profile: Shape,gilded:boolean) {
   const { box, disc, line } = brush(ctx)
   const gold = design === 2 || (!design&&gilded)
   const shade = gold ? '#936136' : '#68718b'
   const metal = gold ? '#e5924a' : '#a3afbf'
   const light = gold ? '#ffde88' : '#e2e8fa'
-  disc(ink, 18, 18, 16)
-  disc('#232137', 18, 18, 15)
-  disc('#141423', 18, 19, 14)
+  const tyre = profile.tyreRadius ?? 16
+  disc(ink, 18, 18, tyre)
+  disc('#232137', 18, 18, tyre-1)
+  disc('#141423', 18, 19, tyre-2)
   disc('#0d0e19', 18, 18, r + 1)
   disc('#9a9daf', 18, 18, r)
   disc('#545774', 18, 19, r - 1)
@@ -756,8 +791,14 @@ function rim(ctx: Ctx, r: number, design: number, angle: number, width: number, 
   }
   disc('#181827', 18, 18, r - 2)
   disc('#3b3b50', 18, 18, r - 4)
-  box('#ec4331', 10, 16, 2, 6)
-  const spokes = design === 1 ? 6 : design === 2 ? 5 : stock
+  box('#ec4331', 20-r, 16, 2, 5)
+  const face = !design && profile.wheelFace
+  if (face==='cover') {
+    disc(metal,18,18,r-1)
+    disc(shade,18,19,r-3)
+    disc(light,18,18,r-4)
+  }
+  const spokes = design === 1 ? 6 : design === 2 ? 5 : (profile.spokes ?? 8)
   for (let i = 0; i < spokes; i++) {
     const a = angle + (i * Math.PI * 2) / spokes
     const x = 18 + Math.sin(a) * (r - 3),
@@ -770,6 +811,28 @@ function rim(ctx: Ctx, r: number, design: number, angle: number, width: number, 
       line(metal,18,18,bendX,bendY,x,y)
       line(light,18,17,bendX,bendY-1,x,y-1)
       line(col,19,18,bendX+1,bendY,x+1,y)
+    } else if (face==='cover') {
+      const x1=18+Math.sin(a)*(r-2), y1=18+Math.cos(a)*(r-2)
+      const x2=18+Math.sin(a+.09)*(r-4), y2=18+Math.cos(a+.09)*(r-4)
+      line(light,x1+1,y1,x2+1,y2)
+      line(trim,x1,y1,x2,y2)
+      line(shade,x1-1,y1,x2-1,y2)
+    } else if (face==='turbine') {
+      const radius=r-2
+      const tipX=18+Math.sin(a+.52)*radius, tipY=18+Math.cos(a+.52)*radius
+      const baseX=18+Math.sin(a)*radius, baseY=18+Math.cos(a)*radius
+      line(metal,18,18,baseX,baseY,tipX,tipY)
+      line(shade,18,18,tipX,tipY)
+      line(light,18,18,x,y,tipX,tipY)
+    } else if (face==='basket' || (!design && profile.paired)) {
+      // Cross-spokes meet at the hub. Twin spokes run parallel towards the lip.
+      const fan = face==='basket' ? .54 : .13
+      const root = face==='basket' ? 0 : .18
+      for (const sign of [-1,1]) {
+        const x1=18+Math.sin(a+sign*root)*4,y1=18+Math.cos(a+sign*root)*4
+        const x2=18+Math.sin(a+sign*fan)*(r-2),y2=18+Math.cos(a+sign*fan)*(r-2)
+        line(sign===1 ? col : shade,x1,y1,x2,y2)
+      }
     } else if (design === 0 && spokes>=8) {
       line(shade, 19, 18, x + 1, y)
       line(metal, 18, 18, x, y)
@@ -786,13 +849,11 @@ function rim(ctx: Ctx, r: number, design: number, angle: number, width: number, 
   disc(metal, 18, 19, 2)
   disc(trim, 18, 18, 1)
   box(gold ? '#e25318' : '#51afe9', 18, 18)
-  for (const [x, y] of [
-    [15, 18],
-    [21, 18],
-    [18, 15],
-    [18, 21],
-  ])
-    box(trim, x, y)
+  const bolts=(profile.paired || face==='turbine' || face==='cover') ? 5 : 4
+  for (let i=0;i<bolts;i++) {
+    const a=angle+i*Math.PI*2/bolts
+    box(trim,18+3*Math.sin(a),18+3*Math.cos(a))
+  }
   box(ice, 15, 18 - r, 7)
   box(ice, 16, 18 + r, 5)
   box('#adacc0', 18 + r, 15, 1, 7)
@@ -814,7 +875,7 @@ const fraction = (v?:number) => Math.min(1,Math.max(0,v||0))
 // Coordinates follow each real panel break from hinge to lock. Hatchbacks
 // rotate the screen and spoiler as a unit. Saloons keep the C-pillar fixed.
 const lids:Record<string,number[]> = {
- e30:[33,25,5,27],m3e30:[26,22,6,24],compact:[36,1,16,24,7,24],
+ e30:[33,25,5,27],m3e30:[26,22,6,24],compact:[41,0,16,24,7,24],
  '325i':[29,24,6,26],'328i':[30,24,7,26],m3e36:[30,24,6,26],
  '330i':[26,23,7,26],m3e46:[25,23,7,25],m5:[33,24,6,26],
  corsaa:[19,-11,15,-9,8,17],corsab:[29,-9,22,-5,16,2,9,19],
@@ -837,7 +898,7 @@ const lids:Record<string,number[]> = {
  cordoba:[31,23,6,25],sierra:[50,1,28,22,7,25],fiesta:[27,-6,22,-3,7,23],
  '306':[30,-3,23,0,7,24],megane:[32,23,6,26],s2000:[51,26,21,28,6,30],
  '350z':[72,3,46,16,22,26,6,28],celica:[70,4,46,15,21,25,6,27],c36:[31,22,5,25],
- '2002':[31,21,6,25],omega:[33,22,6,26],scirocco:[66,3,26,23,6,26],
+ '2002':[37,22,6,25],omega:[33,22,6,26],scirocco:[66,3,26,23,6,26],
  rs2:[28,4,22,8,7,24],ibiza6l:[29,-3,23,0,7,23],focus:[29,-4,23,-1,7,23],
  '405':[32,22,6,26],r21:[31,21,6,25],crx:[43,-1,18,16,7,25],
  '300zx':[70,4,45,15,22,26,6,28],mr2:[33,22,6,26],e500:[34,22,6,25],
@@ -891,7 +952,7 @@ function drawBoot(ctx:Ctx,car:Car,body:HTMLCanvasElement,t:number){
 }
 function drawBonnet(ctx:Ctx,car:Car,p:Shape,t:number){
  const {line,poly,box,disc}=brush(ctx)
- const backwards=has(car.id,'e30 m3e30')
+ const backwards=has(car.id,'e30 m3e30 2002 m5e34')
  const left=p.screen[4]+1,right=bonnetEnd(car.id)
  const leftY=bonnetY(p,left)+1,rightY=bonnetY(p,right)+1
  const x=backwards?right:left,y=backwards?rightY:leftY
@@ -977,7 +1038,14 @@ function drawFrontDoor(ctx:Ctx,car:Car,p:Shape,body:HTMLCanvasElement,t:number){
  line('#737b95',r-5,24,r,40,r+4,47,r+19,47)
  poly('#43485f',r-3,23,r+2,23,r+8,40,r+23,39,r+24,42,r+4,43)
  line('#929bbb',r-3,23,r+2,23,r+8,40,r+23,39)
- line('#ce3144',r,29,r+6,42,r+20,41)
+ if(has(car.id,'m3e30 m3e36 m3e46 m5 m5e34')) {
+   // Period M upholstery with three narrow woven accents on the seatback.
+   for(const [i,c] of ['#56b2fb','#384ab6','#ef444d'].entries())line(c,r-2,27+i,r+3,26+i)
+   line('#171b2d',r+1,30,r+6,42,r+20,41)
+ } else if(has(car.id,'e30 2002')) {
+   poly('#a17760',r-2,25,r+1,25,r+7,41,r+22,40,r+21,42,r+4,43)
+   for(let i=0;i<4;i++)line('#715344',r+i,28+i*3,r+2+i,28+i*3)
+ } else line('#ce3144',r,29,r+6,42,r+20,41)
  box('#ff986b',r+9,41,3,2)
  box(ink,r+20,35,2,6)
  box('#adb4c6',r+19,34,4,2)
@@ -1102,11 +1170,13 @@ export function drawCar(
   }
   ctx.restore()
   const phase = (32 - (Math.round((rotation * 16) / Math.PI) % 32)) % 32
+  const tyre = profile.tyreRadius ?? 16
+  const rimSize = !look.rims ? (profile.rimRadius ?? 11) : 11
   const wheel = cached(
     ['r', car.id, look.rims, look.radius, phase, look.rimWidth, look.spacers].join(':'),
     36,
     36,
-    (c) => rim(c, 11 + look.radius, look.rims, (phase * Math.PI) / 16, look.rimWidth, look.spacers,profile.spokes??8,has(car.id,'clio sti')),
+    (c) => rim(c, Math.min(tyre-1,rimSize+look.radius), look.rims, (phase * Math.PI) / 16, look.rimWidth, look.spacers,profile,has(car.id,'clio sti')),
   )
   const camber = Math.round((car.tune.camber || 0) * -0.4)
   const widthEffect=Math.round(((car.tune.width??205)-205)/60)
@@ -1118,12 +1188,12 @@ export function drawCar(
     if(skew){
       const sign=Math.sign(skew)
       for(let j=0;j<Math.abs(skew);j++){
-        const side=center+sign*(16+j)
+        const side=center+sign*(tyre+j)
         line(ink,side-3*sign,-26,side,-21,side,-11,side-3*sign,-6)
         for(let y=-21;y<=-11;y+=3)box('#4b4754',side,y)
       }
     }
-    ctx.drawImage(wheel,center-18-widthEffect,-34+camber,36+widthEffect*2,36-camber)
+    ctx.drawImage(wheel,center-18-widthEffect,-18-tyre+camber,36+widthEffect*2,36-camber)
     if(camber){
       line(ink,center-8,-2,center-5,0,center+5,0,center+8,-2)
       line('#343346',center-5,-camber,center+5,-camber)

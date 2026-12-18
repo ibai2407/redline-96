@@ -51,17 +51,36 @@ export const japan:Record<string,Shape>={
  // 3-door fifth generation. Low tail, slender roof spoiler, long and almost
  // horizontal top of the quarter light. Body coloured bumper and door rubbing strip.
  civic:{
-  top:[3,42,4,32,8,26,13,22,22,1,26,-1,53,-3,92,-3,108,-1,122,3,155,25,186,29,203,32,215,36,221,41,221,45],
+  top:[3,42,4,27,6,24,12,22,21,3,24,0,45,-2,72,-3,99,-2,111,0,122,4,156,25,189,29,206,33,217,38,221,41,221,45],
   bottom:[222,48,221,53,218,58,204,59,25,59,8,56,3,53,1,50,1,44],
-  wheels:[35,175],sill:26,spokes:5,
-  quarter:[19,21,28,3,47,1,78,1,77,24,29,22],
-  door:[84,24,87,1,101,2,115,5,121,8,146,26],
+  wheels:[36,176],sill:26,spokes:7,rimRadius:10,tyreRadius:16,
+  quarter:[22,14,26,3,43,1,74,1,71,21,34,18,26,17,23,16],
+  door:[78,22,81,1,98,2,109,4,118,8,145,25],
   screen:[120,4,125,6,156,25,150,25],
-  head:[203,33,213,35,221,39,221,42,205,40,201,37],
-  tail:[6,31,16,30,21,32,19,37,5,38,4,35],
+  head:[204,36,207,35,215,37,220,40,221,43,205,42,202,39],
+  tail:[5,28,12,27,18,28,21,31,20,34,16,36,4,36,4,31],
   strip:[],
   detail:p=>{
    const {box,line,poly,ink,mid,hot,sun,wine,steel}=p
+   // EG: the glass kicks upward at the end of the split tailgate.
+   line(ink,23,14,26,3,43,1,75,1,72,21)
+   line(wine,5,24,37,21,69,23,132,27,156,28)
+   line(hot,6,25,37,22,69,24,132,28,155,29)
+   line(sun,7,37,17,37,24,34)
+   if(!p.f.tail){
+    box('#b5142a',5,31,14,4);box('#ff4545',6,32,10)
+    line(p.amber,6,29,12,28,17,29,19,31);box('#ffdb90',7,30,11)
+   }
+   if(!p.f.lights){
+    box(p.amber,204,37,6,4);box('#ffda79',205,37,4)
+    line(steel,210,37,210,41,219,42);box(p.ice,212,39,5)
+   }
+   if(!p.f.mirrors){box(ink,132,20,9,5);box(steel,133,20,7)}
+   if(!p.f.skirts){box(p.dark,54,56,104,4);box(steel,56,57,99)}
+   if(!p.f.bumper){
+    poly(ink,205,49,220,49,219,54,207,54);line(steel,207,50,218,50)
+    line(hot,205,55,218,55)
+   }
    if(!p.f.wing){
     poly(ink,14,0,31,-1,29,3,18,4)
     line(steel,16,1,29,0)
@@ -74,7 +93,6 @@ export const japan:Record<string,Shape>={
    line(mid,5,43,16,43,21,42)
    line(sun,7,44,19,44)
    line(hot,55,55,145,55)
-   line(ink,208,55,219,54)
    line(wine,202,45,220,46)
    line(sun,202,46,220,47)
    repeat(p,150,35)
@@ -83,20 +101,35 @@ export const japan:Record<string,Shape>={
  // EK three-door, taller red/amber rear corner lights intruding into the hatch,
  // steeper rear opening, longer roof and a separate rear spoiler.
  civic2:{
-  top:[3,42,4,28,6,24,16,0,22,-2,60,-3,97,-2,110,0,124,5,157,25,188,28,208,32,219,37,221,41,221,44],
+  top:[3,42,4,28,7,22,14,3,19,-1,40,-3,78,-3,98,-2,111,1,122,5,157,25,190,28,207,32,217,36,221,41,221,45],
   bottom:[222,45,221,55,219,59,204,60,25,59,6,56,2,52,1,44],
-  wheels:[36,175],sill:26,spokes:6,
-  quarter:[16,19,24,4,44,1,76,1,75,22,21,20],
-  door:[82,23,85,1,102,3,116,7,126,12,146,26],
+  wheels:[35,174],sill:26,spokes:6,rimRadius:10,tyreRadius:15,
+  quarter:[15,16,20,6,24,3,31,1,70,1,68,22,22,20,17,19],
+  door:[75,22,78,1,96,2,108,5,117,9,146,26],
   screen:[118,4,125,6,157,25,151,25],
-  head:[199,33,207,32,218,36,221,40,220,42,205,40,199,37],
-  tail:[4,27,9,23,13,24,17,31,16,38,4,38],
+  head:[197,36,198,33,203,32,211,34,219,38,221,42,203,41,198,39],
+  tail:[4,27,8,21,12,22,17,30,17,37,15,38,4,38],
   strip:[54,40,147,42,154,42],
   detail:p=>{
    const {box,line,poly,mid,ink,sun,hot,dark,steel,wine}=p
+   line(ink,14,17,19,6,24,2,32,0,71,0)
+   line(steel,16,17,22,5,28,3)
+   line(wine,23,25,32,25,32,31,23,31,23,25);box(hot,23,32,10)
+   if(!p.f.lights){
+    poly('#9eb6cd',199,35,204,33,212,35,218,39,218,41,205,40,199,38)
+    line(p.ice,199,36,204,34,211,36,218,40)
+    line(steel,206,35,206,40);box(p.ice,201,37,4,2);box(p.ice,210,38,5,2)
+   }
+   if(!p.f.mirrors){box(ink,133,20,9,5);box(steel,134,20,7)}
+   if(!p.f.skirts){box(dark,53,57,103,4);box(steel,55,57,99)}
+   if(!p.f.bumper){
+    box(ink,2,41,14,3);box(steel,3,41,12)
+    box(ink,199,44,22,3);box(steel,202,44,18)
+    box(dark,211,50,10,3);box(steel,213,50,8)
+   }
    if(!p.f.wing){
-     poly(ink,9,-2,31,-2,29,1,15,4,10,2)
-     line(hot,10,-1,26,-1)
+     poly(ink,7,-2,24,-2,22,1,14,4,8,2)
+     line(hot,9,-1,22,-1)
      line(mid,13,1,23,0)
    }
    line(ink,16,4,7,22)
@@ -111,8 +144,6 @@ export const japan:Record<string,Shape>={
    line(sun,5,41,17,41)
    line(ink,203,54,219,54)
    line(sun,203,56,217,56)
-   box(dark,209,46,12,2)
-   box(steel,210,46,10)
    repeat(p,150,34)
   }
  },
@@ -148,32 +179,50 @@ export const japan:Record<string,Shape>={
  // The A80's tall loop wing and rising cove ahead of the rear tyre are separate
  // from the hatch outline. Headlamp narrows towards the nose.
  supra:{
-  top:[4,43,3,35,5,29,10,26,24,24,53,18,81,10,92,8,109,7,120,8,129,11,157,28,174,29,190,31,205,35,217,40,221,44],
+  top:[4,43,3,35,5,29,10,26,24,24,49,19,68,13,83,9,94,7,108,7,119,8,127,10,139,17,157,28,177,29,192,31,205,34,216,39,221,44],
   bottom:[222,47,222,53,219,58,201,59,29,59,10,56,4,52,2,45],
-  quarter:[56,23,78,15,89,13,93,13,92,26,69,25],
-  door:[96,26,97,11,112,11,121,13,131,17,149,29],
+  quarter:[57,23,71,16,83,12,90,11,91,24,81,25,65,25],
+  door:[95,25,94,11,107,10,118,11,127,15,149,28],
   screen:[126,11,131,13,158,28,154,28],
-  wheels:[51,176],sill:29,spokes:5,strip:[],
-  head:[200,35,210,37,219,41,221,44,211,43,205,40],
-  tail:[5,29,15,28,21,30,18,35,4,37],
+  wheels:[50,175],sill:29,spokes:5,rimRadius:10,tyreRadius:15,strip:[],
+  head:[196,34,202,33,210,36,218,40,220,44,207,43,199,39],
+  tail:[5,29,13,28,19,30,18,35,12,37,4,37],
   detail:p=>{
    const {box,line,poly,disc,ink,mid,hot,sun,low,steel,enamel,dark}=p
+   // The three separate projector buckets are visible through a single cover.
+   line(ink,57,22,71,15,83,11,90,10)
+   line(hot,56,26,75,27,88,26,93,25)
+   line(low,22,31,32,28,45,26,56,26,75,30)
+   if(!p.f.lights){
+    poly('#38415c',197,34,202,34,211,37,218,41,219,43,207,42,200,39)
+    disc(steel,203,37,2);disc(p.ice,203,37,1)
+    disc(steel,209,39,2);disc(p.ice,209,39,1)
+    box(p.ice,214,41,3);line('#b0cbe1',198,34,202,34,210,37,217,40)
+   }
+   if(!p.f.bumper){
+    poly(ink,201,46,215,46,214,52,209,55,203,54)
+    box(p.amber,204,47,9,2);box('#ffda8b',205,47,5)
+    line(hot,202,55,210,56,215,52);line(ink,218,47,220,47,220,55)
+    line(sun,3,40,22,39,30,36);line(low,4,41,23,40,31,37)
+   }
    if(!p.f.wing){
-    poly(ink,5,27,5,13,2,10,3,7,10,7,16,9,20,13,28,24,19,26,15,16,12,14,9,15,9,26)
-    poly(mid,6,26,6,13,4,9,10,8,16,10,26,24,20,25,16,15,11,12,8,13,8,26)
-    line(hot,4,8,11,8,16,10,21,16)
+    poly(ink,6,27,4,15,1,11,2,8,10,8,16,10,21,15,26,24,18,26,15,17,12,14,9,14,9,26)
+    poly(mid,7,26,5,14,3,10,10,9,16,11,24,24,20,25,16,16,11,12,8,13,8,26)
+    line(hot,3,9,11,9,16,11,21,17)
     line(sun,7,14,7,25)
     line(enamel,12,10,15,11,24,24)
    }
-   line(steel,30,23,60,16,80,11)
-   if(!p.f.tail){disc(ink,10,32,4);disc('#a9001c',10,32,3);disc('#ff4730',10,32,2);box('#ffe4b2',9,31,2)}
+   line(steel,30,23,49,19,68,13,82,10)
+   if(!p.f.tail){
+    poly(ink,5,30,11,29,18,31,16,35,5,36)
+    disc('#a9001c',8,33,3);disc('#ff4730',8,33,2);box('#ffe4b2',7,32,2)
+    disc('#b43e14',14,32,2);disc(p.amber,14,32,1)
+   }
    line(sun,22,31,48,27,74,28,90,31)
    line(low,70,44,77,41,88,41,93,43,117,43,142,40)
    poly(dark,72,44,82,42,87,43,80,52,71,53)
    line(ink,72,47,81,45,78,50,72,51)
    line(hot,71,54,81,53,88,43,115,44,142,41)
-   line(ink,206,49,219,48,221,50,208,51)
-   line(hot,207,52,219,51)
    repeat(p,149,37)
   }
  },
@@ -274,39 +323,86 @@ export const japan:Record<string,Shape>={
  // BNR32, BCNR33 and BNR34. The arches, cant rail and the height of the
  // rear deck vary along with the angle of the A and C pillars.
  r32:{
-  top:[3,41,3,26,7,23,33,22,66,6,76,4,104,4,114,5,150,25,183,27,212,31,219,34,220,42],
+  top:[3,41,3,26,6,23,33,22,63,8,73,5,104,5,114,6,150,25,181,27,212,31,219,34,220,42],
   bottom:[222,43,221,55,217,59,22,59,4,55,1,51,1,45],
-  wheels:[47,174],sill:26,spokes:5,
-  quarter:[43,22,70,9,78,8,85,8,82,24],
-  door:[87,24,90,8,109,8,116,10,142,26],
-  screen:[113,5,119,7,151,25,147,25],
-  strip:[3,39,221,40],head:[202,31,214,32,220,35,220,40,203,38],
-  tail:[3,26,12,26,12,34,3,35],
+  wheels:[47,175],sill:26,spokes:5,rimRadius:9,tyreRadius:15,
+  quarter:[41,22,68,10,75,9,83,9,79,24,53,23],
+  door:[84,24,88,9,105,9,115,11,142,26],
+  screen:[112,6,118,8,151,25,147,25],
+  strip:[3,39,221,40],head:[200,32,211,31,219,34,220,40,204,39,200,37],
+  tail:[3,26,12,25,14,28,14,34,4,36],
   detail:p=>{
    const {box,poly,line,ink,sun,hot,steel,dark,mid}=p
-   blade(p,2,24,22,12)
+   // BNR32. Orange wraparound indicator and small, low factory wing.
+   if(!p.f.wing){
+    poly(ink,8,16,16,16,23,23,16,23)
+    line(mid,10,17,14,17,20,22);line(sun,12,17,18,22)
+    poly(ink,1,13,22,14,21,17,3,17)
+    line(hot,2,14,21,15);box(mid,4,15,14,2)
+   }
+   line(ink,42,21,67,9,74,8,84,8)
+   line(steel,47,21,69,11)
+   if(!p.f.tail){
+    box(steel,4,26,8,9)
+    p.disc(ink,8,30,4);p.disc('#b40525',8,30,3);p.disc('#ff3636',8,30,2)
+    box('#ffd3b1',7,29,2);box(p.amber,4,34,8)
+   }
+   if(!p.f.lights){
+    poly(p.amber,201,33,211,32,214,34,214,39,205,38,201,36)
+    line('#ffcf7e',203,34,210,33,213,34);line(steel,215,34,215,39)
+    box(p.ice,216,35,3,3)
+   }
+   line(p.wine,17,28,46,26,73,27);line(hot,18,29,45,27,72,28)
+   if(!p.f.bumper){
+    line(ink,2,43,23,43,28,40);line(sun,3,44,22,44)
+    poly(ink,201,46,222,46,221,54,201,54)
+    box(steel,202,49,19);box(steel,202,52,19)
+    line(hot,203,55,220,55);box(ink,194,57,29,3);box(steel,195,57,26)
+   }
    line(steel,30,22,64,7,74,6)
    line(hot,4,37,42,33,79,35)
    poly(dark,64,49,76,47,83,41,80,48,72,53,64,54)
    line(hot,67,54,77,52,83,43)
    line(mid,65,56,154,56)
-   box(ink,200,45,21,5);box(p.amber,202,46,8,2);box(p.lens,211,46,8,2)
-   line(sun,202,50,220,50)
-   box(ink,194,57,29,3);box(steel,195,57,26)
    repeat(p,146,33)
   }
  },
  r33:{
-  top:[4,42,4,27,9,24,31,22,60,10,74,7,90,6,111,6,121,8,155,27,191,29,211,32,218,35,220,43],
-  bottom:[222,45,221,56,219,59,18,59,4,55,2,50,1,46],wheels:[46,175],sill:27,spokes:5,
-  quarter:[44,22,64,13,77,10,87,10,84,25,62,24],
-  door:[90,25,93,10,113,10,121,12,148,27],
+  top:[4,42,4,27,9,24,31,22,56,11,67,7,82,5,103,5,115,7,125,10,155,27,187,29,204,31,215,34,220,39,220,43],
+  bottom:[222,45,221,56,219,59,18,59,4,55,2,50,1,46],wheels:[47,176],sill:27,spokes:5,paired:true,rimRadius:10,tyreRadius:15,
+  quarter:[43,22,61,13,73,10,85,9,81,25,56,24],
+  door:[87,25,91,9,106,9,118,12,128,16,148,27],
   screen:[118,8,123,9,156,27,152,27],
-  strip:[],head:[201,32,210,32,219,35,220,41,206,40],
-  tail:[4,27,14,26,17,32,14,35,4,36],
+  strip:[],head:[199,34,204,32,214,34,219,37,220,41,204,40,199,37],
+  tail:[4,27,12,25,17,28,19,34,16,36,4,37],
   detail:p=>{
    const {box,line,poly,ink,sun,hot,steel,low,mid}=p
-   blade(p,3,24,25,15)
+   // BCNR33. Swept wing pedestal over the curved deck, triangular lens panel.
+   if(!p.f.wing){
+    poly(ink,9,13,18,12,24,17,28,23,16,24,17,19)
+    poly(mid,11,14,17,13,24,18,26,22,18,23,19,19)
+    line(hot,14,13,22,16,26,22)
+    poly(ink,2,9,23,10,22,14,4,14)
+    line(hot,3,10,22,11);line(mid,5,12,20,13)
+   }
+   line(ink,43,21,60,12,73,9,85,8)
+   if(!p.f.tail){
+    poly(steel,5,28,12,26,16,29,18,35,5,36)
+    p.disc(ink,10,31,4);p.disc('#b70024',10,31,3);p.disc('#ff342a',10,31,2)
+    box('#ffb377',9,30,2);line(p.amber,5,36,17,35)
+   }
+   if(!p.f.lights){
+    poly('#727e97',200,34,204,33,214,35,219,38,219,40,205,39,200,36)
+    p.disc(steel,207,36,2);p.disc(p.ice,207,36,1)
+    box(p.lens,212,36,4,3);line(p.ice,201,34,206,34,217,37)
+   }
+   if(!p.f.bumper){
+    poly(ink,199,45,215,45,213,54,201,54)
+    p.disc(steel,209,49,4);p.disc('#be3d15',209,49,3);p.disc(p.amber,209,49,2)
+    box(p.ice,209,48,2);box(p.trim,217,45,4,10)
+    line(hot,201,55,214,55)
+    box(ink,194,57,29,3);box(steel,195,57,26)
+   }
    line(steel,29,23,62,10,76,8)
    line(sun,15,29,40,26,90,29,121,30)
    line(low,67,41,151,42)
@@ -315,25 +411,38 @@ export const japan:Record<string,Shape>={
    line(sun,68,54,80,50,84,43)
    poly(mid,145,54,153,49,156,50,154,55)
    line(hot,145,54,153,49)
-   box(ink,206,45,15,3);box(p.amber,209,46,9)
-   fog(p,201,50,16);repeat(p,147,35)
-   box(ink,194,57,29,3);box(steel,195,57,26)
+   repeat(p,147,35)
   }
  },
  r34:{
-  top:[3,40,3,24,8,21,36,20,66,7,72,6,103,5,114,6,122,9,151,26,188,27,211,29,220,32,220,41],
-  bottom:[222,42,221,57,220,59,15,59,3,56,1,52,1,43],wheels:[45,175],sill:26,spokes:6,
-  quarter:[45,21,71,10,87,10,83,24,52,22],
-  door:[89,24,93,9,110,9,118,11,143,26],
-  screen:[115,7,121,9,152,26,148,26],
-  strip:[],head:[199,29,212,30,220,33,220,40,201,38],tail:[3,24,15,24,15,33,3,34],
+  top:[3,40,3,24,7,21,36,20,62,7,71,4,103,4,113,5,122,8,151,26,188,27,211,29,220,32,220,41],
+  bottom:[222,42,221,57,220,59,15,59,3,56,1,52,1,43],wheels:[46,175],sill:26,spokes:6,rimRadius:11,tyreRadius:15,
+  quarter:[49,20,69,9,74,8,86,8,81,23,56,22],
+  door:[87,23,92,8,110,8,118,10,143,26],
+  screen:[115,6,121,8,152,26,148,26],
+  strip:[],head:[197,31,201,29,212,30,220,33,220,40,200,39,197,36],tail:[3,24,11,23,15,25,16,31,13,34,3,34],
   detail:p=>{
    const {box,line,poly,ink,steel,hot,mid,sun,wine,ice}=p
-   blade(p,3,22,23,14)
+   // BNR34 V·spec II. Straight blade, dark headlight housings and bonnet NACA duct.
+   line(ink,48,20,69,8,74,7,86,7)
+   line(steel,54,19,70,10,81,9)
+   if(!p.f.tail){
+    box(mid,4,25,10,8)
+    p.disc(ink,9,29,5);p.disc('#8b0d1d',9,29,4);p.disc('#ef1428',9,29,3)
+    p.disc('#a50a19',9,29,1);box('#ffbc82',8,27,3)
+   }
+   if(!p.f.lights){
+    poly(p.trim,198,32,201,30,212,31,219,34,219,39,201,38,198,36)
+    p.disc(steel,204,34,3);p.disc(ice,204,34,2)
+    p.disc(steel,212,35,3);p.disc(ice,212,35,1)
+    line('#9baece',200,31,211,32,218,34);box(ice,216,36,2,2)
+   }
+   if(!p.f.hood){line(ink,164,29,173,28,171,30,164,29);box(steel,168,29,3)}
    if(!p.f.wing){
-    poly(ink,3,5,24,6,23,10,5,10)
-    line(steel,5,6,22,7)
-    line(hot,12,10,22,20)
+    poly(ink,11,10,17,10,17,17,22,21,8,21,12,17)
+    line(mid,13,10,14,17,12,20);line(hot,15,11,16,18,20,20)
+    poly(ink,1,6,31,7,30,10,8,10,5,12,1,11)
+    line(steel,2,7,30,8);line(mid,2,8,12,9);box(hot,2,7,6)
    }
    line(steel,35,20,65,8,73,7)
    line(wine,7,37,37,31,76,32,141,33,166,31)
@@ -342,12 +451,14 @@ export const japan:Record<string,Shape>={
    line(hot,65,54,78,48,82,40)
    box(mid,65,54,90,4);box(hot,66,54,88)
    box(ink,65,57,92,3);box(steel,66,57,87)
-   box(ink,200,41,21,4);box(p.amber,202,42,10,2);box(ice,213,42,6)
+   if(!p.f.bumper){
+   box(ink,203,41,12,5);box(steel,204,42,10,3);box(ice,206,42,6,2)
    poly(ink,198,47,216,47,218,55,206,55)
    line(steel,205,49,214,49);line(steel,206,52,214,52)
    line(sun,205,56,220,56)
    box(ink,194,57,29,4);box(steel,195,57,26)
-   repeat(p,147,35)
+   }
+   box(wine,146,34,6,3);box(ice,147,34,4,2)
   }
  },
  // NA with folded soft top and short, upright windscreen.

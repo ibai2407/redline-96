@@ -19,6 +19,11 @@ export type Shape={
   head?:number[]
   tail?:number[]
   strip?:number[]
+  // Radii in sprite pixels. A radius of 15 includes the centre pixel (31 px Ø).
+  tyreRadius?:number
+  rimRadius?:number
+  paired?:boolean
+  wheelFace?:'cover'|'basket'|'turbine'
   spokes?:number
   saloon?:boolean
   detail?:(ctx:Detail)=>void

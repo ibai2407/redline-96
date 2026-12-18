@@ -1,11 +1,11 @@
 # REDLINE / 96 · preview-urdibai
 
-Pages verificado en 8e2baa9, fuentes 5ebb270, paquete e88ffa3. Punto de partida anterior a esta anotación, e88ffa3. Consultar HEAD con git log -1 y cotejarlo con origin/preview-urdibai.
+Pages verificado en a55498b, fuentes e3d329d, paquete 5cbeed6. Punto de partida anterior a esta anotación, 5cbeed6. Consultar HEAD con git log -1 y cotejarlo con origin/preview-urdibai.
 
 ## Estado y próxima acción
-- Navegación 5ebb270 verificada. Garaje con siete accesos y diez modos en Jugar. Pasan Chromium y WebKit en carrera, entrenamiento, contrarreloj y accesos al mundo. Actualización, conservación del guardado de preview, paquete offline y 25 recursos verificados.
-- Integrada la tienda completa de 34 donantes, montaje reversible y prueba 3D con simulación. Ver src/stock.ts, swap*.ts, engine3d.ts y engineModel.ts. Pasan modelos, tienda y persistencia hasta la plaza 75 en ambos navegadores, laboratorio WebKit y Chromium sin WebGL. El potencial y las velocidades son estimaciones, las miniaturas son interpretaciones.
-- Siguiente acción exacta, publicar el paquete de swaps verificado. Después integrar perfiles BMW, Opel, Golf, Civic, Supra y Skyline con documentación y capturas. Revisión individual de los demás coches pendiente.
+- Navegación con siete accesos y diez modos en Jugar. Tienda de 34 donantes con visor, simulación y montaje reversible. Probadas las 75 plazas, compra y restauración en ambos navegadores. Laboratorio en Chromium con WebGL y sin él y en WebKit.
+- Primer lote de 28 coches redibujados. Ver docs/, src/profiles, src/sprite.ts y scripts/review-cars.mjs. Pasan compilación, 6020 variantes, comprobaciones PWA y garaje Chromium y WebKit. Dos navegadores contra el servidor local de salas superan cortes, reconexión y revancha. El sondeo remoto de Render devolvió HTTP 502, pendiente repetir.
+- Siguiente acción exacta, incorporar los 42 perfiles restantes y validar cada lote con node tests/sprites.mjs y node scripts/review-cars.mjs. Comprobar la prueba offline del duelo tras diagnosticar que cerrar la sesión de automatización restablecía la red. Publicar solo versiones verificadas.
 
 ## Condiciones de continuidad
 - Solo desarrollo en preview-urdibai. Estable y Gemini intactos. Conservar claves redline96.preview y r96.preview.dyno, import diferido del visor, Render, modo offline y alternativa sin WebGL. Presupuesto adicional de 0 €.

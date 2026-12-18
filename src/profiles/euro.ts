@@ -27,26 +27,39 @@ function fog(p:Detail,x:number,y:number,w:number){
 export const euro: Record<string,Shape> = {
  // Typ 19E. Narrow black bumpers and split front quarter-light on the early GTI.
  golf:{
-   top:[3,42,4,25,7,18,18,-6,22,-8,51,-9,93,-9,102,-8,110,-6,114,-4,145,23,186,25,217,28,220,30,220,40,222,41],
+   top:[3,41,4,25,7,17,18,-5,22,-8,47,-9,93,-9,106,-8,113,-5,145,22,187,25,216,28,219,30,219,40,222,41],
    bottom:[222,46,218,49,217,55,219,58,208,59,32,59,8,56,5,49,1,46,1,41],
-   wheels:[40,178],sill:23,spokes:9,
-   quarter:[17,20,27,-3,32,-4,79,-5,77,21,21,21],
-   door:[84,21,85,-5,103,-4,108,-2,137,22],
+   wheels:[39,177],sill:23,spokes:12,wheelFace:'cover',rimRadius:9,tyreRadius:16,
+   quarter:[21,20,30,-2,34,-4,73,-5,70,20,27,20],
+   door:[78,20,81,-5,103,-5,109,-2,137,21],
    screen:[111,-4,115,-2,145,22,141,22],
-   head:[215,29,220,30,220,39,215,38],tail:[4,26,16,25,17,27,17,36,4,36],
-   strip:[9,40,216,41],
+   head:[216,29,219,30,220,37,219,39,216,38],tail:[4,25,13,25,17,29,17,37,4,37],
+   strip:[10,41,215,41],
    detail:p=>{
     const {box,line,poly,ink,trim,steel,glint,lens,amber,rear,front,f}=p
     if(!f.wing){poly(ink,10,-7,22,-7,21,-4,14,-3);line(steel,11,-6,20,-6)}
     line(ink,18,-3,8,18,7,25)
     line(steel,20,-4,10,19)
     line(ink,27,-6,93,-7,108,-4)
-    line(ink,116,7,115,22);line(steel,117,8,116,20)
+    line(trim,20,20,30,-3,34,-5,74,-6,71,20)
+    line(steel,24,17,31,0,35,-3)
+    line(ink,118,6,117,22);line(steel,119,7,118,20)
+    if(!f.mirrors){box(ink,125,17,9,5);box(steel,126,17,7)}
+    // Squared filler flap, just ahead of the lamp and clear of the arch.
+    line(p.wine,25,25,35,25,35,31,25,31,25,25);box(p.hot,25,32,11)
+    line(p.wine,43,27,75,27);line(p.hot,44,28,75,28)
+    line(p.wine,95,28,157,29);line(p.sun,96,29,157,30)
     box(ink,113,21,15,2)
-    if(!f.tail){box(amber,5,27,10,3);box('#ffdf77',6,27,6);box(glint,5,31,9)}
+    if(!f.tail){
+     box(amber,5,26,8,4);box(amber,12,28,3,2);box('#ffdf77',6,27,6)
+     box(trim,5,30,11);box('#a9091e',5,31,11,5);box('#fb2a2a',6,32,9)
+     box(glint,5,33,3)
+    }
     // The circular headlamp only peeks out beyond the squared-off wing.
     line(trim,213,28,215,31,215,37,213,40)
-    line(lens,219,30,220,32,220,36,219,38)
+    if(!f.lights){box(trim,216,30,3,8);line(lens,218,30,219,32,219,36,218,38)}
+    line(steel,210,28,213,30,214,36)
+    line(p.wine,201,39,215,39)
     box('#e61736',220,30,1,2)
     indicator(p,150,34)
     if(!f.bumper){
@@ -54,7 +67,10 @@ export const euro: Record<string,Shape> = {
       box(ink,x,41,w,6);box(steel,x+1,41,w-2);box(trim,x,43,w,3)
       box('#d12732',x,42,w)
      }
-     box(amber,217,43,6,2);line(ink,202,56,220,54,221,59,201,60)
+     box(amber,217,43,6,2)
+     line(p.wine,202,48,217,48);line(p.hot,202,49,217,49)
+     poly(trim,200,55,218,54,221,59,200,60)
+     line(ink,202,56,220,54,221,59,201,60)
      box(steel,216,54,5)
     }
     arch(p,rear);arch(p,front)
@@ -63,31 +79,41 @@ export const euro: Record<string,Shape> = {
  },
  // 1H VR6, broad C-pillar and black plastic mouldings, half-smoked rear cluster.
  golf3:{
-   top:[4,42,5,28,8,16,17,-4,21,-6,37,-7,76,-8,98,-7,108,-5,116,-1,147,22,184,26,204,29,215,32,220,35,221,41],
+   top:[4,42,5,28,7,17,16,-3,21,-6,36,-7,78,-8,99,-7,110,-5,118,-1,148,22,187,26,206,29,216,32,220,35,221,41],
    bottom:[223,45,222,55,218,59,210,60,25,60,8,56,4,54,1,45],
-   wheels:[40,177],sill:25,spokes:12,
-   quarter:[22,18,31,0,38,-2,55,-3,81,-3,79,22,28,21],
-   door:[86,23,89,-3,99,-2,111,1,120,7,140,24],
+   wheels:[39,176],sill:24,spokes:10,wheelFace:'basket',rimRadius:10,tyreRadius:16,
+   quarter:[21,18,27,1,31,-2,51,-3,72,-3,69,21,26,21,22,20],
+   door:[76,21,80,-3,96,-3,109,0,119,6,141,23],
    screen:[112,-2,117,0,148,22,143,23],
-   head:[205,32,215,33,220,35,221,40,207,39],
-   tail:[6,25,18,25,22,28,21,33,18,36,5,36],
+   head:[203,34,206,32,215,33,220,35,221,40,206,39,203,37],
+   tail:[6,24,15,24,19,27,20,32,19,37,5,37],
    strip:[13,40,212,42],
    detail:p=>{
     const {box,line,poly,ink,trim,steel,wine,ice,lens,amber,hot,mid,rear,front,f}=p
     if(!f.wing){poly(ink,12,-5,23,-6,19,-2,12,-2);box(steel,14,-5,8)}
     line(trim,18,-1,8,19,7,24)
-    if(!f.tail){box(trim,7,26,12,4);box(steel,8,26,11);box('#bd172f',6,31,14,4)}
-    line(ink,203,32,206,39,218,40);box(lens,207,34,6,3)
+    line(steel,20,18,26,1,30,-3,52,-4)
+    line(p.low,18,22,28,23,67,23);line(hot,18,23,67,24)
+    if(!f.tail){
+     box(trim,6,25,10,6);box(steel,7,26,9);box('#714452',7,28,11,2)
+     box(ink,6,30,13);box('#8f0f26',6,31,13,5);box('#d72f37',6,32,11)
+    }
+    if(!f.lights){
+     box('#acbacb',205,35,13,3);line(ice,205,35,211,33,219,36)
+     line(steel,210,34,210,38);box(ice,212,35,4,2)
+    }
+    line(wine,25,25,34,25,34,31,25,31,25,25);box(p.sun,25,32,10)
+    if(!f.mirrors){box(mid,130,18,10,5);box(hot,130,18,7);box(ink,130,22,9)}
     indicator(p,149,34)
     arch(p,rear);arch(p,front)
     if(!f.bumper){
      box(trim,1,41,20,5);box(steel,2,41,19)
      box(ink,199,42,24,5);box(steel,200,42,21)
-     box(amber,211,43,11,3);box(ice,218,43,3)
-     box(ink,205,50,16,4);line(steel,212,51,221,51)
+     box(amber,211,46,11,3);box(ice,217,46,4,2)
+     box(ink,205,51,16,4);line(steel,212,52,221,52)
      line(ink,200,58,221,57,222,60,200,61)
     }
-    if(!f.decal){box(wine,140,40,9,4);box(ice,141,41,5);box('#ed344d',146,41,2)}
+    if(!f.decal){box(ink,140,40,10,4);box(steel,141,41,8,2);box(ice,142,41,2);box(ice,145,41,3)}
     if(!f.skirts){box(trim,60,56,97,4);line(steel,63,56,156,56)}
     line(hot,18,24,42,24);line(mid,75,47,145,48)
     aerial(p,41,-7,-5)
@@ -96,28 +122,43 @@ export const euro: Record<string,Shape> = {
  // 1J R32. Wide, almost vertical rear pillar, 18-inch multi-spokes, smooth
  // side strip, roof extension and low body-colour sill.
  golf4:{
-   top:[4,43,4,25,5,15,12,-1,16,-4,26,-6,64,-7,88,-6,101,-4,113,0,149,23,183,26,201,29,213,33,219,37,221,42],
+   top:[4,43,4,25,5,15,10,1,14,-3,22,-5,50,-7,79,-7,96,-5,109,-1,119,4,149,23,183,26,203,29,214,33,220,37,221,42],
    bottom:[223,46,223,56,221,61,213,62,20,62,5,58,1,52,1,46],
-   wheels:[41,175],sill:24,spokes:15,
-   quarter:[23,16,30,1,35,-1,48,-2,80,-2,78,22,32,21,25,19],
-   door:[85,22,88,-2,96,-1,105,1,114,5,141,24],
+   wheels:[41,175],sill:24,spokes:15,rimRadius:12,tyreRadius:17,
+   quarter:[21,17,25,2,29,-1,43,-2,71,-2,70,21,28,21,23,20],
+   door:[77,21,80,-2,94,-1,106,2,114,6,140,23],
    screen:[109,0,114,2,149,23,144,24],
    head:[203,33,211,33,218,36,221,41,207,40,203,38],
-   tail:[5,23,16,23,21,25,21,31,18,36,4,36],
+   tail:[5,23,15,23,19,26,21,32,21,37,4,37],
    strip:[],
    detail:p=>{
     const {box,line,poly,ink,trim,steel,ice,low,sun,mid,hot,f,lens}=p
     if(!f.wing){poly(ink,5,-4,17,-5,15,0,7,-1);line(hot,6,-3,15,-4);line(mid,7,-2,14,-2)}
-    line(trim,13,0,6,16,6,22)
-    if(!f.tail){box(ice,5,28,14,2);box('#d42c34',5,31,12,3);box('#ff504a',5,24,11,2)}
-    if(!f.lights){p.disc(steel,209,36,3);p.disc(lens,209,36,2);box(ice,216,36,2,3)}
+    line(trim,14,0,7,16,6,22)
+    line(ink,20,18,24,2,29,-2,48,-3,71,-3)
+    line(steel,21,18,25,2,29,-1,48,-2)
+    line(low,17,22,38,23,82,24,145,25)
+    line(hot,17,23,38,24,82,25,145,26)
+    line(p.wine,26,25,35,25,35,31,26,31,26,25);box(sun,26,32,10)
+    if(!f.mirrors){box(mid,128,18,10,4);box(hot,128,18,6)}
+    if(!f.tail){
+     box('#b90922',5,24,11,3);box('#ff504a',5,24,9);box(trim,5,27,14,4)
+     box('#76616d',5,28,13,2);box(ink,5,30,15)
+     box('#b91125',5,31,15,5);box('#eb2731',6,32,12)
+    }
+    if(!f.lights){
+     p.disc(steel,209,36,3);p.disc(lens,209,36,2)
+     p.disc(steel,216,38,2);p.disc(ice,216,38,1);box(ice,204,35,2,3)
+    }
     line(low,59,43,155,44,154,47,59,46);line(sun,60,43,153,44)
     indicator(p,150,32,true)
     if(!f.skirts){poly(mid,60,57,150,56,156,53,156,61,60,61);line(hot,60,57,146,57,156,54)}
     if(!f.bumper){
      line(ink,1,40,20,41);line(ink,199,43,221,43)
-     poly(ink,204,48,222,48,220,56,207,56)
-     for(const y of [49,52,55])line(steel,206,y,221,y)
+     poly(ink,202,47,218,47,216,56,206,56,203,53)
+     for(const y of [49,52,55])for(let x=206;x<216;x+=3)box(trim,x+(y%2),y,2)
+     line(sun,205,57,216,57,218,55);box(ink,221,48,2,8)
+     box(ink,6,53,11,4);box(steel,6,56,11)
      box(ink,203,61,21,2);box(hot,207,59,14)
     }
     aerial(p,47,-7,-6)

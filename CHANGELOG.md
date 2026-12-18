@@ -72,3 +72,6 @@
 
 ## Urdibai · Motor y swaps
 - Catálogo de 34 donantes, vistas 3D y ensayo antes de pagar. Presupuesto separado, cifras y curvas comparadas, recuperación del motor al desmontar y 75 plazas de almacén.
+
+## Perfiles de serie
+- Revisión individual de BMW, Opel, Golf, Civic, Supra y Skyline. Se distinguen las carrocerías del E36 y las generaciones de cada modelo. Llantas y neumáticos de serie específicos y captura por variante.

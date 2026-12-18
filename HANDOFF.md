@@ -1,12 +1,12 @@
 # Entrega de REDLINE / 96
 Leer primero NEXT_SESSION.md. Para el identificador de esta revisión ejecutar git log -1 --format=%H -- HANDOFF.md.
 
-Pages verificado en 8e2baa9, fuentes 5ebb270, paquete e88ffa3.
+Pages verificado en a55498b, fuentes e3d329d, paquete 5cbeed6.
 
 ## Estado y próxima acción
-- Navegación 5ebb270 verificada. Garaje con siete accesos y diez modos en Jugar. Pasan Chromium y WebKit en carrera, entrenamiento, contrarreloj y accesos al mundo. Actualización, conservación del guardado de preview, paquete offline y 25 recursos verificados.
-- Integrada la tienda completa de 34 donantes, montaje reversible y prueba 3D con simulación. Ver src/stock.ts, swap*.ts, engine3d.ts y engineModel.ts. Pasan modelos, tienda y persistencia hasta la plaza 75 en ambos navegadores, laboratorio WebKit y Chromium sin WebGL. El potencial y las velocidades son estimaciones, las miniaturas son interpretaciones.
-- Siguiente acción exacta, publicar el paquete de swaps verificado. Después integrar perfiles BMW, Opel, Golf, Civic, Supra y Skyline con documentación y capturas. Revisión individual de los demás coches pendiente.
+- Navegación con siete accesos y diez modos en Jugar. Tienda de 34 donantes con visor, simulación y montaje reversible. Probadas las 75 plazas, compra y restauración en ambos navegadores. Laboratorio en Chromium con WebGL y sin él y en WebKit.
+- Primer lote de 28 coches redibujados. Ver docs/, src/profiles, src/sprite.ts y scripts/review-cars.mjs. Pasan compilación, 6020 variantes, comprobaciones PWA y garaje Chromium y WebKit. Dos navegadores contra el servidor local de salas superan cortes, reconexión y revancha. El sondeo remoto de Render devolvió HTTP 502, pendiente repetir.
+- Siguiente acción exacta, incorporar los 42 perfiles restantes y validar cada lote con node tests/sprites.mjs y node scripts/review-cars.mjs. Comprobar la prueba offline del duelo tras diagnosticar que cerrar la sesión de automatización restablecía la red. Publicar solo versiones verificadas.
 
 ## Publicación comprobable
 1. Con el árbol de preview-urdibai limpio, ejecutar npm ci, npm run build:preview, node scripts/verify-preview.mjs dist y node tests/preview-package.mjs dist. Probar los recorridos modificados en Chromium y WebKit, con URL apuntando a la subruta /preview/ que sirve dist/. En Windows mantener los bytes del paquete.
