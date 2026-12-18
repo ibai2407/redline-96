@@ -153,6 +153,7 @@ export function swapPlan(car: Car, id: string) {
   return {
     engine,
     installation,
+    labor: base,
     total: engine + installation,
     items,
     difficulty: installation < 700 ? 'Directo' : installation < 1600 ? 'Adaptado' : 'A medida',

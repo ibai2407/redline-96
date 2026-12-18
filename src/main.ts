@@ -349,6 +349,10 @@ function back() {
   if (scene) return toggle()
   if(page==='telemetry')return go('result')
   if(page==='history')return go('profile')
+  if(page==='shop' && ui.querySelector('.swap-analysis')){
+    ui.querySelector<HTMLButtonElement>('.swap-analysis > button')?.click()
+    return
+  }
   if(page==='shop' && ui.querySelector('.swap-sheet')){
     ui.querySelector<HTMLButtonElement>('.swap-return')?.click()
     return

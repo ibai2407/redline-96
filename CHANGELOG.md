@@ -69,3 +69,6 @@
 
 ## Urdibai · Jugar
 - Nuevo garaje y diez modos ilustrados. Drag Racing configura pista, hora, ayudas, transmisión, dificultad, rivales y distancias. El entrenamiento conserva la partida. Se puede entrar a Drift y al cronómetro desde el menú.
+
+## Urdibai · Motor y swaps
+- Catálogo de 34 donantes, vistas 3D y ensayo antes de pagar. Presupuesto separado, cifras y curvas comparadas, recuperación del motor al desmontar y 75 plazas de almacén.

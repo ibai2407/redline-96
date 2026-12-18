@@ -4,7 +4,7 @@ import {engineRenderer} from './engineRender'
 import {stats,boostAt,partLabel} from './physics'
 import {current,euro,p,save,sandbox} from './state'
 import {diagnosis,repair} from './condition'
-import {motor,sfx} from './audio'
+import {motor,sfx,unlock} from './audio'
 import type {Car, Scene} from './types'
 
 const white='#f3f7ff', gray='#a5b7d5', red='#ff3049', blue='#52e5ff',green='#62ffb9',amber='#ffca57'
@@ -17,6 +17,7 @@ const clamp=(x:number,lo:number,hi:number)=>Math.min(hi,Math.max(lo,x))
 const inside=(p:Point,[x,y,w,h]:Rect)=>p.x>=x&&p.y>=y&&p.x<x+w&&p.y<y+h
 const format=(n:number,d:number)=>n.toFixed(d).replace('.',',')
 const instructions:Record<string,string>={
+ ignition:'Enciende la mezcla de cada cámara.',
  pistons:'Recibe la presión de la combustión.',
  rods:'Transmite fuerza al cigüeñal.',
  crank:'Convierte el movimiento en giro.',
@@ -44,6 +45,158 @@ const instructions:Record<string,string>={
  nitro:'Aporta oxígeno extra bajo demanda.',
 }
 
+type Powerplant = ReturnType<typeof powerplant>
+type Spec = ReturnType<typeof stats>
+
+// Both the test stand and the shop drive the same mechanical clock and sound.
+// Slow motion scales only the displayed shaft angle. RPM and audio remain live.
+function drive(unit:Car,s:Spec,diesel:boolean,running:boolean,load:number,age:number,dt:number,
+               rpm:number,boost:number,angle:number,slow:boolean){
+ const idle=(diesel?790:875)+Math.max(0,1-age/6)*320
+ const target=running?(age<.44?230:idle+(s.limit-idle)*load):0
+ const slope=(target>rpm?8200:6200)*(1+.12*(unit.parts.flywheel||0))
+ const was=rpm
+ rpm+=clamp(target-rpm,-slope*dt,slope*dt)
+ if(load===1&&rpm>=s.limit-20)rpm-=85*(.5+.5*Math.sin(age*48))
+ boost+=(boostAt(s,rpm)*load*(running?1:0)-boost)*Math.min(1,dt*6)
+ angle=(angle+dt*(rpm+was)*Math.PI/60/(slow?32:1))%(Math.PI*12)
+ if(rpm>0)motor(s.sound,rpm,running?Math.max(.06,load):0,boost,unit.parts.exhaust||0,unit)
+ return {rpm,boost,angle}
+}
+
+function benchScene(){
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.1,90)
+ const light=new T.DirectionalLight('#e5f5ff',2.45)
+ light.position.set(6,7,9)
+ const rim=new T.DirectionalLight('#91d4ff',3.3)
+ rim.position.set(-6,4,-3)
+ scene.add(light,rim,new T.HemisphereLight('#e1eeff','#ffd9dc',1.45))
+ return {scene,camera}
+}
+
+function orient(camera:T.OrthographicCamera,model:Powerplant,ratio:number,yaw:number,pitch:number,zoom:number,spread:number){
+ const dist=model.opposed?7.4:model.rotary?5.5:6.11+Math.abs(Math.sin(pitch))*.98
+ // A square card or a narrow portrait layout must still fit a straight six.
+ const span=model.opposed?9:model.rotary?6.6:model.banks===2?9:model.length+3.1
+ const height=Math.max(dist+spread*(model.opposed?5.8:6.25),(span+spread*5.2)/ratio)/zoom
+ const width=height*ratio
+ camera.left=-width/2;camera.right=width/2;camera.bottom=-height/2;camera.top=height/2
+ camera.updateProjectionMatrix()
+ const centerY=model.opposed?.27:model.rotary?.04:model.banks===2?.95:1.28+spread*.47
+ camera.position.set(18*Math.cos(pitch)*Math.sin(yaw),18*Math.sin(pitch)+centerY,18*Math.cos(pitch)*Math.cos(yaw))
+ camera.lookAt(0,centerY,0);camera.updateMatrixWorld()
+}
+
+/** Self-contained, read-only view. No current car selection, repairs or writes. */
+export function mountEnginePreview(host:HTMLElement,car:Car){
+ const s=stats(car),model=powerplant(car)
+ const {scene,camera}=benchScene()
+ scene.add(model.root)
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!
+ canvas.style.cssText='display:block;width:100%;height:100%;touch-action:none;cursor:grab'
+ canvas.setAttribute('aria-label','Motor '+s.engine+' en 3D')
+ host.append(canvas)
+ const renderer=engineRenderer(768,448)
+ const fingers=new Map<number,Point>()
+ const controller=new AbortController(), options={signal:controller.signal}
+ let yaw=0,pitch=0,zoom=1,mode=1,spread=0
+ let running=false,age=0,gas=0,rpm=0,boost=0,angle=.66
+ let frame=0,last=0,rendered=-Infinity,disposed=false,dirty=true
+ const request=()=>{if(!frame&&!disposed)frame=requestAnimationFrame(draw)}
+ const invalidate=()=>{dirty=true;request()}
+ function draw(now:number){
+   frame=0
+   if(disposed)return
+   if(!host.isConnected){dispose();return}
+   const dt=last?Math.min(.075,(now-last)/1000):0
+   last=now;age+=dt
+   const target=mode===3?1:0
+   spread+=clamp(target-spread,-dt*3,dt*3)
+   ;({rpm,boost,angle}=drive(car,s,model.diesel,running,gas,age,dt,rpm,boost,angle,true))
+   const moving=running||rpm>0||spread!==target
+   if(dirty||!moving||now-rendered>=(renderer.software?40:30)){
+     const aspect=host.clientWidth/Math.max(1,host.clientHeight)
+     if(aspect>0){
+       orient(camera,model,aspect,yaw,pitch,zoom,spread)
+       model.advance(angle,boost,mode,-1,spread,rpm>0)
+       const view=renderer.render(scene,camera)
+       if(canvas.width!==view.width||canvas.height!==view.height){canvas.width=view.width;canvas.height=view.height}
+       ctx.clearRect(0,0,canvas.width,canvas.height)
+       ctx.drawImage(view,0,0)
+       rendered=now;dirty=false
+     }
+   }
+   if(moving)request()
+   else last=0
+ }
+ const observer=typeof ResizeObserver==='undefined'?undefined:new ResizeObserver(invalidate)
+ observer?.observe(host)
+ window.addEventListener('resize',invalidate,options)
+ const adjust=(factor:number)=>{zoom=clamp(zoom*factor,.48,2.7);invalidate()}
+ function home(){
+   pitch=model.opposed?.76:.36
+   yaw=model.rotary?1.13:model.opposed?.67:.58
+   zoom=1;invalidate()
+ }
+ const distance=()=>{
+   const [a,b]=fingers.values()
+   return Math.hypot(a.x-b.x,a.y-b.y)
+ }
+ canvas.addEventListener('pointerdown',e=>{
+   if(fingers.size>=2)return
+   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+   canvas.setPointerCapture(e.pointerId)
+   canvas.style.cursor='grabbing'
+ },options)
+ canvas.addEventListener('pointermove',e=>{
+   const before=fingers.get(e.pointerId)
+   if(!before)return
+   const d=fingers.size===2?distance():0
+   fingers.set(e.pointerId,{x:e.clientX,y:e.clientY})
+   if(fingers.size===2){
+     const next=distance()
+     if(d>5&&next>5)adjust(next/d)
+   }else{
+     const scale=3.5/Math.max(120,canvas.getBoundingClientRect().height)
+     yaw-=(e.clientX-before.x)*scale
+     pitch=clamp(pitch+(e.clientY-before.y)*scale,-1.56,1.56)
+     invalidate()
+   }
+ },options)
+ const release=(e:PointerEvent)=>{
+   fingers.delete(e.pointerId)
+   if(!fingers.size)canvas.style.cursor='grab'
+ }
+ canvas.addEventListener('pointerup',release,options)
+ canvas.addEventListener('pointercancel',release,options)
+ canvas.addEventListener('lostpointercapture',release,options)
+ canvas.addEventListener('wheel',e=>{
+   e.preventDefault()
+   adjust(Math.exp(-clamp(e.deltaY*(e.deltaMode?12:1),-120,120)*.0015))
+ },{...options,passive:false})
+ const releaseGas=()=>{gas=0}
+ window.addEventListener('blur',releaseGas,options)
+ document.addEventListener('visibilitychange',releaseGas,options)
+ function dispose(){
+   if(disposed)return
+   disposed=true
+   controller.abort();observer?.disconnect()
+   cancelAnimationFrame(frame);renderer.dispose();model.dispose();canvas.remove()
+ }
+ home()
+ return {dispose,home,zoom:adjust,rpm:()=>rpm,
+   setMode(value:0|1|2|3){mode=value;invalidate()},
+   setGas(value:number){gas=clamp(value,0,1)},
+   setRunning(value:boolean){
+     if(value===running)return
+     running=value;age=0
+     if(value){unlock();sfx('ignition')}
+     else {releaseGas();sfx('click')}
+     request()
+   }
+ }
+}
+
 export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  const [vx,vy,vw,vh]=viewport
  const step:Rect=[445,530,134,39]
@@ -51,13 +204,7 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  type Quote={part:ReturnType<typeof diagnosis>[number],hp:number,risk:number}
  let quote:Quote|undefined
  const strokes=['Admisión','Compresión','Expansión','Escape']
- const renderer=engineRenderer(vw,vh),scene=new T.Scene()
- const camera=new T.OrthographicCamera(-1,1,1,-1,.1,90)
- const light=new T.DirectionalLight('#e5f5ff',2.45)
- light.position.set(6,7,9)
- const rim=new T.DirectionalLight('#91d4ff',3.3)
- rim.position.set(-6,4,-3)
- scene.add(light,rim,new T.HemisphereLight('#e1eeff','#ffd9dc',1.45))
+ const renderer=engineRenderer(vw,vh),{scene,camera}=benchScene()
  const real=current()
  const compare=JSON.stringify(real)!==JSON.stringify(car)
  const variants=compare?[real,car]:[car]
@@ -70,7 +217,7 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  let yaw=0,pitch=0,dirty=true,lastRender=-10
  let tip='',tipUntil=0
  let preview:HTMLCanvasElement|undefined
- const ray=new T.Raycaster(),point=new T.Vector2(),cursor=new T.Vector3(),center=new T.Vector3()
+ const ray=new T.Raycaster(),point=new T.Vector2(),cursor=new T.Vector3()
  const box=new T.Box3()
  function home(){
    zoom=1;pitch=model.opposed?.62:.17
@@ -237,14 +384,8 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
  function view(){
    if(!dirty&&elapsed-lastRender<(renderer.software?1/28:1/60))return
    if(!dirty&&rpm===0&&!spin)return
-   const dist=model.opposed?6.6:model.rotary?4.7:5.6
-   const height=(dist+spread*(model.opposed?5.8:6.25))/zoom,width=height*vw/vh
-   camera.left=-width/2;camera.right=width/2;camera.bottom=-height/2;camera.top=height/2
-   camera.updateProjectionMatrix()
-   center.set(0,model.opposed?.27:model.rotary?.04:model.banks===2?.95:1.28+spread*.47,0)
-   camera.position.set(18*Math.cos(pitch)*Math.sin(yaw),18*Math.sin(pitch),18*Math.cos(pitch)*Math.cos(yaw)).add(center)
-   camera.lookAt(center);camera.updateMatrixWorld()
-   model.advance(angle,boost,mode,selected,spread)
+   orient(camera,model,vw/vh,yaw,pitch,zoom,spread)
+   model.advance(angle,boost,mode,selected,spread,rpm>0)
    preview=renderer.render(scene,camera);lastRender=elapsed;dirty=false
  }
  // Drag and tap share the display. A small excursion counts as a tap on release.
@@ -309,18 +450,10 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    const target=mode===3?1:0
    if(spread!==target){spread+=clamp(target-spread,-dt*3,dt*3);dirty=true}
    if(spin)yaw+=dt*.47
-   const idle=(model.diesel?790:875)+Math.max(0,1-(elapsed-startTime)/6)*320
-   const load=gas?1:throttle
-   const targetRpm=running?(elapsed-startTime<.44?230:idle+(s.limit-idle)*load):0
-   const slope=(targetRpm>rpm?8200:6200)*(1+.12*(unit.parts.flywheel||0))
    const was=rpm
-   rpm+=clamp(targetRpm-rpm,-slope*dt,slope*dt)
-   if(load===1&&rpm>=s.limit-20)rpm-=85*(.5+.5*Math.sin(elapsed*48))
+   ;({rpm,boost,angle}=drive(unit,s,model.diesel,running,gas?1:throttle,elapsed-startTime,dt,rpm,boost,angle,slow))
    const limit=running&&rpm>s.limit-150
-   boost+=(boostAt(s,rpm)*load*(running?1:0)-boost)*Math.min(1,dt*6)
-   angle=(angle+dt*(rpm+was)*Math.PI/60/(slow?32:1))%(Math.PI*12)
    if(was>0&&rpm===0)dirty=true
-   if(rpm>0)motor(s.sound,rpm,running?Math.max(.06,load):0,boost,unit.parts.exhaust||0,unit)
    view()
    const part=model.pieces[selected]
    const health=selectedSystem()
@@ -353,6 +486,18 @@ export function engine3d(ctx:CanvasRenderingContext2D,car:Car):Scene{
    for(let i=0;i<4;i++)button([24+i*175,89,167,48],modes[i].toUpperCase(),i===mode)
    button([730,89,60,48],'−');button([798,89,60,48],'+')
    if(preview)ctx.drawImage(preview,vx,vy,vw,vh)
+   if(!compare){
+     const x=732
+     text(model.rotary?'ROTORES':'ENCENDIDO',x,24,16,gray)
+     for(let i=0;i<model.order.length;i++){
+       const id=model.order[i]
+       const firing=model.rotary?(angle*180/Math.PI+(id-1)*180)%360<180:
+         (model.cycle(id-1,angle)+360)%720<720/model.order.length
+       const color=running&&firing?amber:id===1+(part.cylinder??-2)?blue:gray
+       text(String(id),x+6+i*27,52,21,color,'center')
+       if(i!==model.order.length-1)rect(x+17+i*27,51,4,2,gray)
+     }
+   }
    if(!part.removed&&part.node.visible&&part.node.parent?.visible){
      box.setFromObject(part.node).getCenter(cursor).project(camera)
      if(Math.abs(cursor.x)<.98&&Math.abs(cursor.y)<.98)marker(vx+(1+cursor.x)*vw/2,vy+(1-cursor.y)*vh/2,mark)

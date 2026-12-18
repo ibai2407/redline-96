@@ -1,15 +1,20 @@
 import { baseTune, cars, engineMass, parts, stats, swapPlan, swaps, partLabel, partInfo } from './physics'
 import { comparison } from './compare'
 import { diagnosis, engineParts, repair } from './condition'
-import { createCar, euro, notice, p } from './state'
+import { createCar, euro, notice, p, motorCapacity } from './state'
 import { btn, hot, pay, tabs } from './ui'
 import type { Car } from './types'
+import { cleanQuery, swapCatalog } from './swapCatalog'
+import { architecture, aspirated, motorArt } from './swapArt'
+import { budget, swapBench } from './swapBench'
+import { swapViewer } from './swapViewer'
 import './stock.css'
 
 // El soporte usa el formato Car para aprovechar la misma física y el visor 3D.
 // El id del soporte solo sirve para identificar motores de origen y hacer pruebas.
 const kit = parts.filter((x) => x.group !== 'Transmisión' && x.group !== 'Chasis' && x.id !== 'nitro')
-const engineKeys = new Set(kit.map((x) => x.id))
+// Gasket and timing can wear without an upgrade installed. Both must follow the engine.
+const engineKeys = new Set([...engineParts, ...kit.map((x) => x.id)])
 // Todos los kits de sobrealimentación comparten el sistema de diagnóstico R02.
 export function wearKey(id: string) {
   return id === 'twin' || id === 'supercharger' ? 'turbo' : id
@@ -84,11 +89,11 @@ function resale(motor: Car) {
     const n = motor.parts[k.id] || 0
     return v + ((k.price * n * (n + 1)) / 2) * (motor.used?.[k.id] ? 0.12 : 0.36)
   }, 0)
-  const worst = Math.max(...diagnosis(motor).map((x) => x.wear), 0)
+  const worst = Math.max(...diagnosis(motor).filter((x) => engineParts.includes(x.id)).map((x) => x.wear), 0)
   return Math.floor((unitPrice(motor) * 0.42 + additions) * (1 - worst * 0.007))
 }
 function reliability(motor: Car) {
-  const worst = Math.max(...diagnosis(motor).map((x) => x.wear), 0)
+  const worst = Math.max(...diagnosis(motor).filter((x) => engineParts.includes(x.id)).map((x) => x.wear), 0)
   return Math.max(0, Math.round(100 - worst))
 }
 function motorMass(motor: Car) {
@@ -96,86 +101,23 @@ function motorMass(motor: Car) {
   const spec = swaps.find((x) => x.id === motor.swap) ?? cars.find((x) => x.id === motor.id)!
   return Math.round(engineMass(spec) + (motor.parts.block ? 1.2 * motor.parts.block : 0) - (motor.parts.flywheel ? 2 * motor.parts.flywheel : 0) + 10 * (motor.parts.turbo || 0) + 14 * (motor.parts.twin || 0) + 11 * (motor.parts.supercharger || 0))
 }
-function motorArt(motor: Car) {
-  const s = stats(motor)
-  const id = s.engine
-  const diesel = !!s.diesel
-  const rotary = s.sound === 'rotary'
-  const vee = s.sound === 'v6' || s.sound === 'v8'
-  const boxer = s.sound === 'boxer'
-  const six = s.sound === 'i6'
-  const five = s.sound === 'i5'
-  const turbo = s.boost > 0
-  const twin = turbo && (!!motor.parts.twin || /RB26|2JZ|N54|ASJ|13B/.test(id))
-  const cover = diesel
-    ? '#49566e'
-    : /B16|B18|K20|K24|4G63|SR20|EJ20|S14/.test(id)
-      ? '#d82e44'
-      : /RB26/.test(id)
-        ? '#7b3048'
-        : /N5E|F7R|GSi|Z20|C20/.test(id)
-          ? '#2a78e4'
-          : /S50|S54|S62|M50|M52|M54|M43|M102/.test(id)
-            ? '#647696'
-            : '#c68a39'
-  const intake = '#9fb2ce'
-  const block = '#394661'
-  const dark = '#151c2e'
-  let svg = '<svg class="motor-art" viewBox="0 0 112 52" aria-hidden="true" shape-rendering="crispEdges">'
-  svg += '<rect x="2" y="4" width="108" height="44" fill="#0d1323"/>'
-  if (rotary) {
-    svg += `<polygon points="34,14 54,14 62,28 54,40 34,40 26,28" fill="${block}" stroke="#6c7d9e" stroke-width="2"/>`
-    svg += `<polygon points="58,14 78,14 86,28 78,40 58,40 50,28" fill="${block}" stroke="#6c7d9e" stroke-width="2"/>`
-    svg += `<polygon points="40,18 48,18 52,28 40,34 32,28" fill="${cover}"/>`
-    svg += `<polygon points="64,18 72,18 76,28 64,34 56,28" fill="${cover}"/>`
-    svg += '<rect x="18" y="25" width="76" height="5" fill="#d9a14a"/>'
-  } else if (boxer) {
-    svg += `<rect x="34" y="13" width="44" height="24" fill="${block}" stroke="#607190" stroke-width="2"/>`
-    svg += `<rect x="14" y="15" width="18" height="20" fill="${cover}"/><rect x="80" y="15" width="18" height="20" fill="${cover}"/>`
-    svg += `<rect x="38" y="9" width="36" height="8" fill="${intake}"/>`
-    svg += `<rect x="44" y="38" width="24" height="7" fill="${dark}"/>`
-  } else if (vee) {
-    const banks = s.sound === 'v8' ? 4 : 3
-    svg += `<rect x="26" y="22" width="60" height="20" fill="${block}" stroke="#607190" stroke-width="2"/>`
-    svg += `<polygon points="22,12 48,12 52,24 26,24" fill="${cover}"/><polygon points="64,12 90,12 86,24 60,24" fill="${cover}"/>`
-    for (let i = 0; i < banks; i++) {
-      svg += `<rect x="${30 + i * 7}" y="8" width="4" height="6" fill="${intake}"/><rect x="${58 + i * 7}" y="8" width="4" height="6" fill="${intake}"/>`
-    }
-    svg += `<rect x="44" y="36" width="24" height="8" fill="${dark}"/>`
-  } else {
-    const cyl = six ? 6 : five ? 5 : 4
-    const w = six ? 66 : five ? 57 : 48
-    const x0 = 56 - w / 2
-    svg += `<rect x="${x0}" y="22" width="${w}" height="16" fill="${block}" stroke="#607190" stroke-width="2"/>`
-    svg += `<rect x="${x0 - 2}" y="11" width="${w + 4}" height="11" fill="${cover}"/>`
-    svg += `<rect x="${x0 + 4}" y="13" width="${w - 8}" height="3" fill="#e2edff44"/>`
-    for (let i = 0; i < cyl; i++) svg += `<rect x="${x0 + 4 + i * ((w - 8) / cyl)}" y="6" width="5" height="6" fill="${intake}"/>`
-    svg += `<rect x="${x0 + 4}" y="38" width="${w - 8}" height="7" fill="${dark}"/>`
-    svg += `<rect x="${x0 + w}" y="25" width="7" height="12" fill="#e4384c"/><rect x="${x0 - 8}" y="22" width="8" height="16" fill="#70819e"/>`
-  }
-  if (turbo) {
-    for (let i = 0; i < (twin ? 2 : 1); i++) {
-      const cx = twin ? 22 + i * 68 : 88
-      svg += `<circle cx="${cx}" cy="24" r="8" fill="#505c74" stroke="#d5e2f5" stroke-width="1.5"/>`
-      svg += `<circle cx="${cx}" cy="24" r="4" fill="#d86842"/>`
-      svg += `<rect x="${cx - 2}" y="31" width="4" height="8" fill="#38bdf8"/>`
-    }
-  }
-  svg += '</svg>'
-  return svg
-}
 function compatibleGarageNames(motor: Car) {
   return p.owned
     .filter((owned) => owned.swap !== motor.swap && fit(owned, motor))
     .map((owned) => stats(owned).name)
 }
-let mode = 0,
+let query = cleanQuery()
+let detail = false, analysis = false
+let mode = 1,
   index = 0,
   edit = 0,
   component = 0,
   destination = 0
 export function resetStock() {
-  mode = index = edit = component = destination = 0
+  mode = 1
+  index = edit = component = destination = 0
+  query = cleanQuery()
+  detail = analysis = false
 }
 
 export function stock(car: Car, head: string, render: () => void, view: (car: Car) => void) {
@@ -187,7 +129,10 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
     rows = '',
     description = '',
     actions = ''
-  function show(tab: number, i = 0, next = 0) {
+  function show(tab: number, i = 0, next = 0, sheet = false) {
+    if (mode !== tab) query = cleanQuery()
+    detail = sheet
+    analysis = false
     mode = tab
     index = i
     edit = next
@@ -196,11 +141,13 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
     const list = document.querySelector<HTMLElement>('.stock .list')
     if (list) list.scrollTop = list.querySelector<HTMLElement>('.active')?.offsetTop || 0
   }
-  head += tabs(
+  const workshopNav = head
+  const stockNav = tabs(
     ['Compatibles', 'Tienda', 'Almacén ' + p.motors.length, 'Recambios ' + p.spares.length],
     mode,
     (i) => show(i),
   )
+  head += stockNav
   if (mode === 3) return spares(car, head, render, view, show)
   const list =
     mode === 2
@@ -210,30 +157,29 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
           .map((x) => fresh(car, x.id))
   if (mode === 0 && car.swap) list.unshift(createCar(car.id))
   const usedOffer = mode === 1 && component === 1
-  if (mode === 1) {
-    head += tabs(['Nuevo', 'Usado · 45 % del precio'], component, (i) => {
-      component = i
-      render()
-    })
-  }
+  const condition = mode === 1 ? tabs(['Nuevo', 'Usado · 45 %'], component, (i) => {
+    component = i
+    render()
+  }) : ''
   const offered = list[index] ?? list[0]
   const selected = usedOffer ? usedMotor(offered) : offered
-  function chooseMotor(i: number) {
+  function selectMotor(i: number) {
+    detail = true
+    analysis = false
     index = i
     render()
   }
   function purchase(candidate: Car, cost: number) {
-    if (p.motors.length >= 50) return notice('Almacén lleno · Vende un motor primero')
+    if (p.motors.length >= motorCapacity) return notice('Almacén lleno · Vende un motor primero')
     pay(
       cost,
       () => {
         p.motors.push(candidate)
-        show(2, p.motors.length - 1)
+        show(2, p.motors.length - 1, 0, true)
       },
       'Motor guardado en el almacén',
     )
   }
-  let useGrid = false
   if (!selected) {
     rows =
       '<h3>Tu primer proyecto</h3><p>Compra un motor suelto en la tienda o cambia el de tu coche. El motor retirado se guarda con todas sus mejoras.</p>'
@@ -246,7 +192,7 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
     const s = stats(selected)
     head +=
       '<div class="stock-section">' +
-      btn('‹ Almacén', () => show(2, index)) +
+      btn('‹ Almacén', () => show(2, index, 0, true)) +
       '<strong>' +
       s.engine +
       '</strong>' +
@@ -367,147 +313,89 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
         )
       actions += btn('Banco 3D', () => view(selected))
     }
+  } else if (!detail) {
+    const installed = new Set(p.owned.map((c) => stats(c).engine))
+    const stored = new Set(p.motors.map((c) => stats(c).engine))
+    const entries = list.map((motor) => {
+      const offer = usedOffer ? usedMotor(motor) : motor
+      const s = stats(offer)
+      const donor = swaps.find((x) => x.id === motor.swap)
+      const maker = motor.swap === 'ls1' ? 'Chevrolet' : (donor?.name ?? s.name).split(' ')[0]
+      return {
+        motor: offer,
+        title: donor?.name ?? (mode === 0 ? 'Original' : s.engine),
+        maker,
+        price: mode === 2 ? resale(offer) : Math.ceil(unitPrice(offer) * (usedOffer ? .45 : 1)),
+        compatible: !!fit(car,offer),
+        owned: stored.has(s.engine) ? 'En almacén' : installed.has(s.engine) ? 'Instalado' : '',
+        mass: motorMass(offer),
+      }
+    })
+    const summary = mode === 2 ? 'Valor de venta' : 'Precio sin montaje'
+    const heading = '<div class="swap-nav">' + workshopNav + stockNav + '</div>' +
+      '<div class="swap-title"><strong>SWAPS</strong><span>' + current.name + ' · ' + current.engine +
+      '</span><small>' + summary + '</small>' + condition + '</div>'
+    return swapCatalog(entries,heading,query,selectMotor,mode === 2)
   } else {
-    useGrid = true
-    rows = list
-      .map((motor, i) => {
-        const s = stats(motor),
-          fitment = mode === 0 ? fit(car, motor) : null
-        const donor = swaps.find((x) => x.id === motor.swap)
-        const name = donor?.name ?? (mode === 0 ? 'Motor original' : s.engine)
-        const prefix = mode === 2 ? '#' + (i + 1) + ' · ' : ''
-        const price =
-          mode === 2
-            ? euro(resale(motor))
-            : euro(
-                Math.ceil(unitPrice(motor) * (usedOffer ? 0.45 : 1)) +
-                  (mode === 0 ? fitment!.plan.installation : 0),
-              )
-        const rel = reliability(motor)
-        const mass = motorMass(motor)
-        const tag =
-          mode === 2
-            ? s.engine
-            : fitment
-              ? fitment.plan.difficulty
-              : s.diesel
-                ? 'Diésel'
-                : s.boost > 0
-                  ? 'Turbo'
-                  : 'Atmosférico'
-        return btn(
-          `<div class="mc-top"><strong>${prefix + name}</strong><span>${price}</span></div>` +
-            motorArt(motor) +
-            `<div class="mc-meta"><span>${s.hp} CV · ${s.nm} Nm</span><span class="${fitment ? 'green' : rel < 65 ? 'gold' : ''}">${tag}</span></div>` +
-            `<div class="mc-sub">${s.cc} cc · ${mass} kg · Fiab. ${rel} %</div>`,
-          () => chooseMotor(i),
-          'motor-card' + (index === i ? ' active' : ''),
-        )
-      })
-      .join('')
-    const fitment = fit(car, selected),
-      s = stats(selected)
-    label = s.engine + (usedOffer ? ' · usado' : '')
-    if (fitment) prediction = fitment.result
-    else {
-      reference = createCar(selected.id)
-      prediction = selected
+    const fitment = fit(car, selected)
+    const trial = fitment?.result ?? selected
+    const plan = fitment?.plan
+    const spec = stats(selected)
+    const donor = swaps.find((x) => x.id === selected.swap)
+    const name = donor?.name ?? (mode === 0 ? 'Motor original' : spec.name.split(' ')[0])
+    const price = mode === 2 ? 0 : Math.ceil(unitPrice(selected) * (usedOffer ? .45 : 1))
+    const costs = budget(plan)
+    const total = price + (plan?.installation || 0)
+    const close = () => { detail = analysis = false; render() }
+    if (analysis) {
+      const lab = comparison(car, trial, spec.engine, 'swap', view)
+      return '<div class="swap-analysis">' + btn('‹ Ficha de motor', () => { analysis = false; render() }) +
+        lab.body + '</div>'
     }
-    const price = unitPrice(selected)
-    const spec = swaps.find((x) => x.id === selected.swap) ?? cars.find((x) => x.id === selected.id)!
-    const currentSpec = swaps.find((x) => x.id === car.swap) ?? cars.find((x) => x.id === car.id)!
-    const mass = motorMass(selected)
-    const massDelta = mass - Math.round(engineMass(currentSpec))
-    const rel = reliability(selected)
-    const compatCars = compatibleGarageNames(selected)
-    const arch =
-      s.sound === 'rotary'
-        ? '2 rotores'
-        : s.sound === 'boxer'
-          ? 'Bóxer 4'
-          : s.engine.includes('VR6')
-            ? 'VR6'
-            : s.sound === 'v8'
-              ? 'V8'
-              : s.sound === 'v6'
-                ? 'V6'
-                : s.sound === 'i6'
-                  ? '6 en línea'
-                  : s.sound === 'i5'
-                    ? '5 en línea'
-                    : '4 en línea'
-    const status = fitment
-      ? '<span class="green">' + fitment.plan.difficulty + ' en ' + current.name + '</span>'
-      : '<span class="gold">Incompatible con ' + current.name + '</span>'
-    description =
-      '<h3>' +
-      s.engine +
-      ' · ' +
-      arch +
-      '</h3>' +
-      '<div class="motor-sheet">' +
-      `<div><small>Potencia</small><b>${s.hp} CV · ${spec.powerRpm || s.limit} rpm</b></div>` +
-      `<div><small>Par</small><b>${s.nm} Nm · ${spec.torqueRpm || 4000} rpm</b></div>` +
-      `<div><small>Cilindrada</small><b>${s.cc} cc</b></div>` +
-      `<div><small>Peso motor</small><b>${mass} kg (${massDelta >= 0 ? '+' : ''}${massDelta} kg)</b></div>` +
-      `<div><small>Fiabilidad</small><b class="${rel < 65 ? 'gold' : 'green'}">${rel} % · corte ${s.limit}</b></div>` +
-      `<div><small>Precio unidad</small><b>${euro(usedOffer ? Math.ceil(price * 0.45) : price)}</b></div>` +
-      '</div>' +
-      status +
-      (compatCars.length ? '<br><small>Compatibles en tu garaje: ' + compatCars.join(', ') + '</small>' : '')
-    if (fitment) {
-      description +=
-        '<br>Mano de obra ' +
-        euro(fitment.plan.installation) +
-        '<details><summary>Adaptaciones y destino</summary>' +
-        fitment.plan.items.join(' · ') +
-        '<br>Se guarda el ' +
-        current.engine +
-        ' con sus piezas y desgaste.</details>'
-    } else description += '<br>Prueba de referencia en ' + s.name
-    if (mode === 1) {
-      if (usedOffer) {
-        const bill = diagnosis(selected).reduce((sum, f) => sum + f.cost, 0)
-        const cost = Math.ceil(price * 0.45)
-        description +=
-          '<br><span class="gold">Cigüeñal al 72 % de desgaste · Reconstrucción ' + euro(bill) + '</span>'
-        actions = hot('Comprar usado · ' + euro(cost), () => purchase(selected, cost))
-      } else actions = hot('Comprar suelto · ' + euro(price), () => purchase(selected, price))
+    if (mode === 2) {
+      const offer = resale(selected)
+      actions = btn('Preparar', () => show(2,index,1)) + btn('Revisar', () => show(2,index,2)) +
+        btn('Vender', () => {
+          if (confirm('¿Vender el motor ' + spec.engine + ' con todas sus piezas por ' + euro(offer) + '?'))
+            pay(-offer, () => {
+              p.motors.splice(index,1)
+              query = cleanQuery()
+              show(2)
+            },'Motor vendido')
+        })
     } else {
-      if (mode === 2) {
-        actions = btn('Preparar', () => show(2, index, 1)) + btn('Revisar', () => show(2, index, 2))
-        const offer = resale(selected)
-        actions += btn('Vender', () => {
-          if (confirm('¿Vender el motor ' + s.engine + ' con todas sus piezas por ' + euro(offer) + '?'))
-            pay(
-              -offer,
-              () => {
-                p.motors.splice(index, 1)
-                show(2)
-              },
-              'Motor vendido',
-            )
-        })
-      }
-      if (fitment) {
-        const cost = fitment.plan.installation + (mode === 2 ? 0 : price)
-        actions += hot('Montar · ' + euro(cost), () => {
-          if (mode !== 2 && p.motors.length >= 50) return notice('Deja espacio para el motor saliente')
-          pay(
-            cost,
-            () => {
-              const removed = unit(car)
-              if (mode === 2) p.motors[index] = removed
-              else p.motors.push(removed)
-              Object.assign(car, fitment.result)
-              show(0)
-              view(car)
-            },
-            'Motor montado · ' + current.engine + ' en el almacén',
-          )
-        })
-      }
+      actions = btn((usedOffer ? 'Comprar usado' : 'Comprar suelto') + ' · ' + euro(price),
+        () => purchase(selected,price), plan ? '' : 'hot')
     }
+    if (fitment) {
+      actions += btn(mode === 2 ? 'Montar' : 'Comprar y montar', () => {
+        if (mode !== 2 && p.motors.length >= motorCapacity) return notice('Deja espacio para el motor saliente')
+        pay(total, () => {
+          const removed = unit(car)
+          if (mode === 2) p.motors[index] = removed
+          else p.motors.push(removed)
+          Object.assign(car,fitment.result)
+          show(0)
+          view(car)
+        },'Motor montado · ' + current.engine + ' en el almacén')
+      },'hot swap-install')
+    }
+    const bill = (label: string, value: string) => '<div><small>' + label + '</small><b>' + value + '</b></div>'
+    const conditionNote = usedOffer ? ' · Reconstrucción ' + euro(diagnosis(selected).reduce((sum,f) => sum + f.cost,0)) : ''
+    return '<section class="swap-sheet"><header>' +
+      btn('‹ Volver', close,'swap-return') +
+      '<div><strong>' + name + (name.includes(spec.engine) ? '' : ' · ' + spec.engine) + '</strong>' +
+      '<span>' + architecture(spec) + ' · ' + spec.cc + ' cc · ' + aspirated(selected,spec) + conditionNote + '</span></div>' +
+      condition + '</header><div class="swap-columns">' +
+      swapViewer(trial,motorArt(selected),view) +
+      swapBench(car,trial,plan,compatibleGarageNames(selected),usedOffer,motorMass,reliability,() => { analysis = true; render() }) +
+      '</div><footer><div class="swap-bill">' +
+      bill('Motor',mode === 2 ? 'En propiedad' : euro(price)) +
+      bill('Instalación',plan ? euro(costs.installation) : '—') +
+      bill('Adaptaciones',plan ? euro(costs.adaptations) : '—') +
+      bill('Total',plan || mode !== 2 ? euro(total) : '—') +
+      bill('Disponible',euro(p.money)) +
+      '</div><div class="swap-buy">' + actions + '</div></footer></section>'
   }
   return stockBody(
     comparison(reference, prediction, label, feature, view).body,
@@ -515,7 +403,6 @@ export function stock(car: Car, head: string, render: () => void, view: (car: Ca
     rows,
     description,
     actions,
-    useGrid,
   )
 }
 function stockBody(
@@ -524,16 +411,13 @@ function stockBody(
   rows: string,
   description: string,
   actions: string,
-  grid = false,
 ) {
   return (
     '<div class="tuning">' +
     analysis +
     '<section class="shop-panel stock">' +
     head +
-    '<div class="list' +
-    (grid ? ' motor-grid' : '') +
-    '">' +
+    '<div class="list">' +
     rows +
     '</div><div class="part-note">' +
     description +

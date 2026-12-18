@@ -1,5 +1,6 @@
 import { cars, stats, baseTune, parts, swaps, swapCost } from './physics'
 import type { Car, Look,Tune } from './types'
+export const motorCapacity = 75
 export const paint = [
   '#ed2835',
   '#527ccb',
@@ -125,7 +126,7 @@ export function parse(txt: string): Profile {
   for(const s of p.spares){
     check(parts.some(x=>x.id===s.id)&&Number.isInteger(s.level)&&ok(s.level,1,3)&&ok(s.wear,0,100)&&ok(s.used,0,s.level===1?65:0))
   }
-  check(Array.isArray(p.motors)&&p.motors.length<=75&&Number.isInteger(p.slot))
+  check(Array.isArray(p.motors)&&p.motors.length<=motorCapacity&&Number.isInteger(p.slot))
   check(Object.values(p.journey).every(n=>ok(n,-1e8,1e8)))
   check(typeof p.auto === 'boolean' && typeof p.muted === 'boolean' && typeof p.particles === 'boolean')
   check(

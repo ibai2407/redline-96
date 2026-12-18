@@ -85,3 +85,8 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 - Garaje con siete accesos, diez tarjetas de pixel art, retorno por modo y acceso al banco desde Taller. Garaje abre la colección y Concesionario el mercado. El contador de Perfil usa el catálogo actual.
 - Configuración específica de drag, rápida, copa, contrarreloj y entrenamiento. Se mantienen los récords de 1/8 de milla además de los 200 m. Inicio directo de drift y trazados, hora y lluvia en Urdibai. Lur conserva su requisito de progreso.
 - Pasan compilación, física, autovía, historia, rutas, drag-setup, revisión de imports y caché simulada. Chromium, diez tarjetas distintas, controles de mando simulados, navegación y capturas de 667×375 a 1280×720 y vertical, accesos a zonas y meteorología.
+
+## Tienda y laboratorio
+- Navegación de 5ebb270 empaquetada en e88ffa3 y publicada en 8e2baa9 bajo /preview/. Comprobados SHA de 25 recursos y worker en Pages. Pasan Chromium y WebKit en entrenamiento, contrarreloj, drag, drift, mundo y trazados, además de campaña y actualización con retroceso por corrupción.
+- Catálogo a pantalla completa con 34 ilustraciones originales, búsqueda y filtros, ficha 3D interactiva, despiece, sonido, encendido, curvas, pista, presupuesto y compatibilidad. Compra suelta o montada. Se conservan componentes y desgaste del motor saliente. Límite de 75 motores coherente entre interfaz y guardado.
+- Visor integrado con rotación, zoom, cinemática por arquitectura y rotativo de dos rotores. Pasan TypeScript, física, modelos 70+34, tienda en ambos navegadores, laboratorio WebKit y alternativa Chromium sin WebGL. La punta usa 120 s de simulación. Se mantienen los módulos diferidos y el servidor de Render.

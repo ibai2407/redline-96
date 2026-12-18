@@ -17,6 +17,24 @@ try {
    const pistons=m.pieces.filter(p=>p.id==='pistons')
    assert.equal(pistons.length,cylinders,spec.engine)
    if(!m.rotary){
+     // Verify cylinder identity, not only the spacing of the power strokes.
+     const expected={
+       M20B25:'153624',RB26DETT:'153624','2JZ-GTE':'153624',M43B16:'1342',
+       EJ20:'1324',ASJ:'143625',VQ35DE:'123456',VG30DETT:'123456',
+       S62B50:'15486372','M119.974':'15486372',LS1:'18726543',
+       ADU:'12453','RR 20V':'12453','AAA-VR6':'153624',
+     }
+     if(expected[spec.engine])assert.equal(m.order.join(''),expected[spec.engine],spec.engine)
+     for(const [index,id] of m.order.entries()){
+       const angle=index*4*Math.PI/cylinders
+       assert.ok(Math.abs(m.cycle(id-1,angle)-360)<1e-5,spec.engine+' firing '+id)
+       m.advance(angle,0,2,-1,0,true)
+       const firing=pistons.find(p=>p.cylinder===id-1)
+       assert.ok(firing.node.material.emissive.r>.8,spec.engine+' ignition '+id)
+     }
+     if(m.narrow)assert.equal(m.pieces.filter(p=>p.id==='head').length,1)
+     if(spec.engine==='PY')assert.equal(m.induction,'G-Lader')
+     if(/VG30DETT|13B|C36GET|ASJ|RB26|2JZ/.test(spec.engine))assert.equal(m.induction,'Biturbo')
      // An even-fire four-stroke must give one power stroke every 720/N degrees.
      const phases=pistons.map(p=>Math.round(m.cycle(p.cylinder,0))%720).sort((a,b)=>a-b)
      for(let i=1;i<cylinders;i++)assert.equal(phases[i]-phases[i-1],720/cylinders,spec.engine+' '+phases.join())
@@ -36,6 +54,9 @@ try {
        assert.ok(p.node.parent.position.y<1.4,spec.engine)
      }
    }else{
+     assert.equal(m.pieces.filter(p=>p.id==='ignition').length,2)
+     assert.equal(m.pieces.filter(p=>p.name.startsWith('Turbina')).length,2)
+     for(const id of ['intake','oil','head','crank'])assert.ok(m.pieces.some(p=>p.id===id))
      m.advance(Math.PI*6,0,2)
      assert.ok(Math.abs(pistons[0].node.parent.rotation.x+2*Math.PI)<1e-6)
    }
