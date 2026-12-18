@@ -101,3 +101,8 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 - El primer lote se comprobó en Pages, paquete 4ccffc6, publicación 9c211fc. Integrado el resto del catálogo con 15 japoneses, 12 franceses y Ford, 8 Audi y Mercedes y 7 SEAT y VW. Se corrigen 23 enlaces sin alterar las prestaciones, varios portones, el vano delantero del MR2 y el alerón del S15. Referencias y limitaciones en docs/.
 - 70 estilos y 70 perfiles, 6020 variantes sin duplicados, ausencias o ruedas flotantes. Revisadas láminas Chromium y WebKit. Compilación, módulos y worker, apertura, foto, guardado, simulación y tienda en ambos navegadores. Confirmadas plazas 75 y rechazo de 76.
 - La demo pública 4ccffc6 completó un duelo real con Chromium y WebKit en Render, reconexión antes y durante carrera, anulación sin registrar tiempo y revancha. El servicio había vuelto a estar live en b65be53. Se habilitó el origen exacto del WebView conservando Pages. Se reparó la espera de un único socket bloqueado y se probó el límite global de reintentos, cancelación y recuperación.
+
+## Android 0.96.2
+- Código 0b58ff4 desde la base web 38f7bd2. APK de prueba y AAB sin firma generados por Actions 50409863193. Paquetes descargados y comparados con dist. Archivo de comprobación de la release validado.
+- Arranque sin conexión en Chromium y WebKit, compra persistente, visor 3D y ajustes. Duelo de WebKit en Pages con Chromium y el contenido de Android servido en su origen local. En Render se recuperó la sala tras cortar la conexión dos veces y coincidieron resultados y revancha.
+- Material de Play inicial en fastlane/metadata/android/es-ES. Prueba separada de emulador desde 1c7b6ef.

@@ -1,3 +1,4 @@
+import { nativeOrigin, openAndroidBundle } from './android-route.mjs'
 import { channel } from './channel.mjs'
 import { chromium, firefox, webkit } from 'playwright'
 import { resolve, sep } from 'node:path'
@@ -40,7 +41,8 @@ const green = (page) =>
     null,
     { timeout: 30000 },
   )
-const records = (page) => page.evaluate((k) => JSON.parse(localStorage[k] || '[]'), key)
+const records = (page) => page.evaluate((k) => JSON.parse(localStorage[k] || '[]'),
+  page.url().startsWith(nativeOrigin) ? 'redline96.android.duels.v1' : key)
 async function client(driver = 0) {
   const runtime = driver ? guestBrowser : browser
   const page = await runtime.newPage({
@@ -99,7 +101,11 @@ async function client(driver = 0) {
     console.log('WS', ws.url())
     ws.on('socketerror', (e) => console.error(e))
   })
-  await page.goto(url)
+  // A Pages host races a local copy of the exact WebView bundle. The relay
+  // is never intercepted. This checks both allowed origins and key isolation.
+  if (driver && process.env.ANDROID_GUEST === '1') {
+    await openAndroidBundle(page)
+  } else await page.goto(url)
   if (!online && process.env.OFFLINE === '1') {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller)
     await page.context().setOffline(true)

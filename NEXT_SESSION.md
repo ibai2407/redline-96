@@ -1,2 +1,9 @@
-# android-release
-Origen web 38f7bd2. Capacitor 9, paquete offline con claves Android y servidor Render autorizado para redline96.localhost. Ver ANDROID.md. La primera compilación de Actions debe generar un APK firmado de prueba y AAB sin firma. Comprobar la ejecución de android.yml para este HEAD y descargar el APK de la prerelease. No publicar desde esta rama en Pages. Quedan prueba física, firma de producción y ficha de Play.
+# Android · REDLINE / 96
+
+Rama android-release. Base web 38f7bd2 de preview-urdibai. La demo pública se mantiene aparte en Pages 1963dd5. Lee ANDROID.md para compilar. Comprueba git log -1 y git status antes de continuar.
+
+- Último APK verificado en compilación, 0.96.2 desde 0b58ff4. [Descargar](https://github.com/ibai2407/redline-96/releases/download/android-preview-2-1/REDLINE-96.apk). [Actions](https://github.com/ibai2407/redline-96/actions/runs/50409863193). El AAB de producción sin firma se conserva tres días por ejecución.
+- Firmado para pruebas, Android 8 o posterior. Antes de cambiar la firma exportar la partida y conservar el JSON fuera de la aplicación. La producción usa un identificador distinto. No guardar claves en el repositorio.
+- Capacitor y controles nativos, orientación horizontal, guardado aislado, recursos locales sin servicio de caché web, conexión al servidor de Render desde redline96.localhost. La web y Android comparten 70 modelos, 6020 variantes, 34 donantes y almacén de 75 motores.
+- Verificados la descarga de GitHub, SHA-256, firma APK, coincidencia de recursos de APK y AAB con dist, arranque sin red, guardado, ajustes y visor en Chromium y WebKit. Duelo real de Pages contra el paquete web de Android servido en navegador con reconexión en sala y carrera.
+- Próximo paso, revisar android-device.yml y capturas del APK instalado. Quedan pruebas en equipos físicos, controles y audio tras suspensión, intercambio nativo de fotos y partidas, duelistas en redes móviles distintas, revisión de rendimiento y material de Play. La estructura de la ficha y las variables de firma están preparadas. Sin publicación en la tienda.

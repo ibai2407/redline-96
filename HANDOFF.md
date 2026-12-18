@@ -1,19 +1,11 @@
-# Entrega de REDLINE / 96
-Leer primero NEXT_SESSION.md. Para el identificador de esta revisión ejecutar git log -1 --format=%H -- HANDOFF.md.
+# Android · REDLINE / 96
 
-Pages verificado en 9c211fc, fuentes ec78a48, paquete 4ccffc6.
+Rama android-release. Base web 38f7bd2 de preview-urdibai. La demo pública se mantiene aparte en Pages 1963dd5. Lee ANDROID.md para compilar. Comprueba git log -1 y git status antes de continuar.
 
-## Estado y próxima acción
-- Navegación con siete accesos y diez modos. Tienda 3D de 34 donantes, simulación y montaje reversible. Pruebas de almacén en Chromium y WebKit pasan compra 75, persistencia y rechazo de la 76 sin cambios.
-- Los 70 coches tienen revisión de perfil, docs/ y capturas. Pasan 6020 variantes, taller, garaje, PWA, compilación y módulos. Revisar siempre láminas de serie, mismo color y aperturas al editar src/profiles y src/sprite.ts. Medidas y llantas son aproximaciones a escala.
-- Servidor Render gratuito redline96-online activo, código b65be53 sin cambios. Tras los HTTP 502 volvió a responder con un despliegue correcto. No hay evidencia suficiente para fijar la causa del fallo previo. Duelo desde Pages con Chromium y WebKit, reconexión antes y durante carrera, revancha y tiempos idénticos. Añadido origen Android a Render y recuperación del primer intento bloqueado en src/network.ts.
-- Siguiente acción exacta, verificar el paquete de 70 perfiles en Pages y repetir tests/duels.mjs online desde la demo, luego preparar android-release con Capacitor y Actions. No copiar fuentes de Android a preview-urdibai. Pendientes equipos físicos, pruebas térmicas y afinado mecánico por motor.
+- Último APK verificado en compilación, 0.96.2 desde 0b58ff4. [Descargar](https://github.com/ibai2407/redline-96/releases/download/android-preview-2-1/REDLINE-96.apk). [Actions](https://github.com/ibai2407/redline-96/actions/runs/50409863193). El AAB de producción sin firma se conserva tres días por ejecución.
+- Firmado para pruebas, Android 8 o posterior. Antes de cambiar la firma exportar la partida y conservar el JSON fuera de la aplicación. La producción usa un identificador distinto. No guardar claves en el repositorio.
+- Capacitor y controles nativos, orientación horizontal, guardado aislado, recursos locales sin servicio de caché web, conexión al servidor de Render desde redline96.localhost. La web y Android comparten 70 modelos, 6020 variantes, 34 donantes y almacén de 75 motores.
+- Verificados la descarga de GitHub, SHA-256, firma APK, coincidencia de recursos de APK y AAB con dist, arranque sin red, guardado, ajustes y visor en Chromium y WebKit. Duelo real de Pages contra el paquete web de Android servido en navegador con reconexión en sala y carrera.
+- Próximo paso, revisar android-device.yml y capturas del APK instalado. Quedan pruebas en equipos físicos, controles y audio tras suspensión, intercambio nativo de fotos y partidas, duelistas en redes móviles distintas, revisión de rendimiento y material de Play. La estructura de la ficha y las variables de firma están preparadas. Sin publicación en la tienda.
 
-## Publicación comprobable
-1. Con el árbol de preview-urdibai limpio, ejecutar npm ci, npm run build:preview, node scripts/verify-preview.mjs dist y node tests/preview-package.mjs dist. Probar los recorridos modificados en Chromium y WebKit, con URL apuntando a la subruta /preview/ que sirve dist/. En Windows mantener los bytes del paquete.
-2. Actualizar los archivos de progreso, hacer commit, subir a preview-urdibai y cotejar git ls-remote. Luego node scripts/stage-preview.mjs dist . local, npm run verify:preview, git add preview y node scripts/verify-preview.mjs preview --index. Crear y subir el commit de paquete a preview-urdibai y comprobar SHA.
-3. Crear un worktree limpio separado con git worktree add --detach RUTA origin/main. Desde la rama de desarrollo ejecutar node scripts/stage-preview.mjs preview RUTA origin/preview-urdibai. En RUTA preparar exclusivamente preview/, revisar diff e integridad del índice y subir ese commit a main. Si hay avances remotos detener la publicación y cotejarlos. No usar force push.
-4. Verificar los bytes publicados con node scripts/check-pages.mjs tras propagación. Registrar fuente, paquete y publicación. Revisar la consola del navegador, la persistencia y el modo sin red. No confundir la descarga de la raíz con la demo.
-
-## Rama Android
-android-release deriva de 38f7bd2. Ver ANDROID.md y .github/workflows/android.yml. Siguiente paso, verificar la compilación, firma, APK en Releases y AAB de la ejecución. Nunca enviar el paquete nativo a Pages.
+Archivos de entrada en capacitor.config.ts, src/androidApp.ts, vite.config.ts y android/app. Los flujos están en .github/workflows/android*.yml. Usa git log -1 --format=%H -- HANDOFF.md para el commit de esta nota. Registra pruebas y próximos pasos en esta rama. Nunca copies dist de Android a la web.

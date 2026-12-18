@@ -1,0 +1,9 @@
+Abre el garaje de Urdibai y prepara tu coche para la próxima salida.
+
+Explora 70 vehículos en pixel art. Personaliza llantas, pintura y vinilos. Elige entre 34 motores donantes, examina el despiece en 3D y compara potencia, par y tiempos estimados antes de montarlos. El motor que retires conserva sus piezas en el almacén.
+
+Recorre la historia, reta a otros pilotos en la recta o practica en el puerto. Ajusta la salida, el cambio y el control de tracción. Después de cada pasada, revisa la telemetría y mejora tu puesta a punto.
+
+Juega en horizontal con controles táctiles. La campaña y los duelos locales funcionan sin conexión. Las salas privadas entre dispositivos necesitan internet.
+
+La partida se guarda en el dispositivo. Para pasarla a otro, exporta una copia desde Ajustes e impórtala en el nuevo dispositivo.

@@ -17,3 +17,21 @@ La rama android-release genera un APK para Android 8 o posterior con controles h
 El identificador de producción es com.urdibai.redline96. Confirma su disponibilidad antes de reservarlo. El AAB de integración continua es una comprobación sin firma. Para crear el AAB de subida, configura fuera de Git ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_VERSION_CODE creciente y ANDROID_VERSION_NAME. Ejecuta ./gradlew :app:bundleRelease y verifica la firma con jarsigner -verify desde el JDK. Conserva una copia segura de la clave de subida. La ruta de salida es android/app/build/outputs/bundle/release/app-release.aab.
 
 Antes de publicar revisa en dispositivos reales las áreas seguras, los controles, el audio, las interrupciones y el rendimiento. Prepara la ficha en español, capturas, icono, clasificación de contenido, política de privacidad y declaración de seguridad de datos. Revisa las licencias y el tratamiento del tráfico de las salas. No hay publicación automática en la tienda ni alta de cuenta de pago.
+
+## Comprobaciones y material de tienda
+
+La ficha española de borrador vive en fastlane/metadata/android/es-ES. Contiene título, descripción breve, descripción larga e icono. Comprueba los textos en la consola de Play antes de enviar nada. Pendientes las capturas definitivas de teléfono, el gráfico promocional de 1024 × 500, las declaraciones de datos y la revisión legal y de contenido.
+
+El test cruzado usa el código de la web pública como anfitrión y el paquete local de Android como invitado, en navegadores distintos. Después de npm run android:sync ejecuta lo siguiente con Playwright instalado.
+
+```sh
+URL=https://ibai2407.github.io/redline-96/preview/ ANDROID_GUEST=1 BROWSER=webkit GUEST_BROWSER=chromium MOBILE=1 node tests/duels.mjs online
+```
+
+La ruta HTTPS del WebView se simula para servir los ficheros locales. La conexión de salas WebSocket y la web del anfitrión son reales. La comprobación de la aplicación instalada se realiza por separado.
+
+Comprueba el arranque offline, las compras y la vista de motor con node tests/android-web.mjs y node tests/android-web.mjs webkit. Para interrumpir al invitado en la sala y durante la manga, añade DROP=1 y DROP_DURING_RACE=1 al comando anterior.
+
+## Prueba de instalación
+
+Para probar otra versión publicada actualiza tests/android-release.txt con su etiqueta de GitHub Releases. El flujo android-device.yml se ejecuta en android-release al cambiar esa etiqueta, el propio flujo o tests/android-device.py. Usa un emulador Android 15 limpio y el archivo APK público. Comprueba SHA-256, instalación, modo avión, orientación, navegación por toques, botón Atrás del sistema y arranque tras cerrar el proceso. Guarda capturas y diagnóstico durante tres días. Revisa las capturas antes de seleccionar material para Play.
