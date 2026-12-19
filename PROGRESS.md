@@ -110,3 +110,4 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 ## Integración de f63f57e
 - Igualados banco de potencia táctil, identificación de kits, almacén de 75, mejoras de navegación y cuatro interiores BMW con preview-urdibai. Se conservan el código nativo, el canal de guardado y la carga desde el dispositivo.
 - Sincronización de Capacitor, 70 perfiles de motor y 34 donantes. Probados arranque sin red, ajustes, compra persistente y visor 3D del paquete en Chromium y WebKit. Falta certificar el nuevo APK.
+- Actions 50478660792 generó el APK 0.96.3 de cc35025, verificado por apksigner y descargado desde GitHub Releases. SHA-256 a1d35daecb2d71415870c15ded1aa21d8249706ede449ef99d29337f7c137d5a. La versión anterior se conserva en su etiqueta. Las curvas táctiles y el corte están probados en el paquete web de Android con Chromium y WebKit.

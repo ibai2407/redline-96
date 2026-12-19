@@ -35,3 +35,4 @@
 - Completados empaquetado con Capacitor, publicación experimental en GitHub y estructura de Play. Mantener el origen seguro del WebView, los datos separados y la carga sin conexión.
 - Verificar instalación y navegación. Antes de distribuir en Play probar hardware, completar los materiales y revisar licencias, privacidad y firma según ANDROID.md.
 - Validar en un teléfono Android emulado la actualización de f63f57e, el visor sin red y el botón Atrás. Confirmar la huella descargada y la integridad del AAB.
+- 0.96.3 generada y descargada. El flujo de instalación de esta etiqueta comprobará la versión publicada en Android 15 emulado.

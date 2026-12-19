@@ -1,7 +1,7 @@
 """Install smoke test for an empty, offline Android emulator. Uses the public APK."""
 from io import BytesIO
 from pathlib import Path
-from subprocess import check_output
+from subprocess import TimeoutExpired, check_output
 from time import sleep
 from xml.etree import ElementTree
 import re
@@ -23,7 +23,12 @@ def start():
 
 def capture(name, expected, retries=5):
     sleep(2)
-    raw = adb('exec-out', 'screencap', '-p')
+    try:
+        raw = adb('exec-out', 'screencap', '-p')
+    except TimeoutExpired:
+        # Retry an idempotent read, never repeat a tap or an install.
+        print('Retrying slow device screenshot', name, flush=True)
+        raw = adb('exec-out', 'screencap', '-p')
     (shots / (name + '.png')).write_bytes(raw)
     im = Image.open(BytesIO(raw)).convert('RGB')
     w, h = im.size
@@ -32,6 +37,7 @@ def capture(name, expected, retries=5):
     assert max(ImageStat.Stat(im).stddev) > 20, 'Blank or splash screen'
     foreground = adb('shell', 'dumpsys', 'activity', 'activities').decode()
     assert any(APP in line and 'ResumedActivity' in line for line in foreground.splitlines()), 'Game not active'
+    adb('shell', 'rm', '-f', '/sdcard/redline.xml')
     adb('shell', 'uiautomator', 'dump', '/sdcard/redline.xml')
     xml = adb('exec-out', 'cat', '/sdcard/redline.xml')
     (shots / (name + '.xml')).write_bytes(xml)
@@ -72,9 +78,8 @@ tap(modes, 'drag racing')
 capture('drag', 'parrilla')
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
 capture('back', 'drag racing')
-adb('shell', 'am', 'force-stop', APP)
-start()
-home = capture('restart', 'jugar')
+adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+home = capture('home', 'jugar')
 tap(home, 'taller')
 shop = capture('workshop', 'swaps')
 tap(shop, 'swaps')
@@ -89,5 +94,8 @@ assert max(ImageStat.Stat(ImageChops.difference(running[0], exploded[0])).mean) 
 tap(exploded, 'apagar')
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
 capture('catalogue', 'bmw m43')
+adb('shell', 'am', 'force-stop', APP)
+start()
+capture('restart', 'jugar')
 assert b'FATAL EXCEPTION' not in adb('logcat', '-d', '-s', 'AndroidRuntime:E')
 print('Offline APK passed on Android 15')
