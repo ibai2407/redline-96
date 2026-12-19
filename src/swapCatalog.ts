@@ -17,7 +17,7 @@ export const cleanQuery = () => ({ text: '', make: '', arch: '', filter: '', sor
 type Query = ReturnType<typeof cleanQuery>
 
 const order = ['Orden original', 'Precio ↑', 'Precio ↓', 'Potencia ↓', 'Fabricante', 'Arquitectura', 'Compatibilidad', 'CV/kg ↓']
-const filters = ['Todos', 'Compatibles', 'Incompatibles', 'En propiedad', 'Hasta 2.000 €', '2.001–5.000 €', 'Más de 5.000 €', '200 CV o más', '300 CV o más', '1,5 CV/kg o más', 'Turbo', 'Atmosférico', 'Diésel']
+const filters = ['Todos', 'Compatibles', 'Incompatibles', 'En propiedad', 'Hasta 2.000 €', '2.001–5.000 €', 'Más de 5.000 €', '200 CV o más', '300 CV o más', '1,5 CV/kg o más', 'Turbo', 'Atmosférico', 'Diésel', 'Biturbo', 'Compresor']
 function select(label: string, key: string, options: string[]) {
   return '<select aria-label="' + label + '" data-q="' + key + '">' +
     options.map((name,i) => '<option value="' + (i ? name : '') + '">' + name + '</option>').join('') + '</select>'
@@ -42,7 +42,9 @@ export function swapCatalog(items: Entry[], head: string, query: Query, open: (i
     return { html, i, maker, price, shape, compatible, ratio, hp: s.hp,
       search: [title,maker,s.engine,shape,induction,s.hp, s.cc].join(' ').toLowerCase(),
       filters: [true, compatible, !compatible, !!owned, price <= 2000, price > 2000 && price <= 5000,
-        price > 5000, s.hp >= 200, s.hp >= 300, ratio >= 1.5, s.boost && !motor.parts.supercharger, !s.boost, s.diesel] }
+        price > 5000, s.hp >= 200, s.hp >= 300, ratio >= 1.5,
+        ['Turbo','Biturbo','Turbodiésel'].includes(induction), induction === 'Atmosférico', s.diesel,
+        induction === 'Biturbo', induction === 'Compresor' || induction === 'G-Lader'] }
   })
   const brands = [...new Set(rows.map((x) => x.maker))].sort()
   const shapes = [...new Set(rows.map((x) => x.shape))].sort()

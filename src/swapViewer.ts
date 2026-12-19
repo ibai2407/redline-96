@@ -1,3 +1,4 @@
+import { icon } from './icons'
 import { btn } from './ui'
 import type { Car } from './types'
 
@@ -90,7 +91,7 @@ export function swapViewer(car: Car, art: string, view: (car: Car) => void) {
     btn('−',() => viewer?.zoom(.8),'','disabled aria-label="Alejar"') +
     btn('↺',() => viewer?.home(),'','disabled aria-label="Centrar motor"') +
     '</div></div><div class="swap-throttle">' +
-    btn('Banco 3D ↗', () => view(car), 'testmotor') +
+    btn('Banco 3D' + icon('arrow',18), () => view(car), 'testmotor') +
     btn('Encender', () => ignition(!running), 'swap-start', 'disabled aria-pressed="false"') +
     btn('Acelerar', rev, 'swap-gas', 'disabled') + '</div></section>'
 }

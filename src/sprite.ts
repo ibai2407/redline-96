@@ -355,14 +355,17 @@ function paintBody(ctx: Ctx, car: Car, profile: Shape, art?: CanvasImageSource) 
       b.box(shade('#8e8198'), back-3, s-9, 7)
       b.box(trim, back-2, s-4, 5, 2)
     }
-    b.poly(trim, seat-7,s+1, seat-5,h+8, seat+3,h+7, seat+9,s+1)
-    b.box(trim, seat-4,h,9,6)
-    b.box(shade('#8a819a'), seat-3,h,7)
-    b.box(shade('#49435b'), seat-3,h+1,5,3)
-    b.box(trim,seat-2,h+6,5,2)
-    const dash = d[d.length-2] - 18
-    b.line(trim, dash,s-6, dash+3,s-1, dash+8,s)
-    b.line(shade('#928199'), dash+1,s-6,dash+4,s-2)
+    if (profile.cabin) profile.cabin(b,shade)
+    else {
+      b.poly(trim, seat-7,s+1, seat-5,h+8, seat+3,h+7, seat+9,s+1)
+      b.box(trim, seat-4,h,9,6)
+      b.box(shade('#8a819a'), seat-3,h,7)
+      b.box(shade('#49435b'), seat-3,h+1,5,3)
+      b.box(trim,seat-2,h+6,5,2)
+      const dash = d[d.length-2] - 18
+      b.line(trim, dash,s-6, dash+3,s-1, dash+8,s)
+      b.line(shade('#928199'), dash+1,s-6,dash+4,s-2)
+    }
   }
   if (f.cage) {
     const c = f.cage === 1 ? ice : '#ff3844'
@@ -1033,9 +1036,11 @@ function drawFrontDoor(ctx:Ctx,car:Car,p:Shape,body:HTMLCanvasElement,t:number){
   box('#383d58',x,-17,h-x+3,s+17)
   poly('#71657d',x+2,11,x+31,8,h,16,h,s,x+5,s)
   line('#c58b8a',x+1,s-5,h,s-8)
-  box(trim,x+5,16,8,7)
-  line('#858999',x+6,17,x+11,17)
-  box(ink,x+7,22,4,4)
+  if(!p.cabin){
+   box(trim,x+5,16,8,7)
+   line('#858999',x+6,17,x+11,17)
+   box(ink,x+7,22,4,4)
+  }
   line(trim,x+5,s-2,h,s-2)
  }
  box(ink,x-1,s-1,h-x+3,57-s)
@@ -1043,32 +1048,35 @@ function drawFrontDoor(ctx:Ctx,car:Car,p:Shape,body:HTMLCanvasElement,t:number){
  box('#272b43',x+2,s+8,h-x-3,3)
  line('#535877',x+4,s+7,h-8,s+7)
  if(car.look.cage)line(car.look.cage===1?ice:'#ef343c',x+3,14,x+4,49,h-2,49)
- // Bolstered seat, harness, handbrake and steering wheel.
- const r=x+10
- poly(ink,r-5,24,r+4,24,r+10,38,r+26,37,r+27,43,r+19,48,r+5,48)
- line('#737b95',r-5,24,r,40,r+4,47,r+19,47)
- poly('#43485f',r-3,23,r+2,23,r+8,40,r+23,39,r+24,42,r+4,43)
- line('#929bbb',r-3,23,r+2,23,r+8,40,r+23,39)
- if(has(car.id,'m3e30 m3e36 m3e46 m5 m5e34')) {
-   // Period M upholstery with three narrow woven accents on the seatback.
-   for(const [i,c] of ['#56b2fb','#384ab6','#ef444d'].entries())line(c,r-2,27+i,r+3,26+i)
-   line('#171b2d',r+1,30,r+6,42,r+20,41)
- } else if(has(car.id,'e30 2002')) {
-   poly('#a17760',r-2,25,r+1,25,r+7,41,r+22,40,r+21,42,r+4,43)
-   for(let i=0;i<4;i++)line('#715344',r+i,28+i*3,r+2+i,28+i*3)
- } else line('#ce3144',r,29,r+6,42,r+20,41)
- box('#ff986b',r+9,41,3,2)
- box(ink,r+20,35,2,6)
- box('#adb4c6',r+19,34,4,2)
- const hub=x+(h-x)*.59
- line(ink,hub-2,20,hub+2,31,hub+4,31,hub,20,hub-2,20)
- line('#8991aa',hub-1,21,hub+2,30)
- line(steel,hub+2,25,h-10,27)
- box('#dbbd60',hub,25,2,2)
- box('#101629',h-13,24,15,9)
- line('#71738c',h-12,24,h,24)
- box('#82879a',h-15,46,3,2)
- box('#82879a',h-10,46,3,2)
+ if(p.cabin)p.cabin({line,poly,box})
+ else {
+  // Bolstered seat, harness, handbrake and steering wheel.
+  const r=x+10
+  poly(ink,r-5,24,r+4,24,r+10,38,r+26,37,r+27,43,r+19,48,r+5,48)
+  line('#737b95',r-5,24,r,40,r+4,47,r+19,47)
+  poly('#43485f',r-3,23,r+2,23,r+8,40,r+23,39,r+24,42,r+4,43)
+  line('#929bbb',r-3,23,r+2,23,r+8,40,r+23,39)
+  if(has(car.id,'m3e46 m5 m5e34')) {
+    // Period M upholstery with three narrow woven accents on the seatback.
+    for(const [i,c] of ['#56b2fb','#384ab6','#ef444d'].entries())line(c,r-2,27+i,r+3,26+i)
+    line('#171b2d',r+1,30,r+6,42,r+20,41)
+  } else if(car.id==='2002') {
+    poly('#a17760',r-2,25,r+1,25,r+7,41,r+22,40,r+21,42,r+4,43)
+    for(let i=0;i<4;i++)line('#715344',r+i,28+i*3,r+2+i,28+i*3)
+  } else line('#ce3144',r,29,r+6,42,r+20,41)
+  box('#ff986b',r+9,41,3,2)
+  box(ink,r+20,35,2,6)
+  box('#adb4c6',r+19,34,4,2)
+  const hub=x+(h-x)*.59
+  line(ink,hub-2,20,hub+2,31,hub+4,31,hub,20,hub-2,20)
+  line('#8991aa',hub-1,21,hub+2,30)
+  line(steel,hub+2,25,h-10,27)
+  box('#dbbd60',hub,25,2,2)
+  box('#101629',h-13,24,15,9)
+  line('#71738c',h-12,24,h,24)
+  box('#82879a',h-15,46,3,2)
+  box('#82879a',h-10,46,3,2)
+ }
  box(steel,x,50,h-x,2)
  box('#8389a1',x+4,50,h-x-9)
  ctx.restore()
@@ -1083,9 +1091,32 @@ function drawFrontDoor(ctx:Ctx,car:Car,p:Shape,body:HTMLCanvasElement,t:number){
  ctx.save()
  ctx.translate(h,0)
  ctx.transform(k,-.13*n,0,1,-h*k,h*.13*n)
+ if(p.cabin){
+  // The head restraint stays in the car. Only the glass, mirror and
+  // painted panel move on the hinge, including at intermediate angles.
+  ctx.save()
+  ctx.beginPath()
+  contour(ctx,d)
+  ctx.clip()
+  ctx.save()
+  ctx.globalAlpha*=[.29,.56,.86][car.look.tint]
+  box('#252b4e',x,-17,h-x+3,s+17)
+  line('#c4cae5',x+27,7,x+12,23)
+  ctx.restore()
+  ctx.drawImage(body,u-16+8,s-8+31,16,8,u-16,s-8,16,8)
+  // Fade the parked glass reflections over the first few degrees.
+  if(n<.26){
+   ctx.globalAlpha*=1-n/.26
+   ctx.drawImage(body,-8,-31)
+  }
+  ctx.restore()
+ }
  ctx.beginPath()
  contour(ctx,panel)
- ctx.clip()
+ if(p.cabin){
+  contour(ctx,d)
+  ctx.clip('evenodd')
+ }else ctx.clip()
  ctx.drawImage(body,-8,-31)
  ctx.restore()
  line(ink,...inner,inner[0],inner[1])

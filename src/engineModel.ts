@@ -1,3 +1,4 @@
+import { inductionType } from './induction'
 import * as T from 'three'
 import type { Car } from './types'
 import {stats} from './physics'
@@ -107,11 +108,12 @@ export function powerplant(car:Car){
  const banks=(kind==='v6'||kind==='v8'||opposed)?2:1
  const count=rotary?2:kind==='v8'?8:kind==='i6'||kind==='v6'?6:kind==='i5'?5:4
  const length=count/banks
- const turbo=s.boost>0
- const twin=turbo&&(!!part('twin')||(!part('turbo')&&/RB26|2JZ|N54|ASJ|13B|VG30DETT|C36GET/.test(s.engine)))
- const compressor=(!!part('supercharger')||s.engine==='PY')&&!part('turbo')&&!part('twin')
+ const induction=inductionType(car,s)
+ const twin=induction==='Biturbo'
+ const turbo=twin||induction==='Turbo'
+ const gLader=induction==='G-Lader'
+ const compressor=induction==='Compresor'||gLader
  const config=rotary?'2 rotores':opposed?'Bóxer 4':narrow?'VR6':banks===2?'V'+count:count+' en línea'
- const induction=compressor?(s.engine==='PY'?'G-Lader':'Compresor'):twin?'Biturbo':turbo?'Turbo':'Atmosférico'
  const root=new T.Group()
  const mat=new T.MeshPhongMaterial({vertexColors:true,specular:0x858995,shininess:30})
  const update:Update[]=[]
@@ -708,7 +710,7 @@ export function powerplant(car:Car){
  if(compressor){
    const bSpan=rotary?2.2:l*2
    const blower=assembly(casting,b=>{
-     if(s.engine==='PY'&&!part('supercharger')){
+     if(gLader){
        b.cylinder(iron,.43,1.35,1.51,.59,1.14,'x',24)
        b.cylinder(alloy,.43,1.35,1.51,.52,1.18,'x',24)
        b.ring(steel,1.04,1.35,1.51,.36,.069,'x')
@@ -729,7 +731,6 @@ export function powerplant(car:Car){
      b.cylinder(alloy,0,0,0,.11,.22,'x',6)
    },(g,a)=>g.rotation.x=a*1.8)
    drivePulley.position.set(bSpan*.5+.26,2.92,-.92)
-   const gLader=s.engine==='PY'&&!part('supercharger')
    if(gLader)drivePulley.position.set(1.19,1.35,1.51)
    piece(blower,'turbo',gLader?'G-Lader G40':'Compresor',0,2.1,gLader?1.8:-1.8)
    piece(drivePulley,'turbo','Polea compresor',1.8,2.1,-1.8)
@@ -770,7 +771,7 @@ export function powerplant(car:Car){
        fanAngle=(fanAngle+delta*(2+p*4))%circle
        lastAngle=a;g.rotation.z=fanAngle
      })
-     piece(snail,'turbo',compressor?'Compresor':'Turbo '+(i+1),-.8,1,2.47)
+     piece(snail,'turbo','Turbo '+(i+1),-.8,1,2.47)
      piece(blades,'turbo','Turbina '+(i+1),-.8,1,3.03)
      if(part('wastegate'))piece(assembly(mount,b=>{
        b.cylinder(steel,.39,.31,.05,.11,.44)
@@ -792,7 +793,7 @@ export function powerplant(car:Car){
   })
   piece(cooler,'radiator','Radiador',0,-.94,3.8)
  }
- if(part('intercooler')&&turbo){
+ if(part('intercooler')&&(turbo||compressor)){
    const intercooler=assembly(exterior,b=>{
      for(const sign of [-1,1])b.box(0x2165b2,sign*1.14,.11,2.33,.24,.89,.34)
      for(let i=0;i<9;i++)b.box(alloy,0,.51-i*.1,2.33,2.19,.054,.21+part('intercooler')*.032)

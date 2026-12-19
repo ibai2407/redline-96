@@ -26,5 +26,6 @@ export type Shape={
   wheelFace?:'cover'|'basket'|'turbine'
   spokes?:number
   saloon?:boolean
+  cabin?:(brush:Pick<Detail,'line'|'box'|'poly'>,tint?:(color:string)=>string)=>void
   detail?:(ctx:Detail)=>void
 }

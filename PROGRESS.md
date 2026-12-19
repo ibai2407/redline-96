@@ -106,3 +106,7 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 - Código 0b58ff4 desde la base web 38f7bd2. APK de prueba y AAB sin firma generados por Actions 50409863193. Paquetes descargados y comparados con dist. Archivo de comprobación de la release validado.
 - Arranque sin conexión en Chromium y WebKit, compra persistente, visor 3D y ajustes. Duelo de WebKit en Pages con Chromium y el contenido de Android servido en su origen local. En Render se recuperó la sala tras cortar la conexión dos veces y coincidieron resultados y revancha.
 - Material de Play inicial en fastlane/metadata/android/es-ES. Prueba separada de emulador desde 1c7b6ef.
+
+## Integración de f63f57e
+- Igualados banco de potencia táctil, identificación de kits, almacén de 75, mejoras de navegación y cuatro interiores BMW con preview-urdibai. Se conservan el código nativo, el canal de guardado y la carga desde el dispositivo.
+- Sincronización de Capacitor, 70 perfiles de motor y 34 donantes. Probados arranque sin red, ajustes, compra persistente y visor 3D del paquete en Chromium y WebKit. Falta certificar el nuevo APK.

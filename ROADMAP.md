@@ -34,3 +34,4 @@
 ## Android
 - Completados empaquetado con Capacitor, publicación experimental en GitHub y estructura de Play. Mantener el origen seguro del WebView, los datos separados y la carga sin conexión.
 - Verificar instalación y navegación. Antes de distribuir en Play probar hardware, completar los materiales y revisar licencias, privacidad y firma según ANDROID.md.
+- Validar en un teléfono Android emulado la actualización de f63f57e, el visor sin red y el botón Atrás. Confirmar la huella descargada y la integridad del AAB.
