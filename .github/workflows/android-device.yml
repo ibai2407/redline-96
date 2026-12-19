@@ -39,6 +39,9 @@ jobs:
           avd="$ANDROID_AVD_HOME/redline.avd"
           echo no | avdmanager create avd --force -n redline -k "$image" --device pixel_6 -p "$avd"
           test -s "$avd/config.ini"
+          # Use a 16:9 panel for the store captures and reduce emulator GPU load.
+          sed -i -E '/^hw.lcd.(height|width|density) *[=]/d' "$avd/config.ini"
+          printf 'hw.lcd.width=1080\nhw.lcd.height=1920\nhw.lcd.density=420\n' >> "$avd/config.ini"
           if ! test -s "$ANDROID_AVD_HOME/redline.ini"; then
             printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd" > "$ANDROID_AVD_HOME/redline.ini"
           fi
