@@ -120,3 +120,7 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 ## Curvas y controles horizontales
 - src/swapBench.ts usa power y torque del simulador para leer ambos motores por rpm. Marcadores sincronizados, aviso de corte, valor accesible y posición retenida al cambiar de pestaña. Las pruebas de tests/stock.mjs comprueban unidades, toque, arrastre, teclado y límite individual. Lectura del 1JZ a 4800 rpm en Chromium y WebKit, 248 CV y 363 Nm a cuatro tamaños.
 - src/navigation.css evita el recorte lateral de las tarjetas. tests/view.mjs verifica las diez ilustraciones, acceso por mando emulado, navegación en seis resoluciones y controles principales de al menos 32 píxeles CSS en horizontal en las pantallas comprobadas.
+
+## Habitáculos BMW
+- src/profiles/bmw.ts aporta cuatro interiores a la proyección opcional de src/sprite.ts. Los demás perfiles conservan su interior. Comparadas cinco posiciones de puerta, reflejos, jaula y tintado en Chromium y WebKit. Referencias y límites en docs/BMW.md.
+- Pasan las 6020 variantes de 70 perfiles, sin duplicados, ausencias o pérdida de contacto con el suelo. Compilación, comprobación del paquete, importación 3D y pruebas PWA correctas.

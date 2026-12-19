@@ -250,8 +250,84 @@ function modern(p:Detail,variant:'330'|'M3'|'M5'){
     }
   }
 }
+// The same seat profile is visible through the glass and the open door.
+// Only the view through the glass receives the selected tint.
+function cockpit(model:'compact'|'m3e36'|'e30'|'m3e30'): NonNullable<Shape['cabin']> {
+  const coupe=model==='m3e36', compact=model==='compact', leather=model==='e30'
+  const sport=coupe||model==='m3e30'
+  const x=compact?100:coupe?102:106
+  const y=compact?12:coupe?11:sport?14:13
+  const hub=x+(compact?28:coupe?29:27)
+  return ({line,box,poly},tint) => {
+    const shade=tint??((c:string)=>c)
+    const edge=shade('#111224')
+    const cloth=shade(leather?'#a16a49':compact?'#405675':coupe?'#303346':'#4b4f60')
+    const seam=shade(leather?'#e1ae79':compact?'#90b6cc':coupe?'#81899e':'#acacbc')
+    const bolster=shade(leather?'#734433':compact?'#283954':'#212538')
+    if(coupe){
+      // High flared head restraint and sculpted shoulder of the M3 Coupé.
+      poly(edge,x-3,y,x+2,y,x+5,y+5,x+4,18,x+7,20,x+7,24,x-5,24,x-6,20,x-3,17,x-4,14)
+      poly(cloth,x-2,y+1,x+2,y+1,x+4,16,x+2,18,x-2,17)
+      line(seam,x-3,y+1,x+1,y+1,x+3,y+3)
+      line(seam,x-5,21,x-3,19,x+3,19,x+6,21)
+      poly(bolster,x-3,20,x+3,20,x+5,23,x-3,23)
+    }else{
+      // Separate pads on twin pins. The Compact's backrest is more upright.
+      const w=compact?7:9
+      box(edge,x-3,y,w,6)
+      box(cloth,x-2,y+1,w-2,4)
+      box(seam,x-2,y+1,w-3)
+      box(bolster,x-2,y+4,w-2)
+      for(const pin of [x-1,x+2])box(shade('#383749'),pin,y+6,1,3)
+      poly(edge,x-4,y+8,x+4,y+8,x+7,26,x-4,26)
+      line(seam,x-3,y+9,x+3,y+9,x+4,y+10)
+    }
+    // Side view of the instrument binnacle with the rim seen edge-on.
+    line(edge,hub-2,19,hub+2,30,hub+4,30,hub,19,hub-2,19)
+    line(shade('#a4a8ba'),hub-1,20,hub,23)
+    line(edge,hub+2,25,hub+8,26,hub+10,23,hub+14,21,hub+23,21)
+    if(tint)return
+    box('#1b1e33',hub+8,25,22,10)
+    line('#83879b',hub+8,25,hub+12,22,hub+21,22)
+    box('#ff8c43',hub+10,26,2)
+    box('#e45526',hub+13,26)
+    line('#636782',hub+3,26,hub+9,27)
+    box(edge,hub,24,4,3)
+    box('#629ed1',hub+2,25)
+    // Upholstery, thigh support and seat slider. The sill stays unpainted.
+    poly(edge,x-5,23,x+6,23,x+11,37,x+24,36,x+27,39,x+25,46,x+4,47)
+    poly(bolster,x-4,24,x+4,24,x+9,38,x+24,37,x+25,42,x+4,45)
+    poly(cloth,x-2,24,x+3,24,x+8,39,x+21,38,x+22,41,x+4,42)
+    line(seam,x-4,24,x+3,43,x+22,42)
+    line(seam,x+4,26,x+9,38,x+23,37)
+    if(sport){
+      for(const [i,c] of ['#66c7ff','#4056bd','#fd4055'].entries()){
+        line(c,x-2,24+i,x+3,23+i)
+      }
+      line('#686a7c',x+2,29,x+5,38,x+8,40,x+17,39)
+      box('#121628',x+19,39,1,3)
+    } else {
+      for(let i=0;i<4;i++){
+        const a=x+i,b=27+i*3
+        if(compact) {
+          box(seam,a,b,2)
+          box('#5984ad',a+2,b+1,2)
+        } else line(bolster,a-1,b,a+3,b-1)
+      }
+    }
+    box('#b2afbb',x+6,45,2,2)
+    box('#666778',x+9,45,5)
+    box('#f4523b',x+8,41,2,2)
+    line('#969aaa',x+25,35,x+26,40)
+    box(edge,x+23,32,5,4)
+    box('#9da4b8',x+24,33,3)
+    for(const offset of [2,6,10])box('#797b92',hub+offset,45,2,3)
+  }
+}
+
 export const bmw:Record<string,Shape>={
   e30:{
+   cabin:cockpit('e30'),
    top:[3,40,3,27,6,25,33,24,56,4,61,1,68,0,84,-1,116,-1,124,0,130,3,158,26,200,28,216,30,221,31,219,39,222,42],
    bottom:[222,45,219,46,218,55,221,58,207,59,180,59,39,59,8,56,5,53,4,44,1,43,1,40],
    quarter:[53,24,50,21,50,19,62,5,72,4,93,3,92,24],
@@ -263,6 +339,7 @@ export const bmw:Record<string,Shape>={
    strip:[13,40,211,42],detail:p=>classic(p),
   },
   m3e30:{
+   cabin:cockpit('m3e30'),
    top:[3,39,3,24,6,22,26,21,51,5,57,2,68,1,86,0,116,0,125,1,131,4,158,26,213,30,219,31,220,33,220,39,222,42],
    bottom:[223,55,224,61,202,62,20,62,3,59,1,56,1,40],
    quarter:[53,24,49,20,50,17,63,6,70,5,92,4,92,24],
@@ -274,6 +351,7 @@ export const bmw:Record<string,Shape>={
    strip:[12,40,211,42],detail:p=>classic(p,true),
   },
   compact:{
+   cabin:cockpit('compact'),
    top:[2,41,4,37,4,25,6,23,12,21,31,4,39,0,50,-2,69,-3,99,-3,114,-2,122,0,130,4,159,26,203,29,216,31,220,33,221,40,223,43],
    bottom:[223,52,220,58,202,59,25,59,8,56,3,53,1,44],
    quarter:[34,21,30,18,31,15,43,5,49,3,60,2,88,1,86,22],
@@ -307,6 +385,7 @@ export const bmw:Record<string,Shape>={
    strip:[18,39,210,42],detail:p=>e36(p,'328'),
   },
   m3e36:{
+   cabin:cockpit('m3e36'),
    top:[3,40,3,25,7,24,30,23,55,8,66,5,78,4,93,3,113,3,123,4,130,7,163,27,204,30,216,32,220,34,221,42],
    bottom:[223,44,222,55,223,61,199,62,28,62,3,58,1,44],
    quarter:[52,22,48,19,49,17,65,10,78,7,91,7,89,24],

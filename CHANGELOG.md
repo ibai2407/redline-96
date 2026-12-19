@@ -86,3 +86,6 @@
 ## Lectura del banco y navegación horizontal
 - Toca o arrastra sobre las curvas para comparar CV y Nm a las mismas revoluciones. El indicador se detiene en el corte de cada motor. Admite flechas, Inicio, Fin y avances de 500 rpm.
 - Jugar conserva la ilustración completa del coche en las tarjetas de móvil. Se amplían las zonas táctiles de la barra y el garaje.
+
+## Habitáculos BMW
+- Asientos, apoyacabezas, mandos y tapicerías propios en 316i Compact, M3 Coupé E36, 325i E30 y M3 E30. La butaca queda anclada al abrir la puerta y el cristal conserva el tintado en movimiento.

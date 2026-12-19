@@ -10,7 +10,8 @@ Pages verificado en b717f1f, fuentes 89bbc9c, paquete e74c36a.
 - Render gratuito con b65be53, orígenes Pages y redline96.localhost. HTTP 200 y duelo de dos navegadores con reconexión antes y durante la manga. El error 502 anterior se resolvió tras desplegar, sin causa demostrada. Puede dormir en inactividad.
 - android-release separado. APK 0.96.2 en 0b58ff4 con firma temporal, exportar la partida antes de desinstalar. AAB de prueba sin firma. Ver ANDROID.md de esa rama.
 - Completados gráfico interactivo de potencia y par y ajustes de las tarjetas de Jugar y botones táctiles. Tests en Chromium y WebKit.
-- Siguiente paso, integrar la revisión de asientos BMW y ejecutar los controles de compilación y publicación del conjunto. Llevar a android-release solo los cambios del juego y comprobar el nuevo APK.
+- Interiores específicos de Compact, M3 E36, 325i E30 y M3 E30 en src/profiles/bmw.ts. Comprobadas cinco aperturas y 6020 variantes completas.
+- Siguiente paso, publicar el conjunto, portar cambios de fuente a android-release y verificar el APK con android-device.yml. Luego interiores de berlinas E36 y E46 y llantas de origen.
 
 ## Publicación comprobable
 1. Con el árbol de preview-urdibai limpio, ejecutar npm ci, npm run build:preview, node scripts/verify-preview.mjs dist y node tests/preview-package.mjs dist. Probar los recorridos modificados en Chromium y WebKit, con URL apuntando a la subruta /preview/ que sirve dist/. En Windows mantener los bytes del paquete.

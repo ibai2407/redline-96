@@ -35,3 +35,4 @@
 - Corregidos el 1JZ biturbo, el G40 y la visualización de los kits instalados. Pendiente afinar la geometría de colectores por código, la acústica de carga y descarga y el comportamiento térmico en móviles. Mantener concordantes los canales web y Android.
 - 89bbc9c verificado en la demo. Priorizar la lectura de las curvas del taller en móvil y la siguiente revisión de interiores BMW.
 - Completados lectura táctil de las curvas y ajustes de las tarjetas. En próximas pruebas contrastar precisión del tacto en teléfonos y revisar redimensionado al cambiar la orientación.
+- Terminados los cuatro primeros interiores BMW. Continuar con berlinas E36 y variantes E46, verificando los anclajes en vistas intermedias y las llantas de serie por acabado.

@@ -24,6 +24,12 @@ El diámetro aproximado del neumático en milímetros suma el diámetro de llant
 
 Para contrastar otros ángulos se consultaron las galerías de [E30](https://en.wikipedia.org/wiki/BMW_3_Series_(E30)), [E36](https://en.wikipedia.org/wiki/BMW_3_Series_(E36)), [Compact](https://en.wikipedia.org/wiki/BMW_3_Series_Compact), [E46](https://en.wikipedia.org/wiki/BMW_3_Series_(E46)), [M3](https://en.wikipedia.org/wiki/BMW_M3) y [M5](https://en.wikipedia.org/wiki/BMW_M5).
 
+## Interiores de dos puertas
+
+- E30. Asiento tabaco y reposacabezas sobre dos varillas en el 325i. El M3 lleva refuerzos laterales y bandas de color. Se contrastaron el [325 Baur](https://commons.wikimedia.org/wiki/File:1989_Baur_TC2_E30_325_-_View_into_interior.jpg), el [salpicadero del M3](https://commons.wikimedia.org/wiki/File:BMW_M3_E30_black_interior.jpg) y el [perfil de BMW M](https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-e30-portraet.html).
+- E36. Respaldo recto y tejido azulado en el Compact. El M3 Coupé lleva reposacabezas ensanchado, hombreras y apoyo para muslos. Referencias de [BMW M](https://www.bmw-m.com/en/topics/magazine-article-pool/bmw-m3-e36-portraet.html), del [habitáculo del 325is de 1993](https://commons.wikimedia.org/wiki/File:1993_bmw_325is_interior.jpg) y de las carrocerías de BMW Group Classic enlazadas arriba.
+- Los coches de referencia de la misma generación orientan la posición de los mandos. Los tejidos y colores son interpretaciones de época. El asiento permanece fijo al abrir la puerta, mientras se desplazan su cristal tintado y el retrovisor.
+
 ## Capturas reproducibles
 
 - `node scripts/review-cars.mjs compact m3e36 325i 328i` genera una lámina al doble de tamaño con tres vistas por coche. La columna central iguala la pintura para comparar perfiles.
