@@ -37,3 +37,4 @@
 - Validar en un teléfono Android emulado la actualización de f63f57e, el visor sin red y el botón Atrás. Confirmar la huella descargada y la integridad del AAB.
 - 0.96.3 generada y descargada. El flujo de instalación de esta etiqueta comprobará la versión publicada en Android 15 emulado.
 - Preparados gráfico promocional e inventario técnico para la declaración de datos. Pendientes capturas finales del APK, revisión de privacidad y validación física.
+- 0.96.3 comprobada en Android 15 emulado. Próximo paso, probar en teléfonos físicos la transferencia del JSON y las fotos, audio al reanudar, tacto y sesión multijugador entre redes. No crear credenciales ni publicar en Play sin autorización.

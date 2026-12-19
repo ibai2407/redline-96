@@ -37,3 +37,9 @@ Comprueba el arranque offline, las compras y la vista de motor con node tests/an
 ## Prueba de instalación
 
 Para probar otra versión publicada actualiza tests/android-release.txt con su etiqueta de GitHub Releases. El flujo android-device.yml se ejecuta en android-release al cambiar esa etiqueta, el propio flujo o tests/android-device.py. Usa un emulador Android 15 limpio y el archivo APK público. Comprueba SHA-256, instalación, modo avión, orientación, navegación por toques, botón Atrás del sistema y arranque tras cerrar el proceso. Guarda capturas y diagnóstico durante tres días. Revisa las capturas antes de seleccionar material para Play.
+
+## Comprobación de 0.96.3
+
+[Prueba de instalación en Actions](https://github.com/ibai2407/redline-96/actions/runs/50479272455). El emulador Android 15 instaló la descarga pública y en modo avión probó garaje, Jugar, Drag, botón Atrás, taller, catálogo, encendido, despiece y reinicio. El archivo device.log mostró un mensaje interno de Chromium sobre la semilla de variaciones. No se registraron excepciones fatales ni errores de la consola de Capacitor. El APK superó por separado la verificación de firma con apksigner.
+
+Las siete capturas de 1920 × 1080 de fastlane/metadata/android/es-ES/images/phoneScreenshots proceden de esta ejecución. Se guardó la imagen RGB sin el canal alfa opaco. La revisión de formato se puede repetir con `node scripts/check-play-metadata.mjs`.

@@ -115,3 +115,8 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 ## Preparación de la ficha española
 - Gráfico de portada de 1024 × 500 renderizado a partir de la escena de garaje y el E30 del juego. Generador en scripts/play-feature.mjs, guía de paquetes, firma, datos y distribución en GOOGLE_PLAY.md. Cotejado el contenido del APK y del AAB de Actions con dist.
 - El emulador Android 15 instaló el APK público. La comprobación de pantallas se ajustó para esperar al fotograma del WebView después de actualizarse los controles accesibles.
+
+## Prueba de instalación superada
+- Android 15 con KVM, teléfono 16:9 sin conexión, ejecución 50479272455 de e02fa98. Instalación desde GitHub, toques, Drag, Atrás, taller, 34 donantes, motor M43 encendido a 875 rpm, despiece y reinicio verificados en las capturas. El fotograma se comprueba después de que aparezca la interfaz en el árbol de accesibilidad para evitar capturas adelantadas.
+- Registro del sistema con una línea de Chromium sobre variations_seed_loader, sin excepciones fatales ni errores de consola de Capacitor. No se alteró el WebView para silenciar mensajes. Queda validar el funcionamiento en equipos físicos.
+- Siete capturas de la ejecución guardadas en el formato de la ficha española de Play. Pasan las comprobaciones locales de formato, texto y dimensiones del gráfico, icono y galería.
