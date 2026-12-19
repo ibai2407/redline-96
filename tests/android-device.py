@@ -39,6 +39,10 @@ def capture(name, expected, retries=3):
     labels = [(n.get('text') or n.get('content-desc') or '').strip().lower() for n in nodes]
     print('UI', [t for t in labels if t][:20], flush=True)
     if retries and not any(expected in label for label in labels):
+        # Only acknowledge Android's one-time immersive-mode tip.
+        if 'viewing full screen' in labels and 'got it' in labels:
+            tap((im, nodes, labels), 'got it')
+            return capture(name, expected, retries - 1)
         # Pixel Launcher may stall during cold boot on the hosted runner.
         # Wait only for that system app. Never dismiss a game ANR or crash.
         if any("pixel launcher isn't responding" == t for t in labels):
@@ -70,6 +74,20 @@ adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
 capture('back', 'drag racing')
 adb('shell', 'am', 'force-stop', APP)
 start()
-capture('restart', 'jugar')
+home = capture('restart', 'jugar')
+tap(home, 'taller')
+shop = capture('workshop', 'swaps')
+tap(shop, 'swaps')
+donors = capture('swaps', 'bmw m43')
+tap(donors, 'bmw m43')
+sheet = capture('m43', 'encender')
+tap(sheet, 'encender')
+running = capture('ignition', 'apagar')
+tap(running, 'despiece')
+exploded = capture('exploded', 'apagar')
+assert max(ImageStat.Stat(ImageChops.difference(running[0], exploded[0])).mean) > 0.3
+tap(exploded, 'apagar')
+adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+capture('catalogue', 'bmw m43')
 assert b'FATAL EXCEPTION' not in adb('logcat', '-d', '-s', 'AndroidRuntime:E')
 print('Offline APK passed on Android 15')
