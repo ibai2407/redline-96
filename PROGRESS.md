@@ -124,3 +124,8 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 ## Habitáculos BMW
 - src/profiles/bmw.ts aporta cuatro interiores a la proyección opcional de src/sprite.ts. Los demás perfiles conservan su interior. Comparadas cinco posiciones de puerta, reflejos, jaula y tintado en Chromium y WebKit. Referencias y límites en docs/BMW.md.
 - Pasan las 6020 variantes de 70 perfiles, sin duplicados, ausencias o pérdida de contacto con el suelo. Compilación, comprobación del paquete, importación 3D y pruebas PWA correctas.
+
+## Comprobación de la entrega f63f57e
+- Paquete baebf73 publicado en 863d15d. Sin cambios fuera de /preview/. Coinciden los SHA del worker y los 25 recursos. Pruebas de garaje, 6020 variantes, modo offline, retorno de actualización defectuosa e importación diferida superadas.
+- Curvas de Pages en Chromium y WebKit a 667×375, 960×360, 1366×768 y 390×844, 1JZ con 248 CV y 363 Nm a 4800 rpm. Duelo desde Pages con el juego de Android en navegador y servidor de Render real. Cortes en lobby y carrera, anulación sin registro, nueva carrera con tiempos iguales y revancha.
+- Añadida opción --doors a scripts/review-cars.mjs y probada en Chromium y WebKit con cuatro perfiles. Mantiene el modo original sin argumentos.
