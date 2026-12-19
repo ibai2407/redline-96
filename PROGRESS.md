@@ -129,3 +129,7 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 - Paquete baebf73 publicado en 863d15d. Sin cambios fuera de /preview/. Coinciden los SHA del worker y los 25 recursos. Pruebas de garaje, 6020 variantes, modo offline, retorno de actualización defectuosa e importación diferida superadas.
 - Curvas de Pages en Chromium y WebKit a 667×375, 960×360, 1366×768 y 390×844, 1JZ con 248 CV y 363 Nm a 4800 rpm. Duelo desde Pages con el juego de Android en navegador y servidor de Render real. Cortes en lobby y carrera, anulación sin registro, nueva carrera con tiempos iguales y revancha.
 - Añadida opción --doors a scripts/review-cars.mjs y probada en Chromium y WebKit con cuatro perfiles. Mantiene el modo original sin argumentos.
+
+## Comprobación pública de la PWA y Android 0.96.3
+- Ejecutado tests/pwa.mjs contra la URL pública con un perfil limpio de Chromium. Manifest, alcance de preview, instalación disponible, caché d1fc77e3, sesión sin red con compra persistente, visor 3D y mundo abierto correctos. Sin errores de consola ni guardado en la clave de producción.
+- GitHub Actions 50478660792 en android-release generó el APK firmado para pruebas y el AAB sin firma a partir de cc35025. Descarga y SHA-256 verificados. Los archivos integrados en ambos paquetes coinciden con la compilación local. Solo difieren respecto a la web los adaptadores de plataforma dentro de src.

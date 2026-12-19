@@ -1,13 +1,13 @@
 # REDLINE / 96 · preview-urdibai
 
-Pages verificado en 863d15d, fuentes f63f57e, paquete baebf73. Punto de partida anterior a esta anotación, baebf73. Consultar HEAD con git log -1 y cotejarlo con origin/preview-urdibai.
+Pages verificado en 863d15d, fuentes f63f57e, paquete baebf73. Punto de partida anterior a esta anotación, 217f8a6. Consultar HEAD con git log -1 y cotejarlo con origin/preview-urdibai.
 
 ## Estado y próxima acción
 - Web en preview-urdibai. La demo pública está en https://ibai2407.github.io/redline-96/preview/. Se han cotejado 25 recursos y worker, sin modificar la producción ni Gemini.
 - Revisados 70 perfiles y comprobadas 6020 variantes. Dimensiones a escala aproximada y referencias en docs/. Nuevos interiores con apertura móvil en Compact, M3 E36, 325i E30 y M3 E30. Usar node scripts/review-cars.mjs --doors compact m3e36 e30 m3e30 y BROWSER=webkit para la segunda vista.
 - Garaje con siete accesos y diez modalidades configurables. Corregidas tarjetas y áreas táctiles en seis tamaños. Taller con 34 donantes, probador 3D, simulación y lectura táctil de CV y Nm. Corregidos el 1JZ biturbo, el G40 y los kits. Almacén de 75 motores, montaje reversible en la última plaza, importación de 75 y rechazo seguro de 76.
 - Chromium y WebKit, PWA, guardado, migración, reversión de actualización, banco y garaje comprobados. Render gratuito b65be53, orígenes Pages y redline96.localhost. HTTP 200 y duelo de dos navegadores con reconexión antes y durante la manga. El error 502 anterior se resolvió tras desplegar, sin causa demostrada. Puede dormir en inactividad.
-- android-release separado, nueva compilación de cc35025 en Actions 50478660792. Último enlace previo android-preview-2-1. Firma temporal, exportar la partida antes de desinstalar. AAB de prueba sin firma. Ver ANDROID.md en esa rama.
+- android-release separado, [APK 0.96.3](https://github.com/ibai2407/redline-96/releases/download/android-preview-3-1/REDLINE-96.apk) en cc35025, Actions 50478660792. Descarga, SHA, firma y contenido de APK y AAB cotejados con la compilación. Firma temporal, exportar la partida antes de desinstalar. AAB de prueba sin firma. Ver ANDROID.md en esa rama.
 - Siguiente paso, verificar la última versión de Android en el emulador. En web continuar con interiores y llantas de las berlinas E36 y variantes E46 verificando referencias por año y modelo.
 
 ## Condiciones de continuidad

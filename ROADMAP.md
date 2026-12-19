@@ -37,3 +37,4 @@
 - Completados lectura táctil de las curvas y ajustes de las tarjetas. En próximas pruebas contrastar precisión del tacto en teléfonos y revisar redimensionado al cambiar la orientación.
 - Terminados los cuatro primeros interiores BMW. Continuar con berlinas E36 y variantes E46, verificando los anclajes en vistas intermedias y las llantas de serie por acabado.
 - f63f57e publicada. Para revisar interiores por generación, usar --doors junto a las láminas de serie, mismo color y aperturas.
+- PWA pública y APK de prueba 0.96.3 verificados en compilación y descarga. Para continuar en Android consultar el registro propio de la rama y conservar las claves de cada plataforma.
