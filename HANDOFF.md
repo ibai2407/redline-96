@@ -9,7 +9,8 @@ Pages verificado en b717f1f, fuentes 89bbc9c, paquete e74c36a.
 - Último bloque verificado en Pages, dos turbos del 1JZ de 363 Nm, G-Lader, kits, filtros, contador de plazas e iconos. SHA de 25 recursos y worker, compilación Actions y Pages correctos.
 - Render gratuito con b65be53, orígenes Pages y redline96.localhost. HTTP 200 y duelo de dos navegadores con reconexión antes y durante la manga. El error 502 anterior se resolvió tras desplegar, sin causa demostrada. Puede dormir en inactividad.
 - android-release separado. APK 0.96.2 en 0b58ff4 con firma temporal, exportar la partida antes de desinstalar. AAB de prueba sin firma. Ver ANDROID.md de esa rama.
-- Siguiente paso, completar verificación nativa del APK en emulador y sincronizar el último código con android-release. En web, mejorar la lectura de curvas del banco 3D en móvil y revisar interiores de los BMW prioritarios.
+- Completados gráfico interactivo de potencia y par y ajustes de las tarjetas de Jugar y botones táctiles. Tests en Chromium y WebKit.
+- Siguiente paso, integrar la revisión de asientos BMW y ejecutar los controles de compilación y publicación del conjunto. Llevar a android-release solo los cambios del juego y comprobar el nuevo APK.
 
 ## Publicación comprobable
 1. Con el árbol de preview-urdibai limpio, ejecutar npm ci, npm run build:preview, node scripts/verify-preview.mjs dist y node tests/preview-package.mjs dist. Probar los recorridos modificados en Chromium y WebKit, con URL apuntando a la subruta /preview/ que sirve dist/. En Windows mantener los bytes del paquete.

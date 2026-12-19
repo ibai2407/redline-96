@@ -34,3 +34,4 @@
 - Pruebas en límites 74, 75 y 76 y de intercambio y restauración en Pages completadas. APK y AAB generados en android-release. Seguir allí la verificación de instalación. Para el canal web quedan controles físicos, pruebas cruzadas de redes e interiores y llantas por modelo.
 - Corregidos el 1JZ biturbo, el G40 y la visualización de los kits instalados. Pendiente afinar la geometría de colectores por código, la acústica de carga y descarga y el comportamiento térmico en móviles. Mantener concordantes los canales web y Android.
 - 89bbc9c verificado en la demo. Priorizar la lectura de las curvas del taller en móvil y la siguiente revisión de interiores BMW.
+- Completados lectura táctil de las curvas y ajustes de las tarjetas. En próximas pruebas contrastar precisión del tacto en teléfonos y revisar redimensionado al cambiar la orientación.
