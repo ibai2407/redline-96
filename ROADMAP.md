@@ -36,3 +36,4 @@
 - Verificar instalación y navegación. Antes de distribuir en Play probar hardware, completar los materiales y revisar licencias, privacidad y firma según ANDROID.md.
 - Validar en un teléfono Android emulado la actualización de f63f57e, el visor sin red y el botón Atrás. Confirmar la huella descargada y la integridad del AAB.
 - 0.96.3 generada y descargada. El flujo de instalación de esta etiqueta comprobará la versión publicada en Android 15 emulado.
+- Preparados gráfico promocional e inventario técnico para la declaración de datos. Pendientes capturas finales del APK, revisión de privacidad y validación física.

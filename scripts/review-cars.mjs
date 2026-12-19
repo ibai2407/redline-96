@@ -4,6 +4,8 @@ import { chromium, webkit } from 'playwright'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'vite'
 
+// --doors inspects the actual moving glass against the fixed cabin at 3×.
+const doors = process.argv.includes('--doors')
 const engine = process.env.BROWSER || 'chromium'
 if (!['webkit','chromium'].includes(engine)) throw Error('BROWSER must be chromium or webkit')
 const server = await createServer({
@@ -24,16 +26,45 @@ try {
     if (!selection.length) return cars.map(c=>c.id)
     for (const id of selection) if (!cars.some(c=>c.id===id)) throw Error('Unknown id '+id)
     return selection
-  }, process.argv.slice(2))
+  }, process.argv.slice(2).filter(arg => arg !== '--doors'))
   const folder='screenshots/perfiles-'+engine
   mkdirSync(folder,{recursive:true})
   for (let offset=0; offset<ids.length; offset+=4) {
     const batch = ids.slice(offset,offset+4)
-    const sheet = await page.evaluate(async ids=>{
+    const sheet = await page.evaluate(async ({ids,doors})=>{
       const {drawCar} = await import('/src/sprite.ts')
       const {createCar} = await import('/src/state.ts')
       const {cars} = await import('/src/physics.ts')
       const c=document.createElement('canvas')
+      if (doors) {
+        const w=342, h=250
+        const steps=[0,.25,.5,.75,1,1]
+        c.width=w*steps.length
+        c.height=h*ids.length
+        const g=c.getContext('2d')
+        for (const [row,id] of ids.entries()) {
+          const y=row*h
+          for (const [col,door] of steps.entries()) {
+            const x=col*w, car=createCar(id), modified=col===steps.length-1
+            if (modified) { car.look.tint=2; car.look.cage=2 }
+            g.save()
+            g.beginPath()
+            g.rect(x,y,w-2,h-2)
+            g.clip()
+            g.fillStyle='#404d69'
+            g.fillRect(x,y,w,h)
+            // World y=0 starts 70 source pixels above the ground.
+            drawCar(g,car,x+w/2-27,y+239,672,0,0,false,{door})
+            g.fillStyle='#0f1729'
+            g.fillRect(x,y,w,24)
+            g.fillStyle='#f8fbff'
+            g.font='15px monospace'
+            g.fillText(id+' · '+(modified?'Tintado y jaula':Math.round(door*100)+' %'),x+10,y+17)
+            g.restore()
+          }
+        }
+        return c.toDataURL().split(',')[1]
+      }
       const w=540,h=287
       c.width=w*3
       c.height=h*ids.length
@@ -58,8 +89,8 @@ try {
         }
       }
       return c.toDataURL().split(',')[1]
-    },batch)
-    writeFileSync(folder+'/'+batch.join('-')+'.png', Buffer.from(sheet,'base64'))
+    },{ids:batch,doors})
+    writeFileSync(folder+'/'+(doors?'puertas-':'')+batch.join('-')+'.png', Buffer.from(sheet,'base64'))
   }
   console.log(ids.length+' perfiles en '+folder)
 } finally {

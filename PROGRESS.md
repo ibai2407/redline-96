@@ -111,3 +111,7 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 - Igualados banco de potencia táctil, identificación de kits, almacén de 75, mejoras de navegación y cuatro interiores BMW con preview-urdibai. Se conservan el código nativo, el canal de guardado y la carga desde el dispositivo.
 - Sincronización de Capacitor, 70 perfiles de motor y 34 donantes. Probados arranque sin red, ajustes, compra persistente y visor 3D del paquete en Chromium y WebKit. Falta certificar el nuevo APK.
 - Actions 50478660792 generó el APK 0.96.3 de cc35025, verificado por apksigner y descargado desde GitHub Releases. SHA-256 a1d35daecb2d71415870c15ded1aa21d8249706ede449ef99d29337f7c137d5a. La versión anterior se conserva en su etiqueta. Las curvas táctiles y el corte están probados en el paquete web de Android con Chromium y WebKit.
+
+## Preparación de la ficha española
+- Gráfico de portada de 1024 × 500 renderizado a partir de la escena de garaje y el E30 del juego. Generador en scripts/play-feature.mjs, guía de paquetes, firma, datos y distribución en GOOGLE_PLAY.md. Cotejado el contenido del APK y del AAB de Actions con dist.
+- El emulador Android 15 instaló el APK público. La comprobación de pantallas se ajustó para esperar al fotograma del WebView después de actualizarse los controles accesibles.

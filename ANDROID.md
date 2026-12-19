@@ -4,6 +4,8 @@ La aplicación usa Capacitor, los recursos del juego incluidos en el paquete y e
 
 ## APK de prueba
 
+[Descargar Android 0.96.3](https://github.com/ibai2407/redline-96/releases/download/android-preview-3-1/REDLINE-96.apk) · [SHA-256](https://github.com/ibai2407/redline-96/releases/download/android-preview-3-1/REDLINE-96.apk.sha256) · [Compilación 50478660792](https://github.com/ibai2407/redline-96/actions/runs/50478660792)
+
 La rama android-release genera un APK para Android 8 o posterior con controles horizontales y el identificador com.urdibai.redline96.preview. Cada publicación en GitHub Releases incluye el APK y su SHA-256. La firma de pruebas es efímera. Para cambiar de compilación si Android rechaza la firma, guarda primero una copia externa de la partida, desinstala la anterior, instala la nueva e importa la copia.
 
 ## Flujo de trabajo
@@ -16,11 +18,11 @@ La rama android-release genera un APK para Android 8 o posterior con controles h
 
 El identificador de producción es com.urdibai.redline96. Confirma su disponibilidad antes de reservarlo. El AAB de integración continua es una comprobación sin firma. Para crear el AAB de subida, configura fuera de Git ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_VERSION_CODE creciente y ANDROID_VERSION_NAME. Ejecuta ./gradlew :app:bundleRelease y verifica la firma con jarsigner -verify desde el JDK. Conserva una copia segura de la clave de subida. La ruta de salida es android/app/build/outputs/bundle/release/app-release.aab.
 
-Antes de publicar revisa en dispositivos reales las áreas seguras, los controles, el audio, las interrupciones y el rendimiento. Prepara la ficha en español, capturas, icono, clasificación de contenido, política de privacidad y declaración de seguridad de datos. Revisa las licencias y el tratamiento del tráfico de las salas. No hay publicación automática en la tienda ni alta de cuenta de pago.
+Antes de publicar revisa en dispositivos reales las áreas seguras, los controles, el audio, las interrupciones y el rendimiento. Lee GOOGLE_PLAY.md, revisa los materiales y completa la clasificación de contenido, la política de privacidad y la declaración de seguridad de datos. Revisa las licencias y el tratamiento del tráfico de las salas. No hay publicación automática en la tienda ni alta de cuenta de pago.
 
 ## Comprobaciones y material de tienda
 
-La ficha española de borrador vive en fastlane/metadata/android/es-ES. Contiene título, descripción breve, descripción larga e icono. Comprueba los textos en la consola de Play antes de enviar nada. Pendientes las capturas definitivas de teléfono, el gráfico promocional de 1024 × 500, las declaraciones de datos y la revisión legal y de contenido.
+La ficha española de borrador vive en fastlane/metadata/android/es-ES. Contiene textos, icono y gráfico promocional de 1024 × 500. Ejecuta node scripts/play-feature.mjs para generar otra portada con el E30 del juego. Comprueba los textos y las capturas en la consola de Play antes de enviar nada. Pendientes las declaraciones de datos y la revisión legal y de contenido.
 
 El test cruzado usa el código de la web pública como anfitrión y el paquete local de Android como invitado, en navegadores distintos. Después de npm run android:sync ejecuta lo siguiente con Playwright instalado.
 

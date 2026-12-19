@@ -35,3 +35,4 @@ Para contrastar otros ángulos se consultaron las galerías de [E30](https://en.
 - `node scripts/review-cars.mjs compact m3e36 325i 328i` genera una lámina al doble de tamaño con tres vistas por coche. La columna central iguala la pintura para comparar perfiles.
 - Sin identificadores recorre el catálogo completo. Con `BROWSER=webkit` se usa el motor de WebKit. Las capturas se guardan bajo `screenshots/perfiles-<motor>/`.
 - `node tests/sprites.mjs` comprueba variantes, contacto con el suelo y duplicados. Hace falta revisar visualmente las láminas para juzgar las proporciones.
+- `node scripts/review-cars.mjs --doors compact m3e36 e30 m3e30` amplía el habitáculo a escala triple con apertura del 0, 25, 50, 75 y 100 %. La última columna añade el cristal oscuro y la jaula. Compara la posición de la butaca y el barrido del espejo entre columnas.
