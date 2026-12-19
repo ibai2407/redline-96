@@ -133,3 +133,7 @@ El manifiesto pasa la comprobación de instalación de Chromium en un perfil per
 ## Comprobación pública de la PWA y Android 0.96.3
 - Ejecutado tests/pwa.mjs contra la URL pública con un perfil limpio de Chromium. Manifest, alcance de preview, instalación disponible, caché d1fc77e3, sesión sin red con compra persistente, visor 3D y mundo abierto correctos. Sin errores de consola ni guardado en la clave de producción.
 - GitHub Actions 50478660792 en android-release generó el APK firmado para pruebas y el AAB sin firma a partir de cc35025. Descarga y SHA-256 verificados. Los archivos integrados en ambos paquetes coinciden con la compilación local. Solo difieren respecto a la web los adaptadores de plataforma dentro de src.
+
+## Cierre de la verificación Android 0.96.3
+- Android 15 emulado, 1920 × 1080, ejecución 50479272455. Descarga pública, modo avión, garaje, Jugar, Drag, Atrás, taller, visor 3D con arranque del M43, despiece y reinicio correctos. Un mensaje interno de Chromium sobre la semilla de variaciones, sin errores de consola de Capacitor ni cierres fatales. Ficha en español con icono, gráfico y siete capturas guardada en android-release 9e68bde.
+- Repetición del recorrido integral de tests/stock.mjs directamente en Pages en ambos navegadores superada. Revisada la lámina de partida de las berlinas E36 y variantes E46, siguiente lote para sustituir los asientos genéricos. La orden --doors se ha probado con sus cuatro identificadores reales.

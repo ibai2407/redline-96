@@ -38,3 +38,4 @@
 - Terminados los cuatro primeros interiores BMW. Continuar con berlinas E36 y variantes E46, verificando los anclajes en vistas intermedias y las llantas de serie por acabado.
 - f63f57e publicada. Para revisar interiores por generación, usar --doors junto a las láminas de serie, mismo color y aperturas.
 - PWA pública y APK de prueba 0.96.3 verificados en compilación y descarga. Para continuar en Android consultar el registro propio de la rama y conservar las claves de cada plataforma.
+- 0.96.3 instalada y probada en emulador, material de Play preparado. Para el canal web continuar con 325i, 328i, 330i y m3e46. En Android quedan comprobaciones en hardware real y requisitos de tienda bajo control del titular.
